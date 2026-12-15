@@ -1,0 +1,46 @@
+name: VozKey
+options:
+  bundleIdPrefix: com.nieldm
+  deploymentTarget:
+    iOS: "27.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: XCD7YJUC25
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    CODE_SIGN_STYLE: Automatic
+targets:
+  VozKey:
+    type: application
+    platform: iOS
+    sources: [VozKey]
+    info:
+      path: VozKey/Info.plist
+      properties:
+        CFBundleDisplayName: VozKey
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en el iPhone.
+        NSSpeechRecognitionUsageDescription: El dictado se procesa en el iPhone y no sale de él.
+        NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey
+        TARGETED_DEVICE_FAMILY: "1"
+  VozKeyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [VozKeyTests]
+    dependencies:
+      - target: VozKey
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  VozKey:
+    build:
+      targets:
+        VozKey: all
+    test:
+      targets: [VozKeyTests]
