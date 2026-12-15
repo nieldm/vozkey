@@ -1,0 +1,84 @@
+# Protocolo VozKey
+
+Toda la lógica de destinos, distribuciones y atajos vive en la nice!nano. El iPhone envía texto y órdenes. La Pico solo mueve informes HID. Los enteros de varios bytes van en little-endian.
+
+## Destinos
+
+| Id | Destino |
+| --- | --- |
+| 0x00–0x03 | Hueco Bluetooth 0–3 |
+| 0xFE | USB (vía Pico) |
+| 0xFF | Broadcast (todos los conectados) |
+
+Distribución: `0` = US, `1` = ES (por defecto). Modo chat: `0` = no, `1` = Enter antes y después de cada mensaje.
+
+## iPhone ↔ nice!nano (Bluetooth LE)
+
+Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
+
+| Característica | UUID | Propiedades |
+| --- | --- | --- |
+| `command` | `a2ec7296-fa78-4d1e-b0b2-e9dc195b54c2` | Write (con respuesta), cifrado |
+| `status` | `445de425-e025-4476-811a-4d4d3c65c04c` | Read, Notify, cifrado |
+| `targets` | `7c12b60e-01bf-45d0-965f-1eabf6947bc7` | Read, Notify, cifrado |
+
+La conexión que escribe en `command` queda marcada como control. La placa nunca le envía informes HID.
+
+### `command`
+
+El primer byte es el tipo.
+
+| Tipo | Mensaje | Bytes después del tipo |
+| --- | --- | --- |
+| 0x01 | TEXT | `seq` (1), texto UTF-8 |
+| 0x02 | SET_TARGET | destino (1) |
+| 0x03 | SET_LAYOUT | hueco (1), distribución (1) |
+| 0x04 | SET_CHAT_MODE | hueco (1), 0/1 (1) |
+| 0x05 | PAIR_NEW | hueco 0–3 (1). Abre emparejamiento 60 s |
+| 0x06 | FORGET | hueco 0–3 (1) |
+| 0x07 | KEY | tecla (1): `0x01` Enter, `0x02` Retroceso, `0x03` Escape |
+
+**TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
+
+Una escritura mal formada responde con el error ATT `0x80` (tipo desconocido) o `0x81` (longitud o valor no válido).
+
+### `status` (8 bytes)
+
+| Byte | Campo |
+| --- | --- |
+| 0 | Versión del protocolo (`1`) |
+| 1 | Destino activo (ver Destinos) |
+| 2 | Máscara de conectados: bits 0–3 huecos BT, bit 4 USB |
+| 3 | Batería % (0–100, `0xFF` desconocida) |
+| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado |
+| 5 | Caracteres descartados en el último mensaje (satura en 255) |
+| 6 | Trozos descartados por orden desde el arranque (satura en 255) |
+| 7 | Reservado (`0`) |
+
+### `targets`
+
+Un registro por hueco 0–3 y después USB. Cada registro mide 20 bytes:
+
+| Bytes | Campo |
+| --- | --- |
+| 0 | Id de destino |
+| 1 | Flags: bit 0 emparejado, bit 1 conectado, bit 2 modo chat |
+| 2 | Distribución |
+| 3–19 | Nombre UTF-8, relleno con `0` (17 bytes) |
+
+## nice!nano ↔ Pico W (UART)
+
+115200 8N1, 3 hilos. nice!nano P0.06 (TX) → Pico GP1 (RX). nice!nano P0.08 (RX) ← Pico GP0 (TX). GND común.
+
+Trama: `0xA5 | tipo | longitud | datos | CRC-8`. `longitud` cuenta solo `datos` (0–255). El CRC-8 usa polinomio `0x07`, valor inicial `0x00`, sin reflejar ni XOR final, y cubre `tipo`, `longitud` y `datos`. Una trama con CRC malo se descarta y el receptor vuelve a buscar `0xA5`.
+
+| Tipo | Sentido | Datos |
+| --- | --- | --- |
+| 0x10 HID_OUT | nice!nano → Pico | Informe de teclado de 8 bytes (modificadores, reservado, 6 teclas) |
+| 0x20 KBD_IN | Pico → nice!nano | Informe de 8 bytes leído del teclado físico |
+| 0x21 STATE | Pico → nice!nano | 1 byte: bit 0 USB destino montado, bit 1 teclado físico conectado |
+| 0x22 PING | ambos | Sin datos. Uno por segundo. Tres segundos sin PING cuenta como desconexión |
+
+Los atajos Ctrl derecho + `1`–`4`, `0` y `U` se interceptan en la nice!nano y nunca llegan a los destinos.
+
+Vector de prueba del CRC: los bytes ASCII `123456789` dan `0xF4`.
