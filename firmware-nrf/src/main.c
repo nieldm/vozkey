@@ -1,0 +1,324 @@
+/* VozKey nRF firmware. PR2: one HID keyboard target plus the VozKey GATT service (TEXT, KEY).
+ * Wire format: docs/protocol.md.
+ */
+#include <errno.h>
+#include <string.h>
+
+#include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/bluetooth/conn.h>
+#include <zephyr/bluetooth/gatt.h>
+#include <zephyr/bluetooth/hci.h>
+#include <zephyr/bluetooth/services/bas.h>
+#include <zephyr/bluetooth/services/hids.h>
+#include <zephyr/bluetooth/uuid.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/settings/settings.h>
+#include <zephyr/usb/class/hid.h>
+#include <zephyr/drivers/uart.h>
+
+#include "keymap.h"
+
+void crash_report_boot(void);
+#include "text_rx.h"
+
+LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
+
+#define REPORT_ID_KBD 0x00U
+#define KBD_REPORT_LEN 8U
+#define KEY_GAP_MS 8
+
+enum cmd_type {
+	CMD_TEXT = 0x01,
+	CMD_KEY = 0x07,
+};
+
+enum special_key {
+	SPECIAL_ENTER = 0x01,
+	SPECIAL_BACKSPACE = 0x02,
+	SPECIAL_ESCAPE = 0x03,
+};
+
+#define ATT_ERR_UNKNOWN_TYPE 0x80
+#define ATT_ERR_BAD_VALUE 0x81
+
+static const uint8_t report_map[] = HID_KEYBOARD_REPORT_DESC(0x65);
+
+/* ---- Connections: one control link (the iPhone), everything else is a target. ---- */
+
+static struct bt_conn *control_conn;
+
+/* ---- Typing queue: GATT callbacks enqueue, one worker types. ---- */
+
+struct typing_job {
+	uint16_t len;
+	uint8_t data[TEXT_RX_MAX];
+	bool is_key;
+};
+
+K_MSGQ_DEFINE(typing_q, sizeof(struct typing_job), 2, 4);
+static struct text_rx rx;
+
+static void send_target_cb(struct bt_conn *conn, void *data)
+{
+	const uint8_t *report = data;
+	struct bt_conn_info info;
+
+	if (conn == control_conn || bt_conn_get_info(conn, &info) != 0 ||
+	    info.state != BT_CONN_STATE_CONNECTED) {
+		return;
+	}
+	int err = bt_hids_report_send(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN, NULL, NULL);
+	if (err != 0 && err != -ENOTCONN && err != -EINVAL) {
+		LOG_WRN("report to %s failed (%d)", bt_conn_dst_str(conn), err);
+	}
+}
+
+static void send_report(uint8_t mod, uint8_t key)
+{
+	uint8_t report[KBD_REPORT_LEN] = {mod, 0, key};
+
+	bt_hids_report_set(BT_HIDS_REPORT_TYPE_INPUT, REPORT_ID_KBD, report, KBD_REPORT_LEN);
+	bt_conn_foreach(BT_CONN_TYPE_LE, send_target_cb, report);
+	k_msleep(KEY_GAP_MS);
+}
+
+static void tap(uint8_t mod, uint8_t key)
+{
+	send_report(mod, key);
+	send_report(0, 0);
+}
+
+static void type_text(const uint8_t *s, size_t len)
+{
+	unsigned skipped = 0;
+
+	for (size_t i = 0; i < len; i++) {
+		struct key_press k;
+
+		if (keymap_us((char)s[i], &k)) {
+			tap(k.mod, k.key);
+		} else {
+			skipped++;
+		}
+	}
+	LOG_INF("typed %u bytes, skipped %u", (unsigned)len, skipped);
+}
+
+static void typing_thread(void *a, void *b, void *c)
+{
+	static struct typing_job job;
+	static const uint8_t special[] = {
+		[SPECIAL_ENTER] = HID_KEY_ENTER,
+		[SPECIAL_BACKSPACE] = HID_KEY_BACKSPACE,
+		[SPECIAL_ESCAPE] = HID_KEY_ESC,
+	};
+
+	for (;;) {
+		k_msgq_get(&typing_q, &job, K_FOREVER);
+		if (job.is_key) {
+			tap(0, special[job.data[0]]);
+		} else {
+			type_text(job.data, job.len);
+		}
+	}
+}
+K_THREAD_DEFINE(typing_tid, 2048, typing_thread, NULL, NULL, NULL, 7, 0, 0);
+
+/* ---- VozKey GATT service ---- */
+
+#define VOZKEY_SVC_UUID BT_UUID_128_ENCODE(0x59955853, 0x3d47, 0x4faa, 0xbe9a, 0x2a65ec739a65)
+#define VOZKEY_CMD_UUID BT_UUID_128_ENCODE(0xa2ec7296, 0xfa78, 0x4d1e, 0xb0b2, 0xe9dc195b54c2)
+
+static struct bt_uuid_128 vozkey_svc = BT_UUID_INIT_128(VOZKEY_SVC_UUID);
+static struct bt_uuid_128 vozkey_cmd = BT_UUID_INIT_128(VOZKEY_CMD_UUID);
+
+static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
+			 uint16_t len, uint16_t offset, uint8_t flags)
+{
+	const uint8_t *p = buf;
+	static struct typing_job job;
+
+	if (offset != 0 || len < 1) {
+		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+	}
+
+	if (control_conn != conn) {
+		if (control_conn) {
+			bt_conn_unref(control_conn);
+		}
+		control_conn = bt_conn_ref(conn);
+		LOG_INF("control link: %s", bt_conn_dst_str(conn));
+	}
+
+	switch (p[0]) {
+	case CMD_TEXT:
+		if (len < 2) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		if (text_rx_push(&rx, p[1], &p[2], len - 2) == TEXT_RX_COMPLETE) {
+			job.is_key = false;
+			job.len = rx.len;
+			memcpy(job.data, rx.buf, rx.len);
+			if (k_msgq_put(&typing_q, &job, K_NO_WAIT) != 0) {
+				LOG_WRN("typing queue full, message dropped");
+			}
+		}
+		return len;
+	case CMD_KEY:
+		if (len != 2 || p[1] < SPECIAL_ENTER || p[1] > SPECIAL_ESCAPE) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		job.is_key = true;
+		job.len = 1;
+		job.data[0] = p[1];
+		k_msgq_put(&typing_q, &job, K_NO_WAIT);
+		return len;
+	default:
+		return BT_GATT_ERR(ATT_ERR_UNKNOWN_TYPE);
+	}
+}
+
+BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
+		       BT_GATT_CHARACTERISTIC(&vozkey_cmd.uuid, BT_GATT_CHRC_WRITE,
+					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_cmd, NULL));
+
+/* ---- HID service ---- */
+
+static void protocol_mode_changed(struct bt_conn *conn, enum bt_hids_protocol_mode protocol)
+{
+	LOG_INF("%s protocol mode %s", bt_conn_dst_str(conn),
+		protocol == BT_HIDS_PROTOCOL_BOOT ? "boot" : "report");
+}
+
+/* bt_hids_register() rejects a NULL cb, so pass one even though PR2 needs no callback. */
+static const struct bt_hids_cb hids_cb = {
+	.protocol_mode_changed = protocol_mode_changed,
+};
+
+static const struct bt_hids_register_param hids_param = {
+	.bcd_hid = 0x0111,
+	.country_code = 0x00,
+	.flags = BT_HIDS_INFO_FLAG_REMOTE_WAKE | BT_HIDS_INFO_FLAG_NORMALLY_CONNECTABLE,
+	.report_map = report_map,
+	.report_map_len = sizeof(report_map),
+	.input_report_ids = {REPORT_ID_KBD},
+	.output_report_ids = {REPORT_ID_KBD},
+	.cb = &hids_cb,
+};
+
+/* ---- Advertising and connection lifecycle ---- */
+
+static const struct bt_data ad[] = {
+	BT_DATA_BYTES(BT_DATA_FLAGS, (BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR)),
+	BT_DATA_BYTES(BT_DATA_UUID16_ALL, BT_UUID_16_ENCODE(BT_UUID_HIDS_VAL),
+		      BT_UUID_16_ENCODE(BT_UUID_BAS_VAL)),
+	BT_DATA_BYTES(BT_DATA_GAP_APPEARANCE, (CONFIG_BT_DEVICE_APPEARANCE & 0xffU),
+		      (CONFIG_BT_DEVICE_APPEARANCE >> 8)),
+};
+
+static const struct bt_data sd[] = {
+	BT_DATA_BYTES(BT_DATA_UUID128_ALL, VOZKEY_SVC_UUID),
+	BT_DATA(BT_DATA_NAME_COMPLETE, CONFIG_BT_DEVICE_NAME, sizeof(CONFIG_BT_DEVICE_NAME) - 1),
+};
+
+static void start_advertising(void)
+{
+	int err = bt_le_adv_start(BT_LE_ADV_CONN_FAST_1, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd));
+
+	if (err != 0 && err != -EALREADY) {
+		LOG_ERR("advertising failed (%d)", err);
+		return;
+	}
+	LOG_INF("advertising as %s", CONFIG_BT_DEVICE_NAME);
+}
+
+/* Keep advertising after a connection so the iPhone and a target can both connect. */
+static void adv_work_fn(struct k_work *w)
+{
+	start_advertising();
+}
+static K_WORK_DEFINE(adv_work, adv_work_fn);
+
+static void connected(struct bt_conn *conn, uint8_t err)
+{
+	if (err != 0U) {
+		LOG_ERR("connect failed 0x%02x %s", err, bt_hci_err_to_str(err));
+		return;
+	}
+	LOG_INF("connected %s", bt_conn_dst_str(conn));
+	k_work_submit(&adv_work);
+	int ret = bt_conn_set_security(conn, BT_SECURITY_L2);
+	if (ret != 0 && ret != -EALREADY) {
+		LOG_WRN("security request failed (%d)", ret);
+	}
+}
+
+static void disconnected(struct bt_conn *conn, uint8_t reason)
+{
+	LOG_INF("disconnected %s 0x%02x %s", bt_conn_dst_str(conn), reason,
+		bt_hci_err_to_str(reason));
+	if (conn == control_conn) {
+		bt_conn_unref(control_conn);
+		control_conn = NULL;
+	}
+}
+
+static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_security_err err)
+{
+	if (err == BT_SECURITY_ERR_SUCCESS) {
+		LOG_INF("security %s level %u", bt_conn_dst_str(conn), level);
+	} else {
+		LOG_ERR("security %s failed: %s (%d)", bt_conn_dst_str(conn),
+			bt_security_err_to_str(err), err);
+	}
+}
+
+BT_CONN_CB_DEFINE(conn_callbacks) = {
+	.connected = connected,
+	.disconnected = disconnected,
+	.recycled = start_advertising,
+	.security_changed = security_changed,
+};
+
+/* Boot errors repeat so a console opened after boot still sees them. */
+static void fatal(const char *what, int err)
+{
+	for (;;) {
+		LOG_ERR("%s failed (%d)", what, err);
+		k_sleep(K_SECONDS(2));
+	}
+}
+
+int main(void)
+{
+	int err;
+
+	/* Give a console up to 5 s to open so boot logs are not lost. */
+	const struct device *con = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
+	for (int i = 0; i < 50; i++) {
+		uint32_t dtr = 0;
+		uart_line_ctrl_get(con, UART_LINE_CTRL_DTR, &dtr);
+		if (dtr) {
+			break;
+		}
+		k_msleep(100);
+	}
+	LOG_INF("VozKey boot");
+	crash_report_boot();
+
+	text_rx_init(&rx);
+
+	err = bt_hids_register(&hids_param);
+	if (err != 0) {
+		fatal("bt_hids_register", err);
+	}
+	err = bt_enable(NULL);
+	if (err != 0) {
+		fatal("bt_enable", err);
+	}
+	settings_load();
+	bt_bas_set_battery_level(100);
+	start_advertising();
+	return 0;
+}
