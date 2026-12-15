@@ -1,0 +1,7 @@
+/* Console and logs on the board's own USB CDC port (/dev/cu.usbmodem*). */
+/ {
+	chosen {
+		zephyr,console = &board_cdc_acm_uart;
+		zephyr,shell-uart = &board_cdc_acm_uart;
+	};
+};
