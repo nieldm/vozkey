@@ -12,8 +12,13 @@ struct KeyCombo: Codable, Hashable, Sendable {
     /// Cmd on a Mac, Super on Linux, Windows key on a PC.
     static let gui: UInt8 = 0x08
 
+    /// Not a key: the step where the dictated text is typed. Never sent to the board as is.
+    static let dictatedText = KeyCombo(modifiers: 0, key: 0)
+    var isDictatedText: Bool { key == 0 }
+
     /// Modifiers in the order macOS menus show them, then the key: "⌃⌥⇧⌘Q".
     var display: String {
+        if isDictatedText { return "texto" }
         var s = ""
         if modifiers & Self.ctrl != 0 { s += "⌃" }
         if modifiers & Self.alt != 0 { s += "⌥" }
@@ -85,6 +90,25 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
     }
 
     func steps(for target: UInt8) -> [KeyCombo] { variants[target] ?? steps }
+
+    /// Runs of keys and the dictated-text steps between them, in order. A sequence with no
+    /// dictated-text step types the text first, before its keys.
+    enum Segment: Equatable { case keys([KeyCombo]), text }
+
+    static func segments(_ steps: [KeyCombo]) -> [Segment] {
+        var out: [Segment] = steps.contains(where: \.isDictatedText) ? [] : [.text]
+        var run: [KeyCombo] = []
+        for step in steps {
+            if step.isDictatedText {
+                if !run.isEmpty { out.append(.keys(run)); run = [] }
+                out.append(.text)
+            } else {
+                run.append(step)
+            }
+        }
+        if !run.isEmpty { out.append(.keys(run)) }
+        return out
+    }
 
     static func display(_ steps: [KeyCombo]) -> String { steps.map(\.display).joined(separator: " → ") }
 

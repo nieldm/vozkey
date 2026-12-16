@@ -134,11 +134,25 @@ struct ContentView: View {
         }
         Task {
             do {
-                if !text.isEmpty {
-                    try await sendDictated(text)
+                // The text goes where the first shortcut puts it, or else before any command.
+                var pending = text
+                if !commands.contains(where: { if case .shortcut = $0 { true } else { false } }), !pending.isEmpty {
+                    try await sendDictated(pending)
+                    pending = ""
                 }
                 for command in commands {
-                    try await run(command)
+                    if case .shortcut(let shortcut) = command {
+                        try await press(shortcut, text: pending)
+                        pending = ""
+                        status = shortcut.phrase
+                        activity.command(shortcut.phrase, symbol: "command")
+                    } else {
+                        if !pending.isEmpty {
+                            try await sendDictated(pending)
+                            pending = ""
+                        }
+                        try await run(command)
+                    }
                 }
             } catch {
                 status = error.localizedDescription
@@ -177,10 +191,8 @@ struct ContentView: View {
                     try await link.send(command: VozKeyProtocol.setTarget(id))
                     status = "Destino: \(spoken)"
                     activity.command(spoken, symbol: "arrow.left.arrow.right")
-                case .shortcut(let shortcut):
-                    try await press(shortcut)
-                    status = shortcut.phrase
-                    activity.command(shortcut.phrase, symbol: "command")
+                case .shortcut:
+                    break // handled with its text in handle()
                 }
     }
 
@@ -194,15 +206,29 @@ struct ContentView: View {
 
     /// One target: its variant, following the active selection (so a sleeping target wakes).
     /// Broadcast: each connected slot gets its own variant.
-    private func press(_ shortcut: Shortcut) async throws {
+    private func press(_ shortcut: Shortcut, text: String) async throws {
         let active = link.status?.activeTarget ?? VozKeyProtocol.broadcastTarget
-        guard active == VozKeyProtocol.broadcastTarget else {
-            try await link.send(command: VozKeyProtocol.keyCombo(
-                target: VozKeyProtocol.broadcastTarget, shortcut.steps(for: active)))
-            return
-        }
-        for t in link.targets where !t.isUSB && t.connected {
-            try await link.send(command: VozKeyProtocol.keyCombo(target: t.id, shortcut.steps(for: t.id)))
+        let slots = link.targets.filter { !$0.isUSB && $0.connected }.map(\.id)
+        let plan = Shortcut.segments(shortcut.steps(for: active == VozKeyProtocol.broadcastTarget ? 0xFF : active))
+        for (i, segment) in plan.enumerated() {
+            switch segment {
+            case .text:
+                if !text.isEmpty { try await sendDictated(text) }
+            case .keys(let keys):
+                needsSpace = false
+                guard active == VozKeyProtocol.broadcastTarget else {
+                    try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
+                    continue
+                }
+                // Broadcast: each slot gets the matching run of its own variant, when it has one.
+                for slot in slots {
+                    let own = Shortcut.segments(shortcut.steps(for: slot))
+                    let mine = own.count == plan.count ? own[i] : segment
+                    if case .keys(let k) = mine {
+                        try await link.send(command: VozKeyProtocol.keyCombo(target: slot, k))
+                    }
+                }
+            }
         }
     }
 

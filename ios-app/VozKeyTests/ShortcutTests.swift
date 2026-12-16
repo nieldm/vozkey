@@ -64,3 +64,21 @@ struct StopCommandTests {
         #expect(VoiceCommand.parse("no voy a parar de reír", shortcuts: []) == nil)
     }
 }
+
+struct SegmentTests {
+    let enter = KeyCombo(modifiers: 0, key: 0x28)
+
+    @Test func textFirstWithoutMarker() {
+        #expect(Shortcut.segments([enter]) == [.text, .keys([enter])])
+    }
+
+    @Test func markerPlacesText() {
+        #expect(Shortcut.segments([enter, .dictatedText, enter]) == [.keys([enter]), .text, .keys([enter])])
+        #expect(Shortcut.segments([.dictatedText, enter]) == [.text, .keys([enter])])
+    }
+
+    @Test func markerNeverReachesTheBoard() {
+        #expect(KeyCombo.dictatedText.isDictatedText)
+        #expect(Shortcut.display([enter, .dictatedText, enter]) == "Enter → texto → Enter")
+    }
+}

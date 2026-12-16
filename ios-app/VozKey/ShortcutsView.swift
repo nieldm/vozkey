@@ -70,7 +70,7 @@ struct ShortcutsView: View {
             } header: {
                 Text("Atajos")
             } footer: {
-                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». Un atajo puede tener varios pasos, como ⌘A → Del. ⌘ es Cmd en el Mac y Super en Linux.")
+                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». Un atajo puede tener varios pasos, como ⌘A → Del, y un paso «Texto dictado» para colocar lo que dijiste: Enter → texto → Enter. ⌘ es Cmd en el Mac y Super en Linux.")
             }
         }
         .navigationTitle("Atajos y abreviaturas")
@@ -133,14 +133,27 @@ private struct StepsSection: View {
     var body: some View {
         Section {
             ForEach(steps.indices, id: \.self) { i in
-                ComboEditor(combo: $steps[i])
+                if steps[i].isDictatedText {
+                    Label("Texto dictado", systemImage: "text.bubble").foregroundStyle(.tint)
+                } else {
+                    ComboEditor(combo: $steps[i])
+                }
             }
+            .onMove { steps.move(fromOffsets: $0, toOffset: $1) }
             .onDelete { offsets in
                 if steps.count > offsets.count { steps.remove(atOffsets: offsets) }
             }
             if steps.count < Shortcut.maxSteps {
-                Button("Añadir paso", systemImage: "plus") {
-                    steps.append(KeyCombo(modifiers: 0, key: HIDKey.code("Enter")))
+                Menu {
+                    Button("Tecla", systemImage: "keyboard") {
+                        steps.append(KeyCombo(modifiers: 0, key: HIDKey.code("Enter")))
+                    }
+                    Button("Texto dictado", systemImage: "text.bubble") {
+                        steps.append(.dictatedText)
+                    }
+                    .disabled(steps.contains(where: \.isDictatedText))
+                } label: {
+                    Label("Añadir paso", systemImage: "plus")
                 }
             }
         } header: {
