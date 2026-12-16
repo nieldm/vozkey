@@ -201,18 +201,24 @@ enum VozKeyProtocol {
     /// The board reassembles at most 1024 bytes per TEXT message (TEXT_RX_MAX).
     static let maxMessageBytes = 1024
 
-    /// Splits text into messages that fit the board's buffer, at the last space
-    /// when there is one, never inside a character.
-    static func textMessages(_ text: String, maxBytes: Int = maxMessageBytes) -> [String] {
+    /// Longest chat line in WoW; chat-mode targets get one message per line.
+    static let chatMaxChars = 255
+
+    /// Splits text into messages that fit the board's buffer (and `maxChars`, for
+    /// chat lines), at the last space when there is one, never inside a character.
+    static func textMessages(_ text: String, maxBytes: Int = maxMessageBytes, maxChars: Int? = nil) -> [String] {
+        let limit = maxChars ?? .max
         var out: [String] = []
         var rest = Substring(text)
-        while rest.utf8.count > maxBytes {
+        while rest.utf8.count > maxBytes || rest.count > limit {
             var end = rest.startIndex
             var bytes = 0
+            var chars = 0
             for i in rest.indices {
                 let n = String(rest[i]).utf8.count
-                if bytes + n > maxBytes { break }
+                if bytes + n > maxBytes || chars == limit { break }
                 bytes += n
+                chars += 1
                 end = rest.index(after: i)
             }
             if end == rest.startIndex { end = rest.index(after: end) }

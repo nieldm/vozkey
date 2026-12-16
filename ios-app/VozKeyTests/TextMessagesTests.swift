@@ -31,4 +31,17 @@ struct TextMessagesTests {
             #expect(chunks.allSatisfy { $0.count <= 244 })
         }
     }
+
+    @Test func chatLinesAreCutAtWordsWithinTheGameLimit() {
+        let text = Array(repeating: "¿Alguien para la mazmorra?", count: 30).joined(separator: " ")
+        let parts = VozKeyProtocol.textMessages(text, maxChars: VozKeyProtocol.chatMaxChars)
+        #expect(parts.count > 2)
+        #expect(parts.joined() == text)
+        #expect(parts.allSatisfy { $0.count <= VozKeyProtocol.chatMaxChars })
+        for p in parts.dropLast() { #expect(p.last == " ") }
+    }
+
+    @Test func shortChatLineIsUntouched() {
+        #expect(VozKeyProtocol.textMessages("Sí, ñam", maxChars: 255) == ["Sí, ñam"])
+    }
 }
