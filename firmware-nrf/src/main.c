@@ -89,20 +89,28 @@ static void tap(uint8_t mod, uint8_t key)
 	send_report(0, 0);
 }
 
+/* Per-target layouts arrive with SET_LAYOUT in PR6; until then every target is ES, the plan's default. */
+static const enum layout target_layout = LAYOUT_ES;
+
 static void type_text(const uint8_t *s, size_t len)
 {
-	unsigned skipped = 0;
+	unsigned substituted = 0, dropped = 0;
 
-	for (size_t i = 0; i < len; i++) {
-		struct key_press k;
+	while (len > 0) {
+		uint32_t cp;
+		size_t used = utf8_next(s, len, &cp);
+		struct key_seq seq;
+		enum map_result res = keymap_map(target_layout, cp, &seq);
 
-		if (keymap_us((char)s[i], &k)) {
-			tap(k.mod, k.key);
-		} else {
-			skipped++;
+		substituted += res == MAP_SUBSTITUTED;
+		dropped += res == MAP_DROPPED;
+		for (int i = 0; i < seq.n; i++) {
+			tap(seq.k[i].mod, seq.k[i].key);
 		}
+		s += used;
+		len -= used;
 	}
-	LOG_INF("typed %u bytes, skipped %u", (unsigned)len, skipped);
+	LOG_INF("typed, substituted %u, dropped %u", substituted, dropped);
 }
 
 static void typing_thread(void *a, void *b, void *c)
