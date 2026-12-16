@@ -128,7 +128,6 @@ static const struct bt_data ad[] = {
 };
 
 static const struct bt_data sd[] = {
-	BT_DATA_BYTES(BT_DATA_UUID128_ALL, VOZKEY_SVC_UUID),
 	BT_DATA(BT_DATA_NAME_COMPLETE, CONFIG_BT_DEVICE_NAME, sizeof(CONFIG_BT_DEVICE_NAME) - 1),
 };
 
@@ -164,37 +163,132 @@ static struct mode mode_now(void)
 	return m;
 }
 
-static void apply_advertising(struct mode m)
+/* Two identities (docs/protocol.md, "Identidades"). The control phone bonds to CTRL_ID, whose
+ * address no target knows, so its advertising never wakes a sleeping host. Targets bond to
+ * KBD_ID, which only advertises undirected in pairing mode and otherwise directed to one host.
+ */
+#define KBD_ID BT_ID_DEFAULT
+#define CTRL_ID 1
+#define TURN_S 5 /* several hosts to reconnect: each gets the directed advertising this long */
+
+static const struct bt_data ctrl_ad[] = {
+	BT_DATA_BYTES(BT_DATA_FLAGS, (BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR)),
+	BT_DATA_BYTES(BT_DATA_UUID128_ALL, VOZKEY_SVC_UUID),
+};
+
+static struct bt_le_ext_adv *ctrl_adv, *kbd_adv;
+static struct bt_le_adv_param ctrl_param, kbd_param;
+static bt_addr_le_t kbd_peer;
+static bool kbd_on;
+
+static bool on_ctrl_id(struct bt_conn *conn)
 {
-	struct vk_addr allow[SLOT_COUNT + 1];
-	int n = 0;
-	uint32_t opt = BT_LE_ADV_OPT_CONN;
-	bool slow = m.sleeping && !m.pairing && m.waking == 0;
+	struct bt_conn_info info;
 
-	bt_le_adv_stop();
-	bt_le_filter_accept_list_clear();
-	if (!m.pairing) {
-		k_mutex_lock(&tg_lock, K_FOREVER);
-		n = targets_allowlist(&tg, m.sleeping, m.waking, allow);
-		k_mutex_unlock(&tg_lock);
-		for (int i = 0; i < n; i++) {
-			bt_le_filter_accept_list_add((const bt_addr_le_t *)&allow[i]);
-		}
-		opt |= BT_LE_ADV_OPT_FILTER_CONN;
-	}
-	struct bt_le_adv_param param = BT_LE_ADV_PARAM_INIT(
-		opt, slow ? SLOW_ADV_INTERVAL : BT_GAP_ADV_FAST_INT_MIN_1,
-		slow ? SLOW_ADV_INTERVAL : BT_GAP_ADV_FAST_INT_MAX_1, NULL);
-	int err = bt_le_adv_start(&param, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd));
+	return bt_conn_get_info(conn, &info) == 0 && info.id == CTRL_ID;
+}
 
-	if (err != 0 && err != -ENOMEM) { /* -ENOMEM: every connection slot is in use */
+static void start_set(struct bt_le_ext_adv *set)
+{
+	int err = bt_le_ext_adv_start(set, BT_LE_EXT_ADV_START_DEFAULT);
+
+	/* -EALREADY: running. -ENOMEM: every connection slot is in use. */
+	if (err != 0 && err != -EALREADY && err != -ENOMEM) {
 		LOG_ERR("advertising failed (%d)", err);
 	}
-	LOG_INF("mode %s%s, waking 0x%x, %d allowed", m.pairing ? "pairing" : "closed",
-		m.sleeping ? " sleeping" : "", m.waking, m.pairing ? -1 : n);
+}
+
+/* Restarts the sets with their current parameters. Never stops one: stopping frees a
+ * connection object, whose recycled callback calls this.
+ */
+static void resume_advertising(void)
+{
+	if (ctrl_adv) {
+		start_set(ctrl_adv);
+	}
+	if (kbd_adv && kbd_on) {
+		start_set(kbd_adv);
+	}
+}
+
+static void resume_fn(struct k_work *w)
+{
+	resume_advertising();
+}
+static K_WORK_DEFINE(resume_work, resume_fn);
+
+static int reconnect_slot(struct mode m)
+{
+	uint8_t connected = 0;
+
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		connected |= slot_conn[i] ? BIT(i) : 0;
+	}
+	int slot = targets_reconnect_slot(&tg, m.sleeping, m.waking, connected,
+					  k_uptime_get() / (TURN_S * MSEC_PER_SEC));
+	if (slot != NO_SLOT) {
+		memcpy(&kbd_peer, &tg.s[slot].addr, sizeof(kbd_peer));
+	}
+	k_mutex_unlock(&tg_lock);
+	return slot;
+}
+
+static void apply_advertising(struct mode m, int slot)
+{
+	bool slow = m.sleeping && !m.pairing;
+	uint32_t ctrl_opt = BT_LE_ADV_OPT_CONN;
+
+	bt_le_ext_adv_stop(ctrl_adv);
+	bt_le_ext_adv_stop(kbd_adv);
+	bt_le_filter_accept_list_clear();
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	if (!m.pairing && tg.has_ctrl) {
+		bt_le_filter_accept_list_add((const bt_addr_le_t *)&tg.ctrl);
+		ctrl_opt |= BT_LE_ADV_OPT_FILTER_CONN;
+	}
+	k_mutex_unlock(&tg_lock);
+
+	ctrl_param = (struct bt_le_adv_param)BT_LE_ADV_PARAM_INIT(
+		ctrl_opt, slow ? SLOW_ADV_INTERVAL : BT_GAP_ADV_FAST_INT_MIN_2,
+		slow ? SLOW_ADV_INTERVAL : BT_GAP_ADV_FAST_INT_MAX_2, NULL);
+	ctrl_param.id = CTRL_ID;
+	bt_le_ext_adv_update_param(ctrl_adv, &ctrl_param);
+
+	kbd_on = m.pairing || slot != NO_SLOT;
+	if (m.pairing) {
+		kbd_param = (struct bt_le_adv_param)BT_LE_ADV_PARAM_INIT(
+			BT_LE_ADV_OPT_CONN, BT_GAP_ADV_FAST_INT_MIN_2, BT_GAP_ADV_FAST_INT_MAX_2, NULL);
+	} else if (slot != NO_SLOT) {
+		uint32_t opt = BT_LE_ADV_OPT_CONN | BT_LE_ADV_OPT_DIR_MODE_LOW_DUTY;
+
+		/* A random identity address means the host uses privacy: target its RPA. */
+		if (kbd_peer.type == BT_ADDR_LE_RANDOM) {
+			opt |= BT_LE_ADV_OPT_DIR_ADDR_RPA;
+		}
+		kbd_param = (struct bt_le_adv_param)BT_LE_ADV_PARAM_INIT(
+			opt, BT_GAP_ADV_FAST_INT_MIN_2, BT_GAP_ADV_FAST_INT_MAX_2, &kbd_peer);
+	}
+	if (kbd_on) {
+		kbd_param.id = KBD_ID;
+		int err = bt_le_ext_adv_update_param(kbd_adv, &kbd_param);
+		if (err == 0 && m.pairing) {
+			err = bt_le_ext_adv_set_data(kbd_adv, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd));
+		} else if (err == 0) {
+			err = bt_le_ext_adv_set_data(kbd_adv, NULL, 0, NULL, 0);
+		}
+		if (err != 0) {
+			LOG_ERR("keyboard advertising setup failed (%d)", err);
+		}
+	}
+	resume_advertising();
+	LOG_INF("mode %s%s, waking 0x%x, keyboard adv %s %d", m.pairing ? "pairing" : "closed",
+		m.sleeping ? " sleeping" : "", m.waking,
+		m.pairing ? "open" : (slot != NO_SLOT ? "to slot" : "off"), slot);
 }
 
 static struct mode applied;
+static int applied_slot = NO_SLOT;
 static atomic_t adv_dirty = ATOMIC_INIT(1);
 
 /* Once a second: expire windows, enter sleep, re-advertise when the mode changed. */
@@ -213,9 +307,11 @@ static void mode_tick_fn(struct k_work *w)
 
 	bool changed = m.pairing != applied.pairing || m.sleeping != applied.sleeping ||
 		       m.waking != applied.waking;
-	if (atomic_clear(&adv_dirty) || changed) {
-		apply_advertising(m);
+	int slot = m.pairing ? NO_SLOT : reconnect_slot(m);
+	if (atomic_clear(&adv_dirty) || changed || slot != applied_slot) {
+		apply_advertising(m, slot);
 		applied = m;
+		applied_slot = slot;
 	}
 	if (changed || m.pairing) {
 		notify_state(); /* pairing: the countdown in status byte 7 */
@@ -467,6 +563,9 @@ static struct bt_conn *control_conn;
  */
 static bool mark_control(struct bt_conn *conn)
 {
+	if (!on_ctrl_id(conn)) {
+		return false; /* targets reach the keyboard identity only */
+	}
 	struct vk_addr a = addr_of(conn);
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	bool claim_open = mode_now().pairing;
@@ -783,7 +882,7 @@ static void connected(struct bt_conn *conn, uint8_t err)
 		return;
 	}
 	LOG_INF("connected %s", bt_conn_dst_str(conn));
-	mode_kick();
+	k_work_submit(&resume_work);
 	int ret = bt_conn_set_security(conn, BT_SECURITY_L2);
 	if (ret != 0 && ret != -EALREADY) {
 		LOG_WRN("security request failed (%d)", ret);
@@ -811,7 +910,10 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 
 static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_security_err err)
 {
-	if (err == BT_SECURITY_ERR_SUCCESS) {
+	if (err == BT_SECURITY_ERR_SUCCESS && on_ctrl_id(conn)) {
+		LOG_INF("security %s level %u, control identity", bt_conn_dst_str(conn), level);
+		mark_control(conn);
+	} else if (err == BT_SECURITY_ERR_SUCCESS) {
 		struct vk_addr a = addr_of(conn);
 
 		k_mutex_lock(&tg_lock, K_FOREVER);
@@ -832,10 +934,47 @@ static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_
 	}
 }
 
+/* The control identity is not a keyboard: iOS keeps its on-screen keyboard only if it cannot
+ * read the HID service, so every HID attribute refuses a connection on CTRL_ID.
+ */
+static bool hid_attr(const struct bt_gatt_attr *attr)
+{
+	static const uint16_t hid_uuids[] = {
+		BT_UUID_HIDS_INFO_VAL, BT_UUID_HIDS_REPORT_MAP_VAL, BT_UUID_HIDS_CTRL_POINT_VAL,
+		BT_UUID_HIDS_REPORT_VAL, BT_UUID_HIDS_PROTOCOL_MODE_VAL,
+		BT_UUID_HIDS_BOOT_KB_IN_REPORT_VAL, BT_UUID_HIDS_BOOT_KB_OUT_REPORT_VAL,
+	};
+
+	if (attr->uuid->type != BT_UUID_TYPE_16) {
+		return false;
+	}
+	for (size_t i = 0; i < ARRAY_SIZE(hid_uuids); i++) {
+		if (BT_UUID_16(attr->uuid)->val == hid_uuids[i]) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool authorize(struct bt_conn *conn, const struct bt_gatt_attr *attr)
+{
+	return !(on_ctrl_id(conn) && hid_attr(attr));
+}
+
+static const struct bt_gatt_authorization_cb authz_cb = {
+	.read_authorize = authorize,
+	.write_authorize = authorize,
+};
+
+static void resume_on_recycle(void)
+{
+	k_work_submit(&resume_work);
+}
+
 BT_CONN_CB_DEFINE(conn_callbacks) = {
 	.connected = connected,
 	.disconnected = disconnected,
-	.recycled = mode_kick,
+	.recycled = resume_on_recycle,
 	.security_changed = security_changed,
 };
 
@@ -879,6 +1018,35 @@ int main(void)
 	settings_load();
 	bt_bas_set_battery_level(100);
 	bt_conn_auth_cb_register(&auth_cb);
+	bt_gatt_authorization_cb_register(&authz_cb);
+
+	bt_addr_le_t ids[CONFIG_BT_ID_MAX];
+	size_t n_ids = ARRAY_SIZE(ids);
+	bt_id_get(ids, &n_ids);
+	if (n_ids <= CTRL_ID) {
+		err = bt_id_create(NULL, NULL);
+		LOG_INF("control identity created (%d)", err);
+	}
+	/* The control phone bonds to CTRL_ID only; an older bond on the keyboard identity would
+	 * make SMP refuse its pairing there.
+	 */
+	if (tg.has_ctrl) {
+		bt_unpair(KBD_ID, (const bt_addr_le_t *)&tg.ctrl);
+	}
+	struct bt_le_adv_param p = *BT_LE_ADV_CONN_FAST_2;
+	p.id = CTRL_ID;
+	err = bt_le_ext_adv_create(&p, NULL, &ctrl_adv);
+	if (err == 0) {
+		err = bt_le_ext_adv_set_data(ctrl_adv, ctrl_ad, ARRAY_SIZE(ctrl_ad), NULL, 0);
+	}
+	if (err != 0) {
+		fatal("control advertising", err);
+	}
+	p.id = KBD_ID;
+	err = bt_le_ext_adv_create(&p, NULL, &kbd_adv);
+	if (err != 0) {
+		fatal("keyboard advertising", err);
+	}
 	mode_kick();
 	return 0;
 }

@@ -96,20 +96,21 @@ void targets_clear_slot(struct targets *t, int slot)
 	t->s[slot].chat = chat;
 }
 
-int targets_allowlist(const struct targets *t, bool sleeping, uint8_t waking,
-		      struct vk_addr out[SLOT_COUNT + 1])
+int targets_reconnect_slot(const struct targets *t, bool sleeping, uint8_t waking,
+			   uint8_t connected, unsigned int turn)
 {
+	int candidates[SLOT_COUNT];
 	int n = 0;
 
-	if (t->has_ctrl) {
-		out[n++] = t->ctrl;
-	}
 	for (int i = 0; i < SLOT_COUNT; i++) {
-		bool on_its_own = !t->s[i].wake_only && !sleeping;
+		bool down = t->s[i].used && !((connected >> i) & 1);
 
-		if (t->s[i].used && (on_its_own || (waking >> i) & 1)) {
-			out[n++] = t->s[i].addr;
+		if (down && ((waking >> i) & 1)) {
+			return i;
+		}
+		if (down && !t->s[i].wake_only && !sleeping) {
+			candidates[n++] = i;
 		}
 	}
-	return n;
+	return n == 0 ? NO_SLOT : candidates[turn % n];
 }

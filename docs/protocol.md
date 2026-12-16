@@ -24,6 +24,17 @@ Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
 
 La conexión que escribe en `command` queda marcada como control. La placa nunca le envía informes HID.
 
+### Identidades
+
+La placa tiene dos identidades Bluetooth, cada una con su propia dirección y su propio anuncio.
+
+| Identidad | Para | Anuncio | Servicio HID |
+| --- | --- | --- | --- |
+| 1, control | El iPhone | Siempre, con el UUID del servicio `VozKey` y sin nombre | Lectura y escritura denegadas, así iOS no la trata como teclado |
+| 0, teclado | Los destinos | General con nombre "VozKey" solo en emparejamiento. Fuera de él, dirigido a un único destino desconectado | Normal |
+
+Ningún destino conoce la dirección de control, así que su anuncio no despierta a un equipo dormido. Solo el iPhone puede ser control, y solo desde la identidad 1. Si varios destinos esperan reconexión, el anuncio dirigido les va tocando por turnos de 5 s.
+
 ### `command`
 
 El primer byte es el tipo.
@@ -79,8 +90,8 @@ El nombre y el icono los pone el iPhone con SET_NAME y SET_ICON. La placa los gu
 | Estado | Cuándo | Quién puede conectar | Anuncio |
 | --- | --- | --- | --- |
 | Emparejamiento | 60 s tras encender, con PAIR_NEW u OPEN_PAIRING, y siempre que no haya iPhone de control | Cualquiera; se aceptan vínculos nuevos | Rápido |
-| Activo | Hubo una escritura en `command` en los últimos 10 min | iPhone, destinos sin "solo al despertar" y destinos que se están despertando | Rápido |
-| Reposo | 10 min sin escrituras en `command` | iPhone y destinos que se están despertando | Lento (1 s) |
+| Activo | Hubo una escritura en `command` en los últimos 10 min | iPhone, destinos sin "solo al despertar" y destinos que se están despertando | Control rápido; teclado dirigido |
+| Reposo | 10 min sin escrituras en `command` | iPhone y destinos que se están despertando | Control lento (1 s); teclado solo al despertar |
 
 Fuera del emparejamiento la placa rechaza vínculos nuevos y solo acepta conexiones de su lista de permitidos. Las conexiones abiertas se mantienen al entrar en reposo. Cualquier escritura en `command` vuelve a Activo.
 
