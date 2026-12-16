@@ -37,6 +37,8 @@ El primer byte es el tipo.
 | 0x05 | PAIR_NEW | hueco 0–3 (1). Abre emparejamiento 60 s |
 | 0x06 | FORGET | hueco 0–3 (1) |
 | 0x07 | KEY | tecla (1): `0x01` Enter, `0x02` Retroceso, `0x03` Escape |
+| 0x08 | SET_NAME | hueco 0–3 (1), nombre UTF-8 (0–17 bytes; vacío borra) |
+| 0x09 | SET_ICON | hueco 0–3 (1), icono UTF-8, normalmente un emoji (0–8 bytes; vacío borra) |
 
 **TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
 
@@ -46,7 +48,7 @@ Una escritura mal formada responde con el error ATT `0x80` (tipo desconocido) o 
 
 | Byte | Campo |
 | --- | --- |
-| 0 | Versión del protocolo (`1`) |
+| 0 | Versión del protocolo (`2`) |
 | 1 | Destino activo (ver Destinos) |
 | 2 | Máscara de conectados: bits 0–3 huecos BT, bit 4 USB |
 | 3 | Batería % (0–100, `0xFF` desconocida) |
@@ -57,14 +59,17 @@ Una escritura mal formada responde con el error ATT `0x80` (tipo desconocido) o 
 
 ### `targets`
 
-Un registro por hueco 0–3 y después USB. Cada registro mide 20 bytes:
+Un registro por hueco 0–3 y después USB (140 bytes en total). Cada registro mide 28 bytes:
 
 | Bytes | Campo |
 | --- | --- |
 | 0 | Id de destino |
 | 1 | Flags: bit 0 emparejado, bit 1 conectado, bit 2 modo chat |
 | 2 | Distribución |
-| 3–19 | Nombre UTF-8, relleno con `0` (17 bytes) |
+| 3–10 | Icono UTF-8, relleno con `0` (8 bytes) |
+| 11–27 | Nombre UTF-8, relleno con `0` (17 bytes) |
+
+El nombre y el icono los pone el iPhone con SET_NAME y SET_ICON. La placa los guarda y los olvida con FORGET o PAIR_NEW. En la versión 1 cada registro medía 20 bytes y no tenía icono.
 
 ## nice!nano ↔ Pico W (UART)
 
