@@ -5,15 +5,17 @@ import Testing
 struct BoardStateTests {
     private typealias P = VozKeyProtocol
 
-    private func record(id: UInt8, flags: UInt8, layout: UInt8, name: String) -> Data {
-        var d = Data([id, flags, layout]) + Data(name.utf8)
-        d.append(Data(repeating: 0, count: 20 - d.count))
-        return d
+    private func record(id: UInt8, flags: UInt8, layout: UInt8, icon: String = "", name: String) -> Data {
+        var i = Data(icon.utf8)
+        i.append(Data(repeating: 0, count: 8 - i.count))
+        var n = Data(name.utf8)
+        n.append(Data(repeating: 0, count: 17 - n.count))
+        return Data([id, flags, layout]) + i + n
     }
 
     @Test func parsesStatus() throws {
-        let s = try P.Status(Data([1, 0xFE, 0b10011, 87, 0b101, 3, 9, 0]))
-        #expect(s.version == 1)
+        let s = try P.Status(Data([2, 0xFE, 0b10011, 87, 0b101, 3, 9, 0]))
+        #expect(s.version == 2)
         #expect(s.activeTarget == 0xFE)
         #expect(s.connectedMask == 0b10011)
         #expect(s.battery == 87)
@@ -29,23 +31,27 @@ struct BoardStateTests {
 
     @Test func parsesTargets() throws {
         var data = Data()
-        data += record(id: 0, flags: 0b011, layout: 1, name: "MacBook Ñ")
+        data += record(id: 0, flags: 0b011, layout: 1, icon: "💻", name: "MacBook Ñ")
         data += record(id: 1, flags: 0b101, layout: 0, name: "")
         data += record(id: 2, flags: 0, layout: 1, name: "12345678901234567")
-        data += record(id: 3, flags: 0b001, layout: 1, name: "PC")
+        data += record(id: 3, flags: 0b001, layout: 1, icon: "👍🏽", name: "PC")
         data += record(id: 0xFE, flags: 0b010, layout: 0, name: "")
         let t = try P.Target.list(data)
         #expect(t.map(\.id) == [0, 1, 2, 3, 0xFE])
         #expect(t[0].paired && t[0].connected && !t[0].chat && t[0].layout == .es && t[0].name == "MacBook Ñ")
         #expect(t[1].paired && !t[1].connected && t[1].chat && t[1].layout == .us && t[1].name == "")
-        #expect(t[2].name == "12345678901234567")
+        #expect(t[0].icon == "💻" && t[0].label == "💻 MacBook Ñ")
+        #expect(t[1].icon == "" && t[1].label == "Hueco 2")
+        #expect(t[2].name == "12345678901234567" && t[2].label == "12345678901234567")
+        #expect(t[3].icon == "👍🏽" && t[3].label == "👍🏽 PC")
+        #expect(t[4].label == "USB")
         #expect(t[4].isUSB && t[4].connected)
     }
 
     @Test func targetsRejectWrongLength() {
-        #expect(throws: P.ParseError.wrongLength(80)) { try P.Target.list(Data(repeating: 0, count: 80)) }
-        #expect(throws: P.ParseError.wrongLength(101)) { try P.Target.list(Data(repeating: 0, count: 101)) }
-        #expect(throws: P.ParseError.wrongLength(19)) { try P.Target(Data(repeating: 0, count: 19)) }
+        #expect(throws: P.ParseError.wrongLength(100)) { try P.Target.list(Data(repeating: 0, count: 100)) }
+        #expect(throws: P.ParseError.wrongLength(141)) { try P.Target.list(Data(repeating: 0, count: 141)) }
+        #expect(throws: P.ParseError.wrongLength(20)) { try P.Target(Data(repeating: 0, count: 20)) }
     }
 
     @Test func commandBuilders() {
@@ -57,5 +63,58 @@ struct BoardStateTests {
         #expect(P.setChatMode(slot: 3, false) == Data([0x04, 3, 0]))
         #expect(P.pairNew(slot: 2) == Data([0x05, 2]))
         #expect(P.forget(slot: 0) == Data([0x06, 0]))
+    }
+
+    @Test func toleratesInvalidUTF8() throws {
+        var d = Data([0, 1, 0, 0xFF, 0xFE]) + Data(repeating: 0, count: 6)
+        d += Data([0x41, 0xC3]) + Data(repeating: 0, count: 15)
+        let t = try P.Target(d)
+        #expect(t.icon == "\u{FFFD}\u{FFFD}")
+        #expect(t.name == "A\u{FFFD}")
+    }
+
+    @Test func setNameAndIcon() {
+        #expect(P.setName(slot: 1, "PC") == Data([0x08, 1]) + Data("PC".utf8))
+        #expect(P.setName(slot: 2, "") == Data([0x08, 2]))
+        #expect(P.setIcon(slot: 0, "🎮") == Data([0x09, 0]) + Data("🎮".utf8))
+        // 17 bytes max; "ñ" (2 bytes) at offset 16 must not be split.
+        #expect(P.setName(slot: 0, String(repeating: "a", count: 16) + "ñ")
+                == Data([0x08, 0]) + Data(String(repeating: "a", count: 16).utf8))
+        #expect(P.setName(slot: 0, "Portátil de trabajo").count == 2 + 17)
+        // Skin tone emoji is exactly 8 bytes and fits.
+        #expect(P.setIcon(slot: 0, "👍🏽") == Data([0x09, 0]) + Data("👍🏽".utf8))
+        // Third grapheme dropped whole.
+        #expect(P.setIcon(slot: 0, "🎮🎧📺") == Data([0x09, 0]) + Data("🎮🎧".utf8))
+        // ZWJ sequence over 8 bytes keeps leading scalars, without a trailing joiner.
+        #expect(P.setIcon(slot: 0, "👨‍💻") == Data([0x09, 0]) + Data("👨".utf8))
+        #expect(P.setIcon(slot: 0, "👩🏽‍💻") == Data([0x09, 0]) + Data("👩🏽".utf8))
+        #expect(P.setIcon(slot: 0, "🖥️") == Data([0x09, 0]) + Data("🖥️".utf8))
+        for s in ["👨‍👩‍👧‍👦", "🏳️‍🌈", "⌨️💻", "ñññññ"] {
+            let payload = P.setIcon(slot: 0, s).dropFirst(2)
+            #expect(payload.count <= 8)
+            #expect(String(data: payload, encoding: .utf8) != nil)
+        }
+    }
+}
+
+struct ActiveTargetDisplayTests {
+    private typealias P = VozKeyProtocol
+
+    @Test func displays() throws {
+        var rec = Data([1, 3, 1]) + Data("🎮".utf8) + Data(repeating: 0, count: 4)
+        rec += Data("Xbox".utf8) + Data(repeating: 0, count: 13)
+        let t = try P.Target(rec)
+        let s = try P.Status(Data([2, 1, 0, 0xFF, 0, 0, 0, 0]))
+        #expect(ActiveTargetDisplay(status: s, targets: [t]) == .init(icon: "🎮", name: "Xbox", symbol: "keyboard"))
+        let b = try P.Status(Data([2, 0xFF, 0, 0xFF, 0, 0, 0, 0]))
+        #expect(ActiveTargetDisplay(status: b, targets: [t]).name == "Todos")
+        #expect(ActiveTargetDisplay(status: nil, targets: []).symbol == "keyboard")
+    }
+
+    @Test func activityTranscriptTail() {
+        let long = String(repeating: "a", count: 300) + "fin"
+        let tail = DictationActivity.tail(long)
+        #expect(tail.count == DictationActivity.maxTranscript && tail.hasSuffix("fin") && tail.hasPrefix("…"))
+        #expect(DictationActivity.tail("hola") == "hola")
     }
 }

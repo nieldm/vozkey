@@ -14,7 +14,10 @@ targets:
   VozKey:
     type: application
     platform: iOS
-    sources: [VozKey]
+    sources: [VozKey, Shared]
+    dependencies:
+      - target: VozKeyLiveActivity
+        embed: true
     info:
       path: VozKey/Info.plist
       properties:
@@ -24,9 +27,24 @@ targets:
         NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en el iPhone.
         NSSpeechRecognitionUsageDescription: El dictado se procesa en el iPhone y no sale de él.
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey
+        TARGETED_DEVICE_FAMILY: "1"
+  VozKeyLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources: [LiveActivity, Shared]
+    info:
+      path: LiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: VozKey
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey.LiveActivity
         TARGETED_DEVICE_FAMILY: "1"
   VozKeyTests:
     type: bundle.unit-test
