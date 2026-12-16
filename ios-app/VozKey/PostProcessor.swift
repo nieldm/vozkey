@@ -67,12 +67,24 @@ final class PostProcessor {
         return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1")
     }
 
-    /// Rejects an answer instead of a correction: a lost placeholder, or a length far from the input.
+    /// Words the model may drop. Any other word missing from its output means it changed the meaning.
+    static let fillers: Set<String> = ["eh", "em", "mm", "mmm", "este", "o", "sea", "bueno", "pues", "vale", "osea"]
+
+    /// Rejects anything but a correction: a lost placeholder, a dropped word that is not a filler,
+    /// or a length far from the input (an answer instead of the text).
     static func plausible(_ output: String, from input: String, placeholders: Int) -> Bool {
         guard !output.isEmpty else { return false }
         for i in 0..<placeholders where !output.contains(Placeholders.token(i)) { return false }
+        let kept = Set(words(output))
+        if words(input).contains(where: { !kept.contains($0) && !fillers.contains($0) }) { return false }
         let ratio = Double(output.count) / Double(max(input.count, 1))
         return ratio > 0.5 && ratio < 1.5
+    }
+
+    private static func words(_ s: String) -> [String] {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es"))
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
     }
 
     // MARK: Model
