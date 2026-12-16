@@ -21,6 +21,17 @@ Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
 | `command` | `a2ec7296-fa78-4d1e-b0b2-e9dc195b54c2` | Write (con respuesta), cifrado |
 | `status` | `445de425-e025-4476-811a-4d4d3c65c04c` | Read, Notify, cifrado |
 | `targets` | `7c12b60e-01bf-45d0-965f-1eabf6947bc7` | Read, Notify, cifrado |
+| `host` | `3f6b2c1e-8d4a-4b7e-9c21-5e0d7a4f91b3` | Write (con respuesta), cifrado. Solo destinos |
+| `focus` | `9a1d47c2-6e3b-4f08-a5d6-2b8c0e71f4a9` | Notify, al iPhone |
+
+**`host`.** Lo escribe el cliente de escritorio (app del Mac, plugin de la Deck) sobre su propia conexión de teclado. La placa sabe el hueco por la conexión; una conexión que no es un destino recibe "write not permitted".
+
+| Tipo | Nombre | Contenido |
+| --- | --- | --- |
+| 0x01 | PTT | 1 byte: 1 pulsado, 0 suelto. Se refleja en `status` byte 4 bit 4 |
+| 0x02 | FOCUS | nombre de la app en foco, UTF-8, hasta 32 bytes. Vacío = sin dato |
+
+**`focus`.** `[hueco, nombre UTF-8]`, una notificación por destino cuando cambia. Al desconectarse un destino llega su hueco con nombre vacío.
 
 La conexión que escribe en `command` queda marcada como control. La placa nunca le envía informes HID.
 
@@ -69,7 +80,7 @@ Una escritura mal formada responde con el error ATT `0x80` (tipo desconocido) o 
 | 1 | Destino activo (ver Destinos) |
 | 2 | Máscara de conectados: bits 0–3 huecos BT, bit 4 USB |
 | 3 | Batería % (0–100, `0xFF` desconocida) |
-| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado, bit 3 reposo |
+| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado, bit 3 reposo, bit 4 push to talk: algún destino tiene el LED Kana encendido (ver [push-to-talk](push-to-talk.md)) |
 | 5 | Caracteres descartados en el último mensaje (satura en 255) |
 | 6 | Trozos descartados por orden desde el arranque (satura en 255) |
 | 7 | Segundos de emparejamiento restantes (0 cerrado, satura en 255) |

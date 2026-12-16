@@ -23,6 +23,8 @@ struct ContentView: View {
                         }
                         .accessibilityLabel("Atajos y abreviaturas")
                         .accessibilityIdentifier("shortcutsButton")
+                        NavigationLink { PushToTalkView() } label: { Image(systemName: "hand.tap") }
+                            .accessibilityLabel("Push-to-talk")
                         NavigationLink {
                             PasteView(link: link)
                         } label: {
@@ -99,11 +101,17 @@ struct ContentView: View {
             .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
             .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
             .accessibilityIdentifier("micButton")
+
+            if dictation.phase == .listening {
+                Button("Cerrar sin enviar", systemImage: "xmark.circle", role: .destructive, action: cancel)
+                    .accessibilityIdentifier("cancelButton")
+            }
         }
         .padding()
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
         .onAppear {
             dictation.onCommand = handle
+            link.onStatus = pushToTalk
             startFromIntent()
         }
         .onChange(of: dictation.lastError) { _, error in
@@ -255,6 +263,32 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Push-to-talk prototype: a `status` notification starts or stops dictation.
+    private func pushToTalk(_ raw: Data) {
+        let ptt = PushToTalk.shared
+        let action = ptt.statusChanged(raw)
+        let phase = dictation.phase
+        guard action == .toggle || (action == .start && phase == .idle) || (action == .stop && phase == .listening)
+        else { return }
+        let wasIdle = phase == .idle
+        toggle()
+        guard wasIdle else { ptt.record("stop requested"); return }
+        Task {
+            for _ in 0..<50 where dictation.phase == .preparing { try? await Task.sleep(for: .milliseconds(100)) }
+            ptt.record("start -> \(dictation.phase) \(dictation.lastError ?? "")")
+        }
+    }
+
+    /// Stops listening and keeps the text only in the history, marked as cancelled.
+    private func cancel() {
+        Task {
+            let text = await dictation.stop()
+            HistoryStore.shared.mark(HistoryStore.shared.record(text), sent: false, error: "Cancelado")
+            status = "Cancelado"
+            activity.end(success: false, message: status)
         }
     }
 

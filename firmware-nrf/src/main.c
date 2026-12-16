@@ -72,6 +72,13 @@ static uint8_t last_dropped;
 static bool typing;
 static struct bt_conn *slot_conn[SLOT_COUNT];
 static K_MUTEX_DEFINE(tg_lock);
+/* Slots whose host holds the Kana LED on: push-to-talk, status byte 4 bit 4. */
+static atomic_t ptt_slots;
+/* App in focus on each target, as its desktop client reports it; sent to the phone on change. */
+#define FOCUS_MAX 32
+static char focus[SLOT_COUNT][FOCUS_MAX];
+static uint8_t focus_len[SLOT_COUNT];
+static atomic_t focus_dirty;
 
 static struct vk_addr addr_of(struct bt_conn *conn)
 {
@@ -800,7 +807,8 @@ static void status_value(uint8_t out[STATUS_LEN])
 	struct mode m = mode_now();
 	int64_t left_s = (pairing_until_ms - k_uptime_get() + 999) / MSEC_PER_SEC;
 
-	out[4] = (typing ? BIT(0) : 0) | (m.pairing ? BIT(1) : 0) | (m.sleeping ? BIT(3) : 0);
+	out[4] = (typing ? BIT(0) : 0) | (m.pairing ? BIT(1) : 0) | (m.sleeping ? BIT(3) : 0) |
+		 (atomic_get(&ptt_slots) ? BIT(4) : 0);
 	out[5] = last_dropped;
 	out[6] = rx.dropped;
 	out[7] = !m.pairing ? 0 : !tg.has_ctrl ? 255 : (uint8_t)CLAMP(left_s, 0, 255);
@@ -840,6 +848,78 @@ static ssize_t read_targets(struct bt_conn *conn, const struct bt_gatt_attr *att
 	return bt_gatt_attr_read(conn, attr, buf, len, offset, v, sizeof(v));
 }
 
+static struct bt_uuid_128 vozkey_host = BT_UUID_INIT_128(
+	BT_UUID_128_ENCODE(0x3f6b2c1e, 0x8d4a, 0x4b7e, 0x9c21, 0x5e0d7a4f91b3));
+static struct bt_uuid_128 vozkey_focus = BT_UUID_INIT_128(
+	BT_UUID_128_ENCODE(0x9a1d47c2, 0x6e3b, 0x4f08, 0xa5d6, 0x2b8c0e71f4a9));
+
+#define HOST_PTT 0x01
+#define HOST_FOCUS 0x02
+
+static void set_ptt(int slot, bool on)
+{
+	bool was = on ? atomic_or(&ptt_slots, BIT(slot)) & BIT(slot)
+		      : atomic_and(&ptt_slots, ~BIT(slot)) & BIT(slot);
+	if (on != was) {
+		LOG_INF("slot %d push-to-talk %s", slot, on ? "on" : "off");
+		notify_state();
+	}
+}
+
+static int slot_of(struct bt_conn *conn)
+{
+	int slot = -1;
+
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		if (slot_conn[i] == conn) {
+			slot = i;
+		}
+	}
+	k_mutex_unlock(&tg_lock);
+	return slot;
+}
+
+/* Desktop clients (Mac app, Deck plugin) write here over their keyboard link. */
+static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
+			  uint16_t len, uint16_t offset, uint8_t flags)
+{
+	const uint8_t *p = buf;
+	int slot = slot_of(conn);
+
+	if (slot < 0) {
+		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
+	}
+	if (offset != 0 || len < 1) {
+		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+	}
+	switch (p[0]) {
+	case HOST_PTT:
+		if (len != 2) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		set_ptt(slot, p[1] != 0);
+		return len;
+	case HOST_FOCUS:
+		if (len - 1 > FOCUS_MAX) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		bool changed = focus_len[slot] != len - 1 || memcmp(focus[slot], &p[1], len - 1) != 0;
+		memcpy(focus[slot], &p[1], len - 1);
+		focus_len[slot] = len - 1;
+		k_mutex_unlock(&tg_lock);
+		if (changed) {
+			LOG_INF("slot %d focus %.*s", slot, len - 1, (const char *)&p[1]);
+			atomic_or(&focus_dirty, BIT(slot));
+			notify_state();
+		}
+		return len;
+	default:
+		return BT_GATT_ERR(ATT_ERR_UNKNOWN_TYPE);
+	}
+}
+
 BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 		       BT_GATT_CHARACTERISTIC(&vozkey_cmd.uuid, BT_GATT_CHRC_WRITE,
 					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_cmd, NULL),
@@ -850,6 +930,11 @@ BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 		       BT_GATT_CHARACTERISTIC(&vozkey_targets.uuid,
 					      BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
 					      BT_GATT_PERM_READ_ENCRYPT, read_targets, NULL, NULL),
+		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT),
+		       BT_GATT_CHARACTERISTIC(&vozkey_host.uuid, BT_GATT_CHRC_WRITE,
+					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_host, NULL),
+		       BT_GATT_CHARACTERISTIC(&vozkey_focus.uuid, BT_GATT_CHRC_NOTIFY,
+					      BT_GATT_PERM_NONE, NULL, NULL, NULL),
 		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT));
 
 /* Status and targets go only to the control link; notify runs on the system workqueue. */
@@ -870,6 +955,19 @@ static void notify_fn(struct k_work *w)
 	}
 	bt_gatt_notify(ctrl, &vozkey.attrs[4], st, sizeof(st));
 	bt_gatt_notify(ctrl, &vozkey.attrs[7], tv, sizeof(tv));
+	/* focus: [slot, app name UTF-8], one notification per target that changed. */
+	atomic_val_t dirty = atomic_clear(&focus_dirty);
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		if (dirty & BIT(i)) {
+			uint8_t fv[1 + FOCUS_MAX];
+			k_mutex_lock(&tg_lock, K_FOREVER);
+			fv[0] = i;
+			memcpy(&fv[1], focus[i], focus_len[i]);
+			size_t n = 1 + focus_len[i];
+			k_mutex_unlock(&tg_lock);
+			bt_gatt_notify(ctrl, &vozkey.attrs[12], fv, n);
+		}
+	}
 	bt_conn_unref(ctrl);
 }
 static K_WORK_DEFINE(notify_work, notify_fn);
@@ -887,9 +985,40 @@ static void protocol_mode_changed(struct bt_conn *conn, enum bt_hids_protocol_mo
 		protocol == BT_HIDS_PROTOCOL_BOOT ? "boot" : "report");
 }
 
-/* bt_hids_register() rejects a NULL cb, so pass one even though PR2 needs no callback. */
+#define LED_KANA BIT(4)
+
+/* A host's LED output report: the Kana LED is a push-to-talk button too. */
+static void leds_changed(struct bt_conn *conn, uint8_t leds)
+{
+	int slot = slot_of(conn);
+
+	if (slot >= 0) {
+		set_ptt(slot, leds & LED_KANA);
+	}
+}
+
+static int set_report(struct bt_conn *conn, enum bt_hids_report_type type, uint8_t id,
+		      const uint8_t *data, uint16_t len)
+{
+	if (type == BT_HIDS_REPORT_TYPE_OUTPUT && id == REPORT_ID_KBD && len >= 1) {
+		leds_changed(conn, data[0]);
+	}
+	return 0;
+}
+
+static int set_boot_report(struct bt_conn *conn, enum bt_hids_boot_report report, const void *data,
+			   uint16_t len)
+{
+	if (report == BT_HIDS_BOOT_REPORT_KEYBOARD_OUTPUT && len >= 1) {
+		leds_changed(conn, *(const uint8_t *)data);
+	}
+	return 0;
+}
+
 static const struct bt_hids_cb hids_cb = {
+	.set_report = set_report,
 	.protocol_mode_changed = protocol_mode_changed,
+	.set_boot_report = set_boot_report,
 };
 
 static const struct bt_hids_register_param hids_param = {
@@ -930,6 +1059,9 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 		if (slot_conn[i] == conn) {
 			bt_conn_unref(slot_conn[i]);
 			slot_conn[i] = NULL;
+			atomic_and(&ptt_slots, ~BIT(i));
+			focus_len[i] = 0;
+			atomic_or(&focus_dirty, BIT(i));
 		}
 	}
 	if (control_conn == conn) {

@@ -7,6 +7,13 @@ enum VozKeyProtocol {
     static let command = CBUUID(string: "a2ec7296-fa78-4d1e-b0b2-e9dc195b54c2")
     static let status = CBUUID(string: "445de425-e025-4476-811a-4d4d3c65c04c")
     static let targets = CBUUID(string: "7c12b60e-01bf-45d0-965f-1eabf6947bc7")
+    /// [slot, app name UTF-8]: the app in focus on a target, from its desktop client.
+    static let focus = CBUUID(string: "9a1d47c2-6e3b-4f08-a5d6-2b8c0e71f4a9")
+
+    static func parseFocus(_ data: Data) -> (slot: UInt8, app: String)? {
+        guard let slot = data.first else { return nil }
+        return (slot, String(decoding: data.dropFirst(), as: UTF8.self))
+    }
 
     static let usbTarget: UInt8 = 0xFE
     static let broadcastTarget: UInt8 = 0xFF
@@ -201,18 +208,24 @@ enum VozKeyProtocol {
     /// The board reassembles at most 1024 bytes per TEXT message (TEXT_RX_MAX).
     static let maxMessageBytes = 1024
 
-    /// Splits text into messages that fit the board's buffer, at the last space
-    /// when there is one, never inside a character.
-    static func textMessages(_ text: String, maxBytes: Int = maxMessageBytes) -> [String] {
+    /// Longest chat line in WoW; chat-mode targets get one message per line.
+    static let chatMaxChars = 255
+
+    /// Splits text into messages that fit the board's buffer (and `maxChars`, for
+    /// chat lines), at the last space when there is one, never inside a character.
+    static func textMessages(_ text: String, maxBytes: Int = maxMessageBytes, maxChars: Int? = nil) -> [String] {
+        let limit = maxChars ?? .max
         var out: [String] = []
         var rest = Substring(text)
-        while rest.utf8.count > maxBytes {
+        while rest.utf8.count > maxBytes || rest.count > limit {
             var end = rest.startIndex
             var bytes = 0
+            var chars = 0
             for i in rest.indices {
                 let n = String(rest[i]).utf8.count
-                if bytes + n > maxBytes { break }
+                if bytes + n > maxBytes || chars == limit { break }
                 bytes += n
+                chars += 1
                 end = rest.index(after: i)
             }
             if end == rest.startIndex { end = rest.index(after: end) }

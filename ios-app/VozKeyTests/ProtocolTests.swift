@@ -49,3 +49,16 @@ struct ProtocolTests {
         #expect(VozKeyProtocol.key(.enter) == Data([0x07, 0x01]))
     }
 }
+
+struct FocusTests {
+    @Test func parsesSlotAndName() {
+        let v = VozKeyProtocol.parseFocus(Data([1]) + Data("World of Warcraft".utf8))
+        #expect(v?.slot == 1)
+        #expect(v?.app == "World of Warcraft")
+    }
+
+    @Test func emptyNameMeansNoFocus() {
+        #expect(VozKeyProtocol.parseFocus(Data([2]))?.app == "")
+        #expect(VozKeyProtocol.parseFocus(Data()) == nil)
+    }
+}

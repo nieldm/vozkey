@@ -18,6 +18,8 @@ final class VozKeyLink: NSObject {
     /// Last values the board notified. Never edited locally.
     private(set) var status: VozKeyProtocol.Status?
     private(set) var targets: [VozKeyProtocol.Target] = []
+    /// Raw `status` value on every notification (push-to-talk prototype).
+    var onStatus: ((Data) -> Void)?
 
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
@@ -43,13 +45,21 @@ final class VozKeyLink: NSObject {
         // .withResponse reports 512 (a long write), which the board refuses with
         // "request not supported"; .withoutResponse is the real ATT MTU - 3.
         let maxWrite = peripheral.maximumWriteValueLength(for: .withoutResponse)
-        let parts = VozKeyProtocol.textMessages(text)
+        let parts = VozKeyProtocol.textMessages(text, maxChars: chatBound ? VozKeyProtocol.chatMaxChars : nil)
         for (i, part) in parts.enumerated() {
             let chunks = try VozKeyProtocol.textChunks(part, maxWrite: maxWrite)
             let typed = typedCount
             try await write(chunks, to: command, on: peripheral)
             if i < parts.count - 1 { try await waitTyped(after: typed) }
         }
+    }
+
+    /// A chat-mode target sends each message as one chat line, so long text is cut
+    /// to the game's line length. Broadcast counts if any connected target is in chat mode.
+    private var chatBound: Bool {
+        guard let active = status?.activeTarget else { return false }
+        if active == VozKeyProtocol.broadcastTarget { return targets.contains { $0.connected && $0.chat } }
+        return targets.first { $0.id == active }?.chat ?? false
     }
 
     private func waitTyped(after count: Int) async throws {
@@ -119,9 +129,13 @@ final class VozKeyLink: NSObject {
         central.connect(p)
     }
 
+    /// App in focus per slot, as each target's desktop client reports it.
+    private(set) var focus: [UInt8: String] = [:]
+
     private func clearBoardState() {
         status = nil
         targets = []
+        focus = [:]
     }
 
     enum LinkError: LocalizedError {
@@ -179,7 +193,7 @@ extension VozKeyLink: CBPeripheralDelegate {
             return
         }
         peripheral.discoverCharacteristics(
-            [VozKeyProtocol.command, VozKeyProtocol.status, VozKeyProtocol.targets], for: service)
+            [VozKeyProtocol.command, VozKeyProtocol.status, VozKeyProtocol.targets, VozKeyProtocol.focus], for: service)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
@@ -189,6 +203,9 @@ extension VozKeyLink: CBPeripheralDelegate {
         for c in service.characteristics ?? [] where c.uuid == VozKeyProtocol.status || c.uuid == VozKeyProtocol.targets {
             peripheral.setNotifyValue(true, for: c)
             peripheral.readValue(for: c)
+        }
+        if let f = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.focus }) {
+            peripheral.setNotifyValue(true, for: f)
         }
     }
 
@@ -200,7 +217,10 @@ extension VozKeyLink: CBPeripheralDelegate {
                 let new = try VozKeyProtocol.Status(value)
                 if status?.typing == true, !new.typing { typedCount += 1 }
                 status = new
+                onStatus?(value)
             case VozKeyProtocol.targets: targets = try VozKeyProtocol.Target.list(value)
+            case VozKeyProtocol.focus:
+                if let (slot, app) = VozKeyProtocol.parseFocus(value) { focus[slot] = app.isEmpty ? nil : app }
             default: break
             }
         } catch {
