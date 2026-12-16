@@ -7,6 +7,7 @@ import asyncio
 import glob
 import json
 import os
+import select
 import threading
 
 try:
@@ -112,6 +113,9 @@ class Plugin:
             try:
                 with open(path, "rb", buffering=0) as dev:
                     while not self.stop.is_set():
+                        # Time out so a stop request is seen even with no input.
+                        if not select.select([dev], [], [], 0.5)[0]:
+                            continue
                         now = buttons_of(dev.read(64))
                         if now is None:
                             continue
