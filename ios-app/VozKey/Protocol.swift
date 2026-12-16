@@ -30,6 +30,9 @@ enum VozKeyProtocol {
         var physicalKeyboard: Bool
         var droppedChars: UInt8
         var droppedChunks: UInt8
+        var asleep: Bool
+        /// Seconds of pairing left as the board last reported (0 when closed).
+        var pairingSecondsLeft: UInt8
 
         static let length = 8
 
@@ -45,6 +48,8 @@ enum VozKeyProtocol {
             physicalKeyboard = b[4] & 0x04 != 0
             droppedChars = b[5]
             droppedChunks = b[6]
+            asleep = b[4] & 0x08 != 0
+            pairingSecondsLeft = b[7]
         }
     }
 
@@ -53,6 +58,7 @@ enum VozKeyProtocol {
         var paired: Bool
         var connected: Bool
         var chat: Bool
+        var wakeOnly: Bool
         var layout: Layout?
         var icon: String
         var name: String
@@ -71,6 +77,7 @@ enum VozKeyProtocol {
             paired = b[1] & 0x01 != 0
             connected = b[1] & 0x02 != 0
             chat = b[1] & 0x04 != 0
+            wakeOnly = b[1] & 0x08 != 0
             layout = Layout(rawValue: b[2])
             icon = Self.text(b[3..<11])
             name = Self.text(b[11..<28])
@@ -102,6 +109,9 @@ enum VozKeyProtocol {
     static func setChatMode(slot: UInt8, _ on: Bool) -> Data { Data([0x04, slot, on ? 1 : 0]) }
     static func pairNew(slot: UInt8) -> Data { Data([0x05, slot]) }
     static func forget(slot: UInt8) -> Data { Data([0x06, slot]) }
+    static func setWakeOnly(slot: UInt8, _ on: Bool) -> Data { Data([0x0A, slot, on ? 1 : 0]) }
+    static func wake(slot: UInt8) -> Data { Data([0x0B, slot]) }
+    static func openPairing() -> Data { Data([0x0C]) }
     static func setName(slot: UInt8, _ name: String) -> Data {
         Data([0x08, slot]) + truncatedUTF8(name, maxBytes: Target.nameLength)
     }

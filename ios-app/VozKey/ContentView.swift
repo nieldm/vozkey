@@ -28,6 +28,21 @@ struct ContentView: View {
                 .foregroundStyle(link.state == .ready ? .green : .secondary)
                 .accessibilityIdentifier("linkState")
 
+            if let boardStatus = link.status, boardStatus.pairingOpen || boardStatus.asleep {
+                HStack(spacing: 12) {
+                    if boardStatus.asleep {
+                        Label("En reposo", systemImage: "moon.zzz.fill")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("asleep")
+                    }
+                    if boardStatus.pairingOpen {
+                        PairingCountdown(status: boardStatus)
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .font(.caption)
+            }
+
             ScrollView {
                 Text(dictation.phase == .idle ? AttributedString(lastSent) : VoiceCommand.highlighted(dictation.transcript))
                     .font(.title3)
