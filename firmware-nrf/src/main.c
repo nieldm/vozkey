@@ -92,6 +92,11 @@ static void tap(uint8_t mod, uint8_t key)
 /* Per-target layouts arrive with SET_LAYOUT in PR6; until then every target is ES, the plan's default. */
 static const enum layout target_layout = LAYOUT_ES;
 
+/* Chat mode wraps each message in Enter so games open the chat box, then send it.
+ * Per-target in PR6; on for every target until then, because the first target is WoW. */
+static const bool chat_mode = true;
+#define CHAT_OPEN_MS 60
+
 static void type_text(const uint8_t *s, size_t len)
 {
 	unsigned substituted = 0, dropped = 0;
@@ -126,6 +131,11 @@ static void typing_thread(void *a, void *b, void *c)
 		k_msgq_get(&typing_q, &job, K_FOREVER);
 		if (job.is_key) {
 			tap(0, special[job.data[0]]);
+		} else if (chat_mode) {
+			tap(0, HID_KEY_ENTER);
+			k_msleep(CHAT_OPEN_MS);
+			type_text(job.data, job.len);
+			tap(0, HID_KEY_ENTER);
 		} else {
 			type_text(job.data, job.len);
 		}
