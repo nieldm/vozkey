@@ -29,7 +29,7 @@ struct ContentView: View {
                 .accessibilityIdentifier("linkState")
 
             ScrollView {
-                Text(dictation.phase == .idle ? lastSent : dictation.transcript)
+                Text(dictation.phase == .idle ? AttributedString(lastSent) : VoiceCommand.highlighted(dictation.transcript))
                     .font(.title3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("transcript")
@@ -52,7 +52,10 @@ struct ContentView: View {
         }
         .padding()
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
-        .onAppear(perform: startFromIntent)
+        .onAppear {
+            dictation.onCommand = handle
+            startFromIntent()
+        }
         .onChange(of: dictation.lastError) { _, error in if let error { status = error } }
         .onChange(of: dictation.transcript) { _, text in activity.update(transcript: text) }
         .onChange(of: dictation.phase) { old, new in
@@ -70,6 +73,39 @@ struct ContentView: View {
         case .searching: "Buscando VozKey…"
         case .connecting: "Conectando…"
         case .ready: link.sending ? "Enviando…" : "VozKey conectado"
+        }
+    }
+
+    /// Spoken commands while listening. Except "borrar", the text heard before the command is sent first.
+    private func handle(_ command: VoiceCommand, _ text: String) {
+        activity.update(transcript: "")
+        if command == .clear {
+            status = "Borrado"
+            return
+        }
+        Task {
+            do {
+                if !text.isEmpty {
+                    lastSent = text
+                    try await link.send(text: text)
+                }
+                switch command {
+                case .send, .clear:
+                    status = "Enviado, sigo escuchando…"
+                case .key(let key):
+                    try await link.send(key: key)
+                    status = key == .enter ? "Intro" : "Escape"
+                case .switchTo(let spoken):
+                    guard let id = VoiceCommand.resolve(spoken, in: link.targets) else {
+                        status = "No encuentro el destino «\(spoken)»"
+                        return
+                    }
+                    try await link.send(command: VozKeyProtocol.setTarget(id))
+                    status = "Destino: \(spoken)"
+                }
+            } catch {
+                status = error.localizedDescription
+            }
         }
     }
 

@@ -28,9 +28,11 @@ targets:
         NSSpeechRecognitionUsageDescription: El dictado se procesa en el iPhone y no sale de él.
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
         NSSupportsLiveActivities: true
+        UIBackgroundModes: [audio, bluetooth-central]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
   VozKeyLiveActivity:
     type: app-extension
