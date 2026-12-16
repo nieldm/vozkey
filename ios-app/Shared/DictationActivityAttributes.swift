@@ -12,12 +12,23 @@ nonisolated struct DictationActivityAttributes: ActivityAttributes {
         /// Tail of the live transcript, already truncated by the app.
         var transcript: String
         var message: String?
+        /// The active target lives in the state, not the attributes, so a switch shows at once.
+        var target: Target
+        /// The voice command just run, shown for a moment with an animation.
+        var command: Command?
     }
 
-    /// Emoji icon or empty.
-    var targetIcon: String
-    /// "Hueco 2", "Todos", "USB" or the board's name.
-    var targetName: String
-    /// SF Symbol used when there is no emoji icon.
-    var targetSymbol: String
+    nonisolated struct Target: Codable, Hashable, Sendable {
+        /// Emoji icon or empty.
+        var icon: String
+        /// "Hueco 2", "Todos", "USB" or the board's name.
+        var name: String
+        /// SF Symbol used when there is no emoji icon.
+        var symbol: String
+    }
+
+    nonisolated struct Command: Codable, Hashable, Sendable {
+        var label: String
+        var symbol: String
+    }
 }

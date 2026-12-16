@@ -80,6 +80,7 @@ struct ContentView: View {
             }
         }
         .onChange(of: link.lastError) { _, error in if let error { status = error } }
+        .onChange(of: activeTarget) { _, t in activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol) }
     }
 
     private var linkLabel: String {
@@ -96,6 +97,7 @@ struct ContentView: View {
         activity.update(transcript: "")
         if command == .clear {
             status = "Borrado"
+            activity.command("Borrado", symbol: "trash")
             return
         }
         Task {
@@ -107,9 +109,11 @@ struct ContentView: View {
                 switch command {
                 case .send, .clear:
                     status = "Enviado, sigo escuchando…"
+                    activity.command("Enviado", symbol: "paperplane.fill")
                 case .key(let key):
                     try await link.send(key: key)
                     status = key == .enter ? "Intro" : "Escape"
+                    activity.command(status, symbol: key == .enter ? "return" : "escape")
                 case .switchTo(let spoken):
                     guard let id = VoiceCommand.resolve(spoken, in: link.targets) else {
                         status = "No encuentro el destino «\(spoken)»"
@@ -117,6 +121,7 @@ struct ContentView: View {
                     }
                     try await link.send(command: VozKeyProtocol.setTarget(id))
                     status = "Destino: \(spoken)"
+                    activity.command(spoken, symbol: "arrow.left.arrow.right")
                 }
             } catch {
                 status = error.localizedDescription
