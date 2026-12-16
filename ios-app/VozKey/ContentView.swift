@@ -11,14 +11,22 @@ struct ContentView: View {
         NavigationStack {
             main
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItemGroup(placement: .topBarLeading) {
                         NavigationLink {
-                            ShortcutsView(store: ShortcutStore.shared, targets: link.targets)
+                            ShortcutsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
+                                          targets: link.targets)
                         } label: {
                             Image(systemName: "command")
                         }
-                        .accessibilityLabel("Atajos")
+                        .accessibilityLabel("Atajos y abreviaturas")
                         .accessibilityIdentifier("shortcutsButton")
+                        NavigationLink {
+                            PasteView(link: link)
+                        } label: {
+                            Image(systemName: "doc.on.clipboard")
+                        }
+                        .accessibilityLabel("Pegar texto")
+                        .accessibilityIdentifier("pasteButton")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
@@ -114,15 +122,13 @@ struct ContentView: View {
         Task {
             do {
                 if !text.isEmpty {
-                    lastSent = text
-                    try await link.send(text: text)
+                    try await sendDictated(text)
                 }
                 switch command {
                 case .stop:
                     let rest = await dictation.stop()
                     if !rest.isEmpty {
-                        lastSent = rest
-                        try await link.send(text: rest)
+                        try await sendDictated(rest)
                     }
                     status = "Terminado"
                     activity.end(success: true, message: status)
@@ -150,6 +156,13 @@ struct ContentView: View {
                 status = error.localizedDescription
             }
         }
+    }
+
+    /// Dictated text goes out with abbreviations expanded ("mi email" → the address).
+    private func sendDictated(_ text: String) async throws {
+        let expanded = Abbreviation.expand(text, AbbreviationStore.shared.items)
+        lastSent = expanded
+        try await link.send(text: expanded)
     }
 
     /// One target: its variant, following the active selection (so a sleeping target wakes).
@@ -187,10 +200,9 @@ struct ContentView: View {
                     activity.end(success: false, message: status)
                     return
                 }
-                lastSent = text
                 activity.sending(text)
                 do {
-                    try await link.send(text: text)
+                    try await sendDictated(text)
                     status = "Enviado"
                     activity.end(success: true, message: status)
                 } catch {

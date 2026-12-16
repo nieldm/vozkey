@@ -4,10 +4,31 @@ import SwiftUI
 /// combination. Each shortcut has a global combination and optional per-slot variants.
 struct ShortcutsView: View {
     @Bindable var store: ShortcutStore
+    @Bindable var abbreviations: AbbreviationStore
     let targets: [VozKeyProtocol.Target]
 
     var body: some View {
         List {
+            Section {
+                ForEach($abbreviations.items) { $item in
+                    NavigationLink {
+                        AbbreviationEditor(item: $item)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(item.phrases.first.map { $0.isEmpty ? "Sin frase" : $0 } ?? "Sin frase")
+                            Text(item.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                }
+                .onDelete { abbreviations.items.remove(atOffsets: $0) }
+                Button("Nueva abreviatura", systemImage: "plus") {
+                    abbreviations.items.append(Abbreviation(phrases: [""], text: ""))
+                }
+            } header: {
+                Text("Abreviaturas")
+            } footer: {
+                Text("Se sustituyen en cualquier parte de lo que dictas, por ejemplo «mi email».")
+            }
             Section {
                 ForEach($store.items) { $shortcut in
                     NavigationLink {
@@ -24,11 +45,13 @@ struct ShortcutsView: View {
                     }
                 }
                 .onDelete { store.items.remove(atOffsets: $0) }
+            } header: {
+                Text("Atajos")
             } footer: {
                 Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». Un atajo puede tener varios pasos, como ⌘A → Del. ⌘ es Cmd en el Mac y Super en Linux.")
             }
         }
-        .navigationTitle("Atajos")
+        .navigationTitle("Atajos y abreviaturas")
         .toolbar {
             Button {
                 store.items.append(Shortcut(phrase: "", combo: KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("A"))))
@@ -133,5 +156,36 @@ private struct ComboEditor: View {
             .buttonStyle(.bordered)
             .tint(on ? .accentColor : .secondary)
             .font(.title3)
+    }
+}
+
+private struct AbbreviationEditor: View {
+    @Binding var item: Abbreviation
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(item.phrases.indices, id: \.self) { i in
+                    TextField("mi email", text: $item.phrases[i])
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                .onDelete { offsets in
+                    if item.phrases.count > offsets.count { item.phrases.remove(atOffsets: offsets) }
+                }
+                Button("Otra forma de decirlo", systemImage: "plus") { item.phrases.append("") }
+            } header: {
+                Text("Lo que dices")
+            } footer: {
+                Text("Añade variantes por si el dictado lo escribe distinto: «mi correo», «mi e-mail».")
+            }
+            Section("Lo que se escribe") {
+                TextEditor(text: $item.text)
+                    .frame(minHeight: 80)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+        }
+        .navigationTitle(item.phrases.first ?? "Abreviatura")
     }
 }
