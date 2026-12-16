@@ -26,7 +26,7 @@ enum VoiceCommand: Equatable {
 
     /// If `text` ends with a command, returns it and the text before it, trimmed.
     /// Case, accents and trailing punctuation are ignored.
-    static func parse(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.items)
+    static func parse(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current))
         -> (command: VoiceCommand, before: String)? {
         match(text, shortcuts: shortcuts).map { ($0.command, $0.before) }
     }
@@ -34,7 +34,7 @@ enum VoiceCommand: Equatable {
     /// Every command at the end of `text`, in spoken order: "haz esto intro enviar" gives
     /// [intro, enviar] and "haz esto". "cambiar a" ends a chain (it takes the rest as the name),
     /// and "borrar" only counts alone, since it discards the text.
-    static func parseChain(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.items)
+    static func parseChain(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current))
         -> (commands: [VoiceCommand], before: String, span: Range<Int>)? {
         var commands: [VoiceCommand] = []
         var before = text
@@ -59,7 +59,7 @@ enum VoiceCommand: Equatable {
     }
 
     /// Like `parse`, plus where the command sits in `text` as character offsets, for highlighting.
-    static func match(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.items)
+    static func match(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current))
         -> (command: VoiceCommand, before: String, span: Range<Int>)? {
         let lead = text.prefix { $0.isWhitespace || $0.isNewline }.count
         // Only trailing punctuation goes: a leading "¿" or "¡" belongs to the text.
@@ -68,7 +68,12 @@ enum VoiceCommand: Equatable {
 
         // User shortcuts first, longest phrase first, so they can shadow a built-in word.
         let spokenWords = trimmed.split(whereSeparator: \.isWhitespace)
-        for shortcut in shortcuts.sorted(by: { $0.phrase.count > $1.phrase.count }) {
+        // Same length: keep the given order (an app's own shortcut first).
+        let ordered = shortcuts.enumerated().sorted {
+            $0.element.phrase.count != $1.element.phrase.count
+                ? $0.element.phrase.count > $1.element.phrase.count : $0.offset < $1.offset
+        }.map(\.element)
+        for shortcut in ordered {
             let phrase = fold(shortcut.phrase).split(separator: " ")
             guard !phrase.isEmpty, phrase.count <= spokenWords.count else { continue }
             let tail = spokenWords.suffix(phrase.count)

@@ -83,8 +83,17 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
     var phrase: String
     var steps: [KeyCombo]
     var variants: [UInt8: [KeyCombo]] = [:]
+    /// Only while this app is in focus on the active target ("World of Warcraft"); nil or
+    /// empty = every app.
+    var app: String?
 
     static let maxSteps = 8
+
+    var isAppSpecific: Bool { !(app ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+
+    func applies(focus: String?) -> Bool {
+        !isAppSpecific || FocusProfiles.matches(focus, app ?? "")
+    }
 
     init(phrase: String, steps: [KeyCombo], variants: [UInt8: [KeyCombo]] = [:]) {
         self.phrase = phrase
@@ -146,6 +155,15 @@ final class ShortcutStore {
         } else {
             items = Shortcut.defaults
         }
+    }
+
+    /// The shortcuts for the app in focus; an app's own shortcut comes before a global one
+    /// with the same phrase, so it wins.
+    func active(focus: String?) -> [Shortcut] { Self.active(items, focus: focus) }
+
+    static func active(_ items: [Shortcut], focus: String?) -> [Shortcut] {
+        let usable = items.filter { $0.applies(focus: focus) }
+        return usable.filter(\.isAppSpecific) + usable.filter { !$0.isAppSpecific }
     }
 
     private func save() {

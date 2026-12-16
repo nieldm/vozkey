@@ -15,14 +15,17 @@ const setFocus = callable<[string], { ok: boolean }>("set_focus");
 
 const DEFAULT_BUTTON: Button = { bit: 42, label: "R4" };
 let focus = "";
+let ticks = 0;
 
 function currentApp(): string {
   return Router.MainRunningApp?.display_name ?? "Steam";
 }
 
+// Every 2 s; resent every 30 s too, so a board that restarted learns it again.
 function pollFocus() {
   const app = currentApp();
-  if (app !== focus) {
+  ticks = (ticks + 1) % 15;
+  if (app !== focus || ticks === 0) {
     focus = app;
     setFocus(app);
   }

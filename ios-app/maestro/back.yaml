@@ -1,0 +1,6 @@
+# iOS has no back key: swipe from the left edge to pop the screen.
+appId: com.nieldm.vozkey
+---
+- swipe:
+    start: "2%, 50%"
+    end: "90%, 50%"
