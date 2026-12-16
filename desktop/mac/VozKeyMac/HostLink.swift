@@ -1,0 +1,116 @@
+import CoreBluetooth
+import Observation
+
+/// The Mac's side of the board's `host` characteristic (docs/protocol.md), over the
+/// Bluetooth keyboard link the Mac already has with the board.
+@Observable
+final class HostLink: NSObject {
+    enum State: Equatable { case bluetoothOff, searching, connecting, ready }
+
+    static let service = CBUUID(string: "59955853-3d47-4faa-be9a-2a65ec739a65")
+    static let host = CBUUID(string: "3f6b2c1e-8d4a-4b7e-9c21-5e0d7a4f91b3")
+
+    private(set) var state: State = .bluetoothOff
+    private(set) var lastError: String?
+    private var central: CBCentralManager!
+    private var peripheral: CBPeripheral?
+    private var hostChar: CBCharacteristic?
+    /// Sent again once the link is (re)established.
+    private var focus = ""
+
+    override init() {
+        super.init()
+        central = CBCentralManager(delegate: self, queue: .main)
+    }
+
+    func setPTT(_ on: Bool) { write(HostFrame.ptt(on)) }
+
+    func setFocus(_ app: String) {
+        focus = app
+        write(HostFrame.focus(app))
+    }
+
+    private func write(_ data: Data) {
+        guard let peripheral, let hostChar, state == .ready else { return }
+        peripheral.writeValue(data, for: hostChar, type: .withResponse)
+    }
+
+    private func find() {
+        if let p = central.retrieveConnectedPeripherals(withServices: [Self.service]).first {
+            use(p)
+        } else {
+            state = .searching
+            central.scanForPeripherals(withServices: [Self.service])
+        }
+    }
+
+    private func use(_ p: CBPeripheral) {
+        central.stopScan()
+        peripheral = p
+        p.delegate = self
+        state = .connecting
+        central.connect(p)
+    }
+}
+
+/// Frames of the `host` characteristic.
+enum HostFrame {
+    static let focusMax = 32
+
+    static func ptt(_ on: Bool) -> Data { Data([0x01, on ? 1 : 0]) }
+
+    /// App name cut to 32 bytes on a character boundary.
+    static func focus(_ app: String) -> Data {
+        var name = Substring(app)
+        while name.utf8.count > focusMax { name = name.dropLast() }
+        return Data([0x02]) + Data(name.utf8)
+    }
+}
+
+extension HostLink: CBCentralManagerDelegate {
+    func centralManagerDidUpdateState(_ c: CBCentralManager) {
+        if c.state == .poweredOn { find() } else { state = .bluetoothOff }
+    }
+
+    func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
+                        advertisementData: [String: Any], rssi: NSNumber) {
+        use(p)
+    }
+
+    func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
+        p.discoverServices([Self.service])
+    }
+
+    func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
+        lastError = error?.localizedDescription
+        find()
+    }
+
+    func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
+        hostChar = nil
+        state = .connecting
+        c.connect(p) // pending: completes when the board is back
+    }
+}
+
+extension HostLink: CBPeripheralDelegate {
+    func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
+        guard let s = p.services?.first(where: { $0.uuid == Self.service }) else { return }
+        p.discoverCharacteristics([Self.host], for: s)
+    }
+
+    func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
+        hostChar = s.characteristics?.first { $0.uuid == Self.host }
+        guard hostChar != nil else {
+            lastError = "La placa no tiene `host`: actualiza el firmware"
+            return
+        }
+        lastError = nil
+        state = .ready
+        if !focus.isEmpty { write(HostFrame.focus(focus)) }
+    }
+
+    func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
+        lastError = error?.localizedDescription
+    }
+}

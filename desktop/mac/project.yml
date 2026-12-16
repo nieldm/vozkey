@@ -1,0 +1,36 @@
+name: VozKeyMac
+options:
+  bundleIdPrefix: com.nieldm
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: XCD7YJUC25
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    CODE_SIGN_STYLE: Automatic
+targets:
+  VozKeyMac:
+    type: application
+    platform: macOS
+    sources: [VozKeyMac]
+    info:
+      path: VozKeyMac/Info.plist
+      properties:
+        CFBundleDisplayName: VozKey
+        LSUIElement: true
+        NSBluetoothAlwaysUsageDescription: VozKey usa la conexión con la placa para push to talk y para decir qué app está delante.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey.mac
+        ENABLE_HARDENED_RUNTIME: YES
+  VozKeyMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [VozKeyMacTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: VozKeyMac
