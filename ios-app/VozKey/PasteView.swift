@@ -8,27 +8,43 @@ struct PasteView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        Form {
-            Section {
+        VStack(spacing: 12) {
+            ZStack(alignment: .topLeading) {
                 TextEditor(text: $text)
-                    .frame(minHeight: 200)
                     .focused($focused)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
                     .accessibilityIdentifier("pasteText")
-            } footer: {
-                Text(status)
+                if text.isEmpty {
+                    Text("Escribe o pega aquí el texto. Se envía tal cual, sin comandos ni abreviaturas.")
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 16)
+                        .allowsHitTesting(false)
+                }
             }
-            Section {
+            .background(RoundedRectangle(cornerRadius: 14).fill(.background.secondary))
+            HStack {
                 // PasteButton reads the clipboard without the "Allow Paste" prompt.
                 PasteButton(payloadType: String.self) { strings in
                     if let s = strings.first { text = s }
                 }
-                Button("Enviar", systemImage: "paperplane.fill") { send() }
-                    .disabled(text.isEmpty || link.state != .ready || link.sending)
-                    .accessibilityIdentifier("pasteSend")
+                .buttonBorderShape(.capsule)
+                Spacer()
+                Text(status).font(.footnote).foregroundStyle(.secondary)
                 Button("Vaciar", systemImage: "trash", role: .destructive) { text = "" }
+                    .labelStyle(.iconOnly)
                     .disabled(text.isEmpty)
             }
+            Button { send() } label: {
+                Label("Enviar", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(text.isEmpty || link.state != .ready || link.sending)
+            .accessibilityIdentifier("pasteSend")
         }
+        .padding()
         .navigationTitle("Pegar texto")
     }
 

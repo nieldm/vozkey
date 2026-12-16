@@ -1,0 +1,4 @@
+flows:
+  - menu.yaml
+  - app-shortcut.yaml
+  - chat-apps.yaml

@@ -1,0 +1,17 @@
+# A shortcut can be limited to one app, and the list says so.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- tapOn:
+    id: settingsShortcuts
+- tapOn: "copiar"
+- assertVisible:
+    id: shortcutSummary
+- tapOn: "Todas las apps"
+- inputText: "World of Warcraft"
+- runFlow: back.yaml
+- assertVisible: "Solo en World of Warcraft"

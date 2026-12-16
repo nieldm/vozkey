@@ -1,0 +1,47 @@
+# Captures every screen for design review (not part of the test run):
+# maestro --device <sim> test --test-output-dir /tmp/vk-shots maestro/screenshots.yaml
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: micButton
+    timeout: 10000
+- takeScreenshot: 01-principal
+- tapOn:
+    id: menuButton
+- takeScreenshot: 02-menu
+- tapOn: "Historial"
+- takeScreenshot: 03-historial
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Pegar texto"
+- takeScreenshot: 04-pegar
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- takeScreenshot: 05-ajustes
+- tapOn:
+    id: settingsShortcuts
+- takeScreenshot: 06-atajos
+- tapOn: "copiar"
+- takeScreenshot: 07-editor-atajo
+- runFlow: back.yaml
+- runFlow: back.yaml
+- tapOn:
+    id: settingsFocus
+- takeScreenshot: 08-modo-chat
+- runFlow: back.yaml
+- tapOn: "Push to talk"
+- takeScreenshot: 09-push-to-talk
+- runFlow: back.yaml
+- tapOn: "Pulir el dictado"
+- takeScreenshot: 10-pulir
+- runFlow: back.yaml
+- runFlow: back.yaml
+- tapOn:
+    id: targetsButton
+- takeScreenshot: 11-destinos

@@ -1,36 +1,104 @@
 import SwiftUI
 
-/// The user's voice shortcuts: say the phrase at the end of a segment and the board presses the
-/// combination. Each shortcut has a global combination and optional per-slot variants.
-struct ShortcutsView: View {
+/// Settings: one row per topic, each with its own screen.
+struct SettingsView: View {
     @Bindable var store: ShortcutStore
     @Bindable var abbreviations: AbbreviationStore
     @Bindable var postProcessor: PostProcessor
+    let targets: [VozKeyProtocol.Target]
+    @Bindable var profiles = FocusProfiles.shared
+    @Bindable var ptt = PushToTalk.shared
+
+    var body: some View {
+        List {
+            Section {
+                NavigationLink {
+                    ShortcutsListView(store: store, targets: targets)
+                } label: {
+                    LabeledContent { Text("\(store.items.count)") } label: { Label("Atajos", systemImage: "command") }
+                }
+                .accessibilityIdentifier("settingsShortcuts")
+                NavigationLink {
+                    AbbreviationsListView(abbreviations: abbreviations)
+                } label: {
+                    LabeledContent { Text("\(abbreviations.items.count)") } label: { Label("Abreviaturas", systemImage: "text.badge.plus") }
+                }
+                NavigationLink {
+                    PolishSettingsView(postProcessor: postProcessor)
+                } label: {
+                    LabeledContent { Text(postProcessor.enabled ? "Sí" : "No") } label: { Label("Pulir el dictado", systemImage: "wand.and.stars") }
+                }
+            } header: {
+                Text("Dictado")
+            }
+            Section {
+                NavigationLink {
+                    FocusSettingsView()
+                } label: {
+                    LabeledContent { Text(profiles.autoChat ? "Sí" : "No") } label: { Label("Modo chat según la app", systemImage: "bubble.left") }
+                }
+                .accessibilityIdentifier("settingsFocus")
+                NavigationLink {
+                    PushToTalkView()
+                } label: {
+                    LabeledContent { Text(ptt.enabled ? "Sí" : "No") } label: { Label("Push to talk", systemImage: "hand.tap") }
+                }
+            } header: {
+                Text("Mac y Deck")
+            }
+        }
+        .navigationTitle("Ajustes")
+    }
+}
+
+struct ShortcutsListView: View {
+    @Bindable var store: ShortcutStore
     let targets: [VozKeyProtocol.Target]
 
     var body: some View {
         List {
             Section {
-                Toggle("Pulir el dictado", isOn: $postProcessor.enabled)
-                    .disabled(postProcessor.unavailableReason != nil && !postProcessor.enabled)
-                if let reason = postProcessor.unavailableReason {
-                    Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                }
-                if postProcessor.enabled {
+                ForEach($store.items) { $shortcut in
                     NavigationLink {
-                        VocabularyEditor(words: $postProcessor.vocabulary)
+                        ShortcutEditor(shortcut: $shortcut, targets: targets)
                     } label: {
-                        LabeledContent("Vocabulario", value: "\(postProcessor.vocabulary.filter { !$0.isEmpty }.count)")
-                    }
-                    if let d = postProcessor.lastDuration {
-                        LabeledContent("Último pulido", value: d.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(shortcut.phrase.isEmpty ? "Sin frase" : shortcut.phrase)
+                                if shortcut.isAppSpecific, let app = shortcut.app {
+                                    Text("Solo en \(app)").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            Text(Shortcut.display(shortcut.steps)).foregroundStyle(.secondary).monospaced().lineLimit(1)
+                            if !shortcut.variants.isEmpty {
+                                Image(systemName: "square.stack").foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
-            } header: {
-                Text("Posprocesado")
+                .onDelete { store.items.remove(atOffsets: $0) }
             } footer: {
-                Text("Antes de enviar, el modelo de Apple en el iPhone quita repeticiones y muletillas, arregla la puntuación y usa tu vocabulario. Sin conexión. Los comandos y las abreviaturas no pasan por el modelo.")
+                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». ⌘ es Cmd en el Mac y Super en Linux.")
             }
+        }
+        .navigationTitle("Atajos")
+        .toolbar {
+            Button {
+                store.items.append(Shortcut(phrase: "", combo: KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("A"))))
+            } label: {
+                Image(systemName: "plus")
+            }
+            .accessibilityLabel("Nuevo atajo")
+        }
+    }
+}
+
+struct AbbreviationsListView: View {
+    @Bindable var abbreviations: AbbreviationStore
+
+    var body: some View {
+        List {
             Section {
                 ForEach($abbreviations.items) { $item in
                     NavigationLink {
@@ -46,42 +114,72 @@ struct ShortcutsView: View {
                 Button("Nueva abreviatura", systemImage: "plus") {
                     abbreviations.items.append(Abbreviation(phrases: [""], text: ""))
                 }
-            } header: {
-                Text("Abreviaturas")
             } footer: {
                 Text("Se sustituyen en cualquier parte de lo que dictas, por ejemplo «mi email».")
             }
+        }
+        .navigationTitle("Abreviaturas")
+    }
+}
+
+struct PolishSettingsView: View {
+    @Bindable var postProcessor: PostProcessor
+
+    var body: some View {
+        Form {
             Section {
-                ForEach($store.items) { $shortcut in
+                Toggle("Pulir el dictado", isOn: $postProcessor.enabled)
+                    .disabled(postProcessor.unavailableReason != nil && !postProcessor.enabled)
+                if let reason = postProcessor.unavailableReason {
+                    Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+            } footer: {
+                Text("El modelo de Apple quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión.")
+            }
+            if postProcessor.enabled {
+                Section {
                     NavigationLink {
-                        ShortcutEditor(shortcut: $shortcut, targets: targets)
+                        VocabularyEditor(words: $postProcessor.vocabulary)
                     } label: {
-                        HStack {
-                            Text(shortcut.phrase.isEmpty ? "Sin frase" : shortcut.phrase)
-                            Spacer()
-                            Text(Shortcut.display(shortcut.steps)).foregroundStyle(.secondary).monospaced().lineLimit(1)
-                            if !shortcut.variants.isEmpty {
-                                Image(systemName: "square.stack").foregroundStyle(.secondary)
-                            }
-                        }
+                        LabeledContent("Vocabulario", value: "\(postProcessor.vocabulary.filter { !$0.isEmpty }.count)")
+                    }
+                    if let d = postProcessor.lastDuration {
+                        LabeledContent("Último pulido", value: d.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))
                     }
                 }
-                .onDelete { store.items.remove(atOffsets: $0) }
-            } header: {
-                Text("Atajos")
+            }
+        }
+        .navigationTitle("Pulir el dictado")
+    }
+}
+
+struct FocusSettingsView: View {
+    @Bindable var profiles = FocusProfiles.shared
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Modo chat según la app", isOn: $profiles.autoChat)
             } footer: {
-                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». Un atajo puede tener varios pasos, como ⌘A → Del, un «Texto fijo» que se escribe tal cual y un «Texto dictado» para colocar lo que dijiste: Enter → «/w Ana » → texto → Enter. ⌘ es Cmd en el Mac y Super en Linux.")
+                Text("El destino pasa a modo chat con estas apps delante y lo quita con las demás. Necesita la app del Mac o el plugin de la Deck.")
+            }
+            if profiles.autoChat {
+                Section("Apps de chat") {
+                    ForEach($profiles.chatApps.indices, id: \.self) { i in
+                        TextField("World of Warcraft", text: $profiles.chatApps[i])
+                            .autocorrectionDisabled()
+                    }
+                    .onDelete { profiles.chatApps.remove(atOffsets: $0) }
+                    Button("Añadir app", systemImage: "plus") { profiles.chatApps.append("") }
+                }
+            }
+            if let app = profiles.current {
+                Section {
+                    LabeledContent("En foco ahora", value: app)
+                }
             }
         }
-        .navigationTitle("Atajos y abreviaturas")
-        .toolbar {
-            Button {
-                store.items.append(Shortcut(phrase: "", combo: KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("A"))))
-            } label: {
-                Image(systemName: "plus")
-            }
-            .accessibilityLabel("Nuevo atajo")
-        }
+        .navigationTitle("Modo chat según la app")
     }
 }
 
@@ -93,10 +191,31 @@ private struct ShortcutEditor: View {
 
     var body: some View {
         Form {
+            Section {
+                Text(Shortcut.display(shortcut.steps))
+                    .font(.title.monospaced().weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("shortcutSummary")
+            }
             Section("Frase") {
                 TextField("cerrar app", text: $shortcut.phrase)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+            }
+            Section {
+                TextField("Todas las apps", text: Binding(
+                    get: { shortcut.app ?? "" },
+                    set: { shortcut.app = $0.isEmpty ? nil : $0 }
+                ))
+                .autocorrectionDisabled()
+                if let app = FocusProfiles.shared.current, !shortcut.isAppSpecific {
+                    Button("Usar «\(app)»") { shortcut.app = app }
+                }
+            } header: {
+                Text("Solo en la app")
+            } footer: {
+                Text("Vacío: en cualquier app. Con una app, el atajo solo funciona cuando está en foco y gana a uno general con la misma frase.")
             }
             StepsSection(title: "Todos los destinos", steps: $shortcut.steps)
             ForEach(slots, id: \.id) { t in
@@ -169,8 +288,6 @@ private struct StepsSection: View {
             }
         } header: {
             Text(title)
-        } footer: {
-            Text(Shortcut.display(steps)).monospaced()
         }
     }
 }
@@ -179,12 +296,13 @@ private struct ComboEditor: View {
     @Binding var combo: KeyCombo
 
     var body: some View {
-        HStack {
-            modifier("⌃", KeyCombo.ctrl)
-            modifier("⌥", KeyCombo.alt)
-            modifier("⇧", KeyCombo.shift)
-            modifier("⌘", KeyCombo.gui)
-            Spacer()
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                modifier("⌃", "Ctrl", KeyCombo.ctrl)
+                modifier("⌥", "Alt", KeyCombo.alt)
+                modifier("⇧", "Mayús", KeyCombo.shift)
+                modifier("⌘", "Cmd", KeyCombo.gui)
+            }
             Picker("Tecla", selection: $combo.key) {
                 ForEach(HIDKey.groups, id: \.self) { group in
                     Section(group) {
@@ -192,16 +310,24 @@ private struct ComboEditor: View {
                     }
                 }
             }
-            .labelsHidden()
+            .pickerStyle(.menu)
         }
+        .padding(.vertical, 4)
     }
 
-    private func modifier(_ label: String, _ bit: UInt8) -> some View {
+    private func modifier(_ symbol: String, _ name: String, _ bit: UInt8) -> some View {
         let on = combo.modifiers & bit != 0
-        return Button(label) { combo.modifiers ^= bit }
-            .buttonStyle(.bordered)
-            .tint(on ? .accentColor : .secondary)
-            .font(.title3)
+        return Button { combo.modifiers ^= bit } label: {
+            VStack(spacing: 2) {
+                Text(symbol).font(.title3)
+                Text(name).font(.caption2)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(on ? .accentColor : .secondary)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
