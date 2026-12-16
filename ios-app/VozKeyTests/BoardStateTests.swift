@@ -117,4 +117,33 @@ struct ActiveTargetDisplayTests {
         #expect(tail.count == DictationActivity.maxTranscript && tail.hasSuffix("fin") && tail.hasPrefix("…"))
         #expect(DictationActivity.tail("hola") == "hola")
     }
+
+    @Test func parsesSleepAndPairingCountdown() throws {
+        let s = try P.Status(Data([2, 0, 0, 50, 0b1010, 0, 0, 42]))
+        #expect(s.asleep)
+        #expect(s.pairingOpen)
+        #expect(s.pairingSecondsLeft == 42)
+        let awake = try P.Status(Data([2, 0, 0, 50, 0b0010, 0, 0, 0]))
+        #expect(!awake.asleep)
+        #expect(awake.pairingSecondsLeft == 0)
+    }
+
+    @Test func parsesWakeOnlyFlag() throws {
+        var record = Data(repeating: 0, count: P.Target.recordLength)
+        record[0] = 3
+        record[1] = 0b1001
+        let t = try P.Target(record)
+        #expect(t.wakeOnly)
+        #expect(t.paired)
+        #expect(!t.connected)
+        record[1] = 0b0111
+        #expect(try !P.Target(record).wakeOnly)
+    }
+
+    @Test func wakeAndPairingCommands() {
+        #expect(P.setWakeOnly(slot: 2, true) == Data([0x0A, 2, 1]))
+        #expect(P.setWakeOnly(slot: 0, false) == Data([0x0A, 0, 0]))
+        #expect(P.wake(slot: 3) == Data([0x0B, 3]))
+        #expect(P.openPairing() == Data([0x0C]))
+    }
 }
