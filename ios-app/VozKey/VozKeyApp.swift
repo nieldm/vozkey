@@ -9,6 +9,7 @@ struct VozKeyApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(link: link, dictation: dictation)
+                .modifier(Themed())
         }
     }
 }

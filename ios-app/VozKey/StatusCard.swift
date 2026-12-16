@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Top of the main screen: where the text goes and in what state.
 struct StatusCard: View {
+    @Environment(\.theme) private var theme
     let target: ActiveTargetDisplay
     let link: String
     let linked: Bool
@@ -10,6 +11,7 @@ struct StatusCard: View {
     let status: VozKeyProtocol.Status?
 
     var body: some View {
+        VKCard {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Group {
@@ -20,63 +22,46 @@ struct StatusCard: View {
                     }
                 }
                 .font(.title2)
+                .foregroundStyle(theme.palette.text)
                 .frame(width: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(target.name).font(.headline)
+                    Text(target.name).font(theme.fonts.headline).foregroundStyle(theme.palette.text)
                     HStack(spacing: 6) {
-                        Circle().fill(linked ? Color.green : Color.secondary).frame(width: 8, height: 8)
+                        Circle().fill(linked ? theme.palette.success : theme.palette.secondaryText).frame(width: 8, height: 8)
                         Text(link)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("linkState")
                     Label(focus ?? "Sin app en foco", systemImage: "macwindow")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(focus == nil ? .tertiary : .primary)
+                        .font(theme.fonts.label)
+                        .foregroundStyle(focus == nil ? theme.palette.tertiaryText : theme.palette.text)
                         .lineLimit(1)
                         .accessibilityIdentifier("activeFocus")
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(theme.palette.tertiaryText)
             }
             if chat || status?.asleep == true || status?.pairingOpen == true {
                 HStack(spacing: 8) {
                     if chat {
-                        Badge(text: "Chat", symbol: "bubble.left.fill", tint: .blue)
+                        VKBadge(text: "Chat", symbol: "bubble.left.fill", tint: theme.palette.accent)
                     }
                     if status?.asleep == true {
-                        Badge(text: "En reposo", symbol: "moon.zzz.fill")
+                        VKBadge(text: "En reposo", symbol: "moon.zzz.fill")
                             .accessibilityIdentifier("asleep")
                     }
                     if let status, status.pairingOpen {
                         PairingCountdown(status: status)
-                            .font(.caption)
-                            .foregroundStyle(.orange)
+                            .font(theme.fonts.caption)
+                            .foregroundStyle(theme.palette.warning)
                     }
                 }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18).fill(.background.secondary))
-    }
-}
-
-private struct Badge: View {
-    let text: String
-    let symbol: String
-    var tint: Color = .secondary
-
-    var body: some View {
-        Label(text, systemImage: symbol)
-            .font(.caption.weight(.medium))
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .foregroundStyle(tint)
-            .background(Capsule().fill(tint.opacity(0.12)))
+        }
     }
 }

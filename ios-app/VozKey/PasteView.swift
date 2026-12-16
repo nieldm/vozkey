@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Paste or type a text and send it to the active target as it is (no commands, no abbreviations).
 struct PasteView: View {
+    @Environment(\.theme) private var theme
     let link: VozKeyLink
     @State private var text = ""
     @State private var status = ""
@@ -17,13 +18,14 @@ struct PasteView: View {
                     .accessibilityIdentifier("pasteText")
                 if text.isEmpty {
                     Text("Escribe o pega aquí el texto. Se envía tal cual, sin comandos ni abreviaturas.")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(theme.palette.tertiaryText)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 16)
                         .allowsHitTesting(false)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 14).fill(.background.secondary))
+            .background(RoundedRectangle(cornerRadius: theme.radius).fill(theme.palette.surface))
+            .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.palette.border, lineWidth: theme.borderWidth))
             HStack {
                 // PasteButton reads the clipboard without the "Allow Paste" prompt.
                 PasteButton(payloadType: String.self) { strings in
@@ -31,7 +33,7 @@ struct PasteView: View {
                 }
                 .buttonBorderShape(.capsule)
                 Spacer()
-                Text(status).font(.footnote).foregroundStyle(.secondary)
+                Text(status).font(theme.fonts.caption).foregroundStyle(theme.palette.secondaryText)
                 Button("Vaciar", systemImage: "trash", role: .destructive) { text = "" }
                     .labelStyle(.iconOnly)
                     .disabled(text.isEmpty)
@@ -45,6 +47,7 @@ struct PasteView: View {
             .accessibilityIdentifier("pasteSend")
         }
         .padding()
+        .themedScreen()
         .navigationTitle("Pegar texto")
     }
 

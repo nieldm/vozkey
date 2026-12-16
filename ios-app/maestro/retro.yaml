@@ -1,0 +1,20 @@
+# Screenshots of the Retro theme: maestro --device <sim> test --test-output-dir /tmp/vk-retro maestro/retro.yaml
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- tapOn:
+    id: themePicker
+- tapOn: "Retro"
+- takeScreenshot: retro-ajustes
+- runFlow: back.yaml
+- assertVisible:
+    id: micButton
+- takeScreenshot: retro-principal
+- tapOn:
+    id: menuButton
+- tapOn: "Pegar texto"
+- takeScreenshot: retro-pegar
