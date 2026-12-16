@@ -29,7 +29,7 @@ struct ContentView: View {
                 .accessibilityIdentifier("linkState")
 
             ScrollView {
-                Text(dictation.phase == .idle ? lastSent : dictation.transcript)
+                Text(dictation.phase == .idle ? AttributedString(lastSent) : VoiceCommand.highlighted(dictation.transcript))
                     .font(.title3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("transcript")

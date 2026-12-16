@@ -58,3 +58,12 @@ struct VoiceCommandKeysAndTargetsTests {
         #expect(VoiceCommand.resolve("tele", in: list) == nil)
     }
 }
+
+struct VoiceCommandHighlightTests {
+    @Test func spans() {
+        #expect(VoiceCommand.match("hola enviar.")?.span == 5..<11)
+        #expect(VoiceCommand.match("  ¿Vamos? cambiar a la Deck")?.span == 10..<27)
+        #expect(VoiceCommand.match("Intro")?.span == 0..<5)
+        #expect(VoiceCommand.match("hola") == nil)
+    }
+}

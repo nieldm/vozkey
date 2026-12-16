@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Spoken commands recognized at the end of a finalized dictation segment.
 enum VoiceCommand: Equatable {
@@ -21,6 +22,12 @@ enum VoiceCommand: Equatable {
     /// If `text` ends with a command, returns it and the text before it, trimmed.
     /// Case, accents and trailing punctuation are ignored.
     static func parse(_ text: String) -> (command: VoiceCommand, before: String)? {
+        match(text).map { ($0.command, $0.before) }
+    }
+
+    /// Like `parse`, plus where the command sits in `text` as character offsets, for highlighting.
+    static func match(_ text: String) -> (command: VoiceCommand, before: String, span: Range<Int>)? {
+        let lead = text.prefix { $0.isWhitespace || $0.isNewline }.count
         // Only trailing punctuation goes: a leading "¿" or "¡" belongs to the text.
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: #"[\s\p{P}]+$"#, with: "", options: .regularExpression)
@@ -29,13 +36,15 @@ enum VoiceCommand: Equatable {
                                  options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) {
             let phrase = trimmed[m].trimmingCharacters(in: .whitespaces)
             let spoken = phrase.replacingOccurrences(of: #"^\S+\s+\S+\s+"#, with: "", options: .regularExpression)
-            return (.switchTo(spoken), clean(trimmed[..<m.lowerBound]))
+            let start = trimmed[..<m.lowerBound].count + (trimmed[m].first?.isWhitespace == true ? 1 : 0)
+            return (.switchTo(spoken), clean(trimmed[..<m.lowerBound]), (lead + start)..<(lead + trimmed.count))
         }
 
         let lastWordStart = trimmed.lastIndex(where: { $0.isWhitespace }).map { trimmed.index(after: $0) }
             ?? trimmed.startIndex
         guard let command = words[fold(trimmed[lastWordStart...])] else { return nil }
-        return (command, clean(trimmed[..<lastWordStart]))
+        let start = trimmed[..<lastWordStart].count
+        return (command, clean(trimmed[..<lastWordStart]), (lead + start)..<(lead + trimmed.count))
     }
 
     /// The target id a spoken name refers to: "todos", a slot's name, "hueco N", or "usb".
@@ -58,5 +67,16 @@ enum VoiceCommand: Equatable {
     private static func clean<S: StringProtocol>(_ s: S) -> String {
         s.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: #"[,;:]+$"#, with: "", options: .regularExpression)
+    }
+
+    /// `text` with the trailing command, if any, in the accent color and bold.
+    static func highlighted(_ text: String) -> AttributedString {
+        var out = AttributedString(text)
+        guard let span = match(text)?.span else { return out }
+        let start = out.characters.index(out.startIndex, offsetBy: span.lowerBound)
+        let end = out.characters.index(out.startIndex, offsetBy: span.upperBound)
+        out[start..<end].foregroundColor = .accentColor
+        out[start..<end].inlinePresentationIntent = .stronglyEmphasized
+        return out
     }
 }
