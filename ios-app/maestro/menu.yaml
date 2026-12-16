@@ -1,0 +1,33 @@
+# The ☰ menu reaches every screen and the target button stays visible.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: targetsButton
+- assertVisible:
+    id: micButton
+- tapOn:
+    id: menuButton
+- tapOn: "Historial"
+- assertVisible: "Historial"
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Pegar texto"
+- assertVisible:
+    id: pasteText
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Push to talk"
+- assertVisible: "Modo"
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Atajos y abreviaturas"
+- assertVisible: "Modo chat según la app"
+- runFlow: back.yaml
+- tapOn:
+    id: targetsButton
+- assertVisible: "Destinos"

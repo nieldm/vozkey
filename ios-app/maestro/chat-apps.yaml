@@ -1,0 +1,11 @@
+# Auto chat mode lists WoW by default and accepts more apps.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: menuButton
+- tapOn: "Atajos y abreviaturas"
+- assertVisible: "Modo chat según la app"
+- assertVisible: "World of Warcraft"
+- tapOn: "Añadir app"

@@ -21,14 +21,13 @@ struct FocusProfileTests {
         let global = Shortcut(phrase: "cerrar", combo: KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("Q")))
         var wow = Shortcut(phrase: "cerrar", combo: KeyCombo(modifiers: 0, key: HIDKey.code("Esc")))
         wow.app = "World of Warcraft"
-        let store = ShortcutStore()
-        store.items = [global, wow]
-        let active = store.active(focus: "World of Warcraft: Forever")
+        let items = [global, wow]
+        let active = ShortcutStore.active(items, focus: "World of Warcraft: Forever")
         guard case .shortcut(let s)? = VoiceCommand.match("hola cerrar", shortcuts: active)?.command else {
             Issue.record("no match"); return
         }
         #expect(s.id == wow.id)
-        guard case .shortcut(let g)? = VoiceCommand.match("hola cerrar", shortcuts: store.active(focus: "Safari"))?.command else {
+        guard case .shortcut(let g)? = VoiceCommand.match("hola cerrar", shortcuts: ShortcutStore.active(items, focus: "Safari"))?.command else {
             Issue.record("no match"); return
         }
         #expect(g.id == global.id)

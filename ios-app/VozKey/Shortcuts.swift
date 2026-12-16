@@ -159,7 +159,9 @@ final class ShortcutStore {
 
     /// The shortcuts for the app in focus; an app's own shortcut comes before a global one
     /// with the same phrase, so it wins.
-    func active(focus: String?) -> [Shortcut] {
+    func active(focus: String?) -> [Shortcut] { Self.active(items, focus: focus) }
+
+    static func active(_ items: [Shortcut], focus: String?) -> [Shortcut] {
         let usable = items.filter { $0.applies(focus: focus) }
         return usable.filter(\.isAppSpecific) + usable.filter { !$0.isAppSpecific }
     }
