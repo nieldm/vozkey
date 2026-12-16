@@ -11,26 +11,50 @@ enum VoiceCommand: Equatable {
     case key(VozKeyProtocol.SpecialKey)
     /// "cambiar a <destino>": send what was heard, then switch the active target.
     case switchTo(String)
+    /// "parar" / "dejar de escuchar": send what was heard and stop dictating.
+    case stop
+    /// A user shortcut ("cerrar app"): send what was heard, then press its combination.
+    case shortcut(Shortcut)
 
     private static let words: [String: VoiceCommand] = [
         "enviar": .send, "envia": .send,
         "borrar": .clear, "borra": .clear,
         "intro": .key(.enter), "enter": .key(.enter),
         "escape": .key(.escape),
+        "parar": .stop, "terminar": .stop,
     ]
 
     /// If `text` ends with a command, returns it and the text before it, trimmed.
     /// Case, accents and trailing punctuation are ignored.
-    static func parse(_ text: String) -> (command: VoiceCommand, before: String)? {
-        match(text).map { ($0.command, $0.before) }
+    static func parse(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.items)
+        -> (command: VoiceCommand, before: String)? {
+        match(text, shortcuts: shortcuts).map { ($0.command, $0.before) }
     }
 
     /// Like `parse`, plus where the command sits in `text` as character offsets, for highlighting.
-    static func match(_ text: String) -> (command: VoiceCommand, before: String, span: Range<Int>)? {
+    static func match(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.items)
+        -> (command: VoiceCommand, before: String, span: Range<Int>)? {
         let lead = text.prefix { $0.isWhitespace || $0.isNewline }.count
         // Only trailing punctuation goes: a leading "¿" or "¡" belongs to the text.
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: #"[\s\p{P}]+$"#, with: "", options: .regularExpression)
+
+        // User shortcuts first, longest phrase first, so they can shadow a built-in word.
+        let spokenWords = trimmed.split(whereSeparator: \.isWhitespace)
+        for shortcut in shortcuts.sorted(by: { $0.phrase.count > $1.phrase.count }) {
+            let phrase = fold(shortcut.phrase).split(separator: " ")
+            guard !phrase.isEmpty, phrase.count <= spokenWords.count else { continue }
+            let tail = spokenWords.suffix(phrase.count)
+            guard tail.map({ fold($0) }) == phrase.map(String.init) else { continue }
+            let start = trimmed[..<tail.first!.startIndex].count
+            return (.shortcut(shortcut), clean(trimmed[..<tail.first!.startIndex]), (lead + start)..<(lead + trimmed.count))
+        }
+
+        if let m = trimmed.range(of: #"(^|\s)(deja(r)?|para(r)?) de escuchar$"#,
+                                 options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) {
+            let start = trimmed[..<m.lowerBound].count + (trimmed[m].first?.isWhitespace == true ? 1 : 0)
+            return (.stop, clean(trimmed[..<m.lowerBound]), (lead + start)..<(lead + trimmed.count))
+        }
 
         if let m = trimmed.range(of: #"(^|\s)cambia(r)?\s+a(l)?\s+\S.*$"#,
                                  options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) {
@@ -66,7 +90,7 @@ enum VoiceCommand: Equatable {
 
     private static func clean<S: StringProtocol>(_ s: S) -> String {
         s.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: #"[,;:]+$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"[\s,;:¿¡«(\"]+$"#, with: "", options: .regularExpression)
     }
 
     /// `text` with the trailing command, if any, in the accent color and bold.
