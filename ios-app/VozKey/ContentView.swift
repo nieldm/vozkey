@@ -30,6 +30,13 @@ struct ContentView: View {
                         }
                         .accessibilityLabel("Pegar texto")
                         .accessibilityIdentifier("pasteButton")
+                        NavigationLink {
+                            HistoryView(link: link, store: HistoryStore.shared)
+                        } label: {
+                            Image(systemName: "clock.arrow.circlepath")
+                        }
+                        .accessibilityLabel("Historial")
+                        .accessibilityIdentifier("historyButton")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
@@ -99,7 +106,14 @@ struct ContentView: View {
             dictation.onCommand = handle
             startFromIntent()
         }
-        .onChange(of: dictation.lastError) { _, error in if let error { status = error } }
+        .onChange(of: dictation.lastError) { _, error in
+            guard let error else { return }
+            status = error
+            // The recognizer can fail mid-dictation: keep what was heard so far.
+            if dictation.phase == .listening || dictation.phase == .finishing {
+                HistoryStore.shared.mark(HistoryStore.shared.record(dictation.transcript), sent: false, error: error)
+            }
+        }
         .onChange(of: dictation.transcript) { _, text in activity.update(transcript: text) }
         .onChange(of: dictation.phase) { old, new in
             // Start failed (permissions, model): close the activity with the error.
@@ -197,11 +211,19 @@ struct ContentView: View {
     }
 
     /// Dictated text goes out cleaned (if enabled) and with abbreviations expanded.
+    /// The raw dictation is saved to the history first, so a failure never loses it.
     private func sendDictated(_ text: String) async throws {
-        let expanded = await PostProcessor.shared.process(text, abbreviations: AbbreviationStore.shared.items)
-        lastSent = expanded
-        try await link.send(text: (needsSpace && !activeChatMode ? " " : "") + expanded)
-        needsSpace = true
+        let entry = HistoryStore.shared.record(text)
+        do {
+            let expanded = await PostProcessor.shared.process(text, abbreviations: AbbreviationStore.shared.items)
+            lastSent = expanded
+            try await link.send(text: (needsSpace && !activeChatMode ? " " : "") + expanded)
+            needsSpace = true
+            HistoryStore.shared.mark(entry, sent: true)
+        } catch {
+            HistoryStore.shared.mark(entry, sent: false, error: error.localizedDescription)
+            throw error
+        }
     }
 
     /// One target: its variant, following the active selection (so a sleeping target wakes).
