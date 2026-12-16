@@ -2,6 +2,7 @@
  * Wire format: docs/protocol.md.
  */
 #include <errno.h>
+#include <stddef.h>
 #include <string.h>
 
 #include <zephyr/bluetooth/bluetooth.h>
@@ -74,15 +75,42 @@ static struct vk_addr addr_of(struct bt_conn *conn)
 	return a;
 }
 
+/* One settings key per field ("vk/<slot>/<field>", "vk/active", "vk/ctrl"), so adding a field
+ * later never discards the others. A value stored shorter than its field is zero-extended.
+ */
+struct field {
+	const char *name;
+	size_t off;
+	size_t len;
+};
+
+#define SLOT_FIELD(f) {#f, offsetof(struct slot, f), sizeof(((struct slot *)0)->f)}
+static const struct field slot_fields[] = {
+	SLOT_FIELD(used), SLOT_FIELD(addr), SLOT_FIELD(layout),
+	SLOT_FIELD(chat), SLOT_FIELD(name), SLOT_FIELD(icon),
+};
+
 static void save_fn(struct k_work *w)
 {
+	char key[24];
+	int err = 0;
+
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	struct targets copy = tg;
 	k_mutex_unlock(&tg_lock);
-	copy.pair_slot = NO_SLOT;
-	int err = settings_save_one("vk/t", &copy, sizeof(copy));
+
+	err |= settings_save_one("vk/active", &copy.active, sizeof(copy.active));
+	err |= copy.has_ctrl ? settings_save_one("vk/ctrl", &copy.ctrl, sizeof(copy.ctrl))
+			     : settings_delete("vk/ctrl");
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		for (size_t f = 0; f < ARRAY_SIZE(slot_fields); f++) {
+			snprintk(key, sizeof(key), "vk/%d/%s", i, slot_fields[f].name);
+			err |= settings_save_one(key, (uint8_t *)&copy.s[i] + slot_fields[f].off,
+						 slot_fields[f].len);
+		}
+	}
 	if (err != 0) {
-		LOG_ERR("saving targets failed (%d)", err);
+		LOG_ERR("saving targets failed");
 	}
 }
 static K_WORK_DEFINE(save_work, save_fn);
@@ -99,17 +127,35 @@ static void pair_close_fn(struct k_work *w)
 }
 static K_WORK_DELAYABLE_DEFINE(pair_close_work, pair_close_fn);
 
+static int read_into(void *dst, size_t cap, size_t len, settings_read_cb read, void *arg)
+{
+	memset(dst, 0, cap);
+	return read(arg, dst, MIN(len, cap)) < 0 ? -EIO : 0;
+}
+
 static int targets_settings_set(const char *name, size_t len, settings_read_cb read, void *arg)
 {
-	if (strcmp(name, "t") != 0 || len != sizeof(tg)) {
+	const char *rest;
+
+	if (settings_name_steq(name, "active", NULL)) {
+		return read_into(&tg.active, sizeof(tg.active), len, read, arg);
+	}
+	if (settings_name_steq(name, "ctrl", NULL)) {
+		tg.has_ctrl = true;
+		return read_into(&tg.ctrl, sizeof(tg.ctrl), len, read, arg);
+	}
+	int slot = name[0] - '0';
+	if (slot < 0 || slot >= SLOT_COUNT || name[1] != '/') {
 		return -ENOENT;
 	}
-	struct targets loaded;
-	if (read(arg, &loaded, sizeof(loaded)) == sizeof(loaded)) {
-		loaded.pair_slot = NO_SLOT;
-		tg = loaded;
+	rest = &name[2];
+	for (size_t f = 0; f < ARRAY_SIZE(slot_fields); f++) {
+		if (settings_name_steq(rest, slot_fields[f].name, NULL)) {
+			return read_into((uint8_t *)&tg.s[slot] + slot_fields[f].off,
+					 slot_fields[f].len, len, read, arg);
+		}
 	}
-	return 0;
+	return -ENOENT;
 }
 SETTINGS_STATIC_HANDLER_DEFINE(vk, "vk", NULL, targets_settings_set, NULL, NULL);
 
