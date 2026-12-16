@@ -25,6 +25,7 @@ targets:
         CFBundleDisplayName: VozKey
         CFBundleDevelopmentRegion: es
         CFBundleLocalizations: [es]
+        UIAppFonts: [VT323-Regular.ttf]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en el iPhone.
