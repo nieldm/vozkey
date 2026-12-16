@@ -1,4 +1,4 @@
-/* VozKey nRF firmware. PR2: one HID keyboard target plus the VozKey GATT service (TEXT, KEY).
+/* VozKey nRF firmware: up to 4 HID keyboard targets driven by the VozKey GATT service.
  * Wire format: docs/protocol.md.
  */
 #include <errno.h>
@@ -20,6 +20,7 @@
 #include "keymap.h"
 
 void crash_report_boot(void);
+#include "targets.h"
 #include "text_rx.h"
 
 LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
@@ -30,6 +31,11 @@ LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
 
 enum cmd_type {
 	CMD_TEXT = 0x01,
+	CMD_SET_TARGET = 0x02,
+	CMD_SET_LAYOUT = 0x03,
+	CMD_SET_CHAT_MODE = 0x04,
+	CMD_PAIR_NEW = 0x05,
+	CMD_FORGET = 0x06,
 	CMD_KEY = 0x07,
 };
 
@@ -44,11 +50,77 @@ enum special_key {
 
 static const uint8_t report_map[] = HID_KEYBOARD_REPORT_DESC(0x65);
 
-/* ---- Connections: one control link (the iPhone), everything else is a target. ---- */
+/* ---- Targets: slot table (targets.c), live links per slot, persisted under "vk/t". ---- */
 
-static struct bt_conn *control_conn;
+BUILD_ASSERT(sizeof(bt_addr_le_t) == sizeof(struct vk_addr));
 
-/* ---- Typing queue: GATT callbacks enqueue, one worker types. ---- */
+#define PAIR_WINDOW_S 60
+
+static struct targets tg;
+static struct bt_conn *slot_conn[SLOT_COUNT];
+static K_MUTEX_DEFINE(tg_lock);
+
+static struct vk_addr addr_of(struct bt_conn *conn)
+{
+	struct vk_addr a;
+
+	memcpy(&a, bt_conn_get_dst(conn), sizeof(a));
+	return a;
+}
+
+static void save_fn(struct k_work *w)
+{
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	struct targets copy = tg;
+	k_mutex_unlock(&tg_lock);
+	copy.pair_slot = NO_SLOT;
+	int err = settings_save_one("vk/t", &copy, sizeof(copy));
+	if (err != 0) {
+		LOG_ERR("saving targets failed (%d)", err);
+	}
+}
+static K_WORK_DEFINE(save_work, save_fn);
+
+static void pair_close_fn(struct k_work *w)
+{
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	if (tg.pair_slot != NO_SLOT) {
+		LOG_INF("pairing window for slot %d closed", tg.pair_slot);
+	}
+	tg.pair_slot = NO_SLOT;
+	k_mutex_unlock(&tg_lock);
+}
+static K_WORK_DELAYABLE_DEFINE(pair_close_work, pair_close_fn);
+
+static int targets_settings_set(const char *name, size_t len, settings_read_cb read, void *arg)
+{
+	if (strcmp(name, "t") != 0 || len != sizeof(tg)) {
+		return -ENOENT;
+	}
+	struct targets loaded;
+	if (read(arg, &loaded, sizeof(loaded)) == sizeof(loaded)) {
+		loaded.pair_slot = NO_SLOT;
+		tg = loaded;
+	}
+	return 0;
+}
+SETTINGS_STATIC_HANDLER_DEFINE(vk, "vk", NULL, targets_settings_set, NULL, NULL);
+
+/* Drops a slot's host: removes the bond (which disconnects it) and frees the slot. */
+static void forget_slot(int slot)
+{
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	bool used = tg.s[slot].used;
+	bt_addr_le_t addr;
+	memcpy(&addr, &tg.s[slot].addr, sizeof(addr));
+	tg.s[slot].used = false;
+	k_mutex_unlock(&tg_lock);
+	if (used) {
+		bt_unpair(BT_ID_DEFAULT, &addr);
+	}
+}
+
+/* ---- Typing queue: GATT callbacks enqueue, one worker types to each chosen target. ---- */
 
 struct typing_job {
 	uint16_t len;
@@ -59,45 +131,24 @@ struct typing_job {
 K_MSGQ_DEFINE(typing_q, sizeof(struct typing_job), 2, 4);
 static struct text_rx rx;
 
-static void send_target_cb(struct bt_conn *conn, void *data)
+static void send_report(struct bt_conn *conn, uint8_t mod, uint8_t key)
 {
-	const uint8_t *report = data;
-	struct bt_conn_info info;
+	uint8_t report[KBD_REPORT_LEN] = {mod, 0, key};
 
-	if (conn == control_conn || bt_conn_get_info(conn, &info) != 0 ||
-	    info.state != BT_CONN_STATE_CONNECTED) {
-		return;
-	}
 	int err = bt_hids_report_send(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN, NULL, NULL);
 	if (err != 0 && err != -ENOTCONN && err != -EINVAL) {
 		LOG_WRN("report to %s failed (%d)", bt_conn_dst_str(conn), err);
 	}
-}
-
-static void send_report(uint8_t mod, uint8_t key)
-{
-	uint8_t report[KBD_REPORT_LEN] = {mod, 0, key};
-
-	bt_hids_report_set(BT_HIDS_REPORT_TYPE_INPUT, REPORT_ID_KBD, report, KBD_REPORT_LEN);
-	bt_conn_foreach(BT_CONN_TYPE_LE, send_target_cb, report);
 	k_msleep(KEY_GAP_MS);
 }
 
-static void tap(uint8_t mod, uint8_t key)
+static void tap(struct bt_conn *conn, uint8_t mod, uint8_t key)
 {
-	send_report(mod, key);
-	send_report(0, 0);
+	send_report(conn, mod, key);
+	send_report(conn, 0, 0);
 }
 
-/* Per-target layouts arrive with SET_LAYOUT in PR6; until then every target is ES, the plan's default. */
-static const enum layout target_layout = LAYOUT_ES;
-
-/* Chat mode wraps each message in Enter so games open the chat box, then send it.
- * Per-target in PR6; on for every target until then, because the first target is WoW. */
-static const bool chat_mode = true;
-#define CHAT_OPEN_MS 60
-
-static void type_text(const uint8_t *s, size_t len)
+static void type_text(struct bt_conn *conn, enum layout layout, const uint8_t *s, size_t len)
 {
 	unsigned substituted = 0, dropped = 0;
 
@@ -105,39 +156,69 @@ static void type_text(const uint8_t *s, size_t len)
 		uint32_t cp;
 		size_t used = utf8_next(s, len, &cp);
 		struct key_seq seq;
-		enum map_result res = keymap_map(target_layout, cp, &seq);
+		enum map_result res = keymap_map(layout, cp, &seq);
 
 		substituted += res == MAP_SUBSTITUTED;
 		dropped += res == MAP_DROPPED;
 		for (int i = 0; i < seq.n; i++) {
-			tap(seq.k[i].mod, seq.k[i].key);
+			tap(conn, seq.k[i].mod, seq.k[i].key);
 		}
 		s += used;
 		len -= used;
 	}
-	LOG_INF("typed, substituted %u, dropped %u", substituted, dropped);
+	LOG_INF("typed to %s, substituted %u, dropped %u", bt_conn_dst_str(conn), substituted, dropped);
 }
 
-static void typing_thread(void *a, void *b, void *c)
+/* Chat mode wraps each message in Enter so games open the chat box, then send it. */
+#define CHAT_OPEN_MS 60
+
+static void deliver(struct bt_conn *conn, const struct slot *slot, const struct typing_job *job)
 {
-	static struct typing_job job;
 	static const uint8_t special[] = {
 		[SPECIAL_ENTER] = HID_KEY_ENTER,
 		[SPECIAL_BACKSPACE] = HID_KEY_BACKSPACE,
 		[SPECIAL_ESCAPE] = HID_KEY_ESC,
 	};
 
+	if (job->is_key) {
+		tap(conn, 0, special[job->data[0]]);
+		return;
+	}
+	if (slot->chat) {
+		tap(conn, 0, HID_KEY_ENTER);
+		k_msleep(CHAT_OPEN_MS);
+	}
+	type_text(conn, (enum layout)slot->layout, job->data, job->len);
+	if (slot->chat) {
+		tap(conn, 0, HID_KEY_ENTER);
+	}
+}
+
+/* Broadcast types the message to each target in turn; layouts may differ per target. */
+static void typing_thread(void *a, void *b, void *c)
+{
+	static struct typing_job job;
+
 	for (;;) {
+		struct bt_conn *conns[SLOT_COUNT];
+		struct slot slots[SLOT_COUNT];
+		int n = 0;
+
 		k_msgq_get(&typing_q, &job, K_FOREVER);
-		if (job.is_key) {
-			tap(0, special[job.data[0]]);
-		} else if (chat_mode) {
-			tap(0, HID_KEY_ENTER);
-			k_msleep(CHAT_OPEN_MS);
-			type_text(job.data, job.len);
-			tap(0, HID_KEY_ENTER);
-		} else {
-			type_text(job.data, job.len);
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		for (int i = 0; i < SLOT_COUNT; i++) {
+			if (slot_conn[i] && targets_slot_gets_keys(&tg, i)) {
+				conns[n] = bt_conn_ref(slot_conn[i]);
+				slots[n++] = tg.s[i];
+			}
+		}
+		k_mutex_unlock(&tg_lock);
+		if (n == 0) {
+			LOG_WRN("no connected target for active %u", tg.active);
+		}
+		for (int i = 0; i < n; i++) {
+			deliver(conns[i], &slots[i], &job);
+			bt_conn_unref(conns[i]);
 		}
 	}
 }
@@ -151,6 +232,32 @@ K_THREAD_DEFINE(typing_tid, 2048, typing_thread, NULL, NULL, NULL, 7, 0, 0);
 static struct bt_uuid_128 vozkey_svc = BT_UUID_INIT_128(VOZKEY_SVC_UUID);
 static struct bt_uuid_128 vozkey_cmd = BT_UUID_INIT_128(VOZKEY_CMD_UUID);
 
+static void mark_control(struct bt_conn *conn)
+{
+	struct vk_addr a = addr_of(conn);
+
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	bool known = tg.has_ctrl && memcmp(&tg.ctrl, &a, sizeof(a)) == 0;
+	if (!known) {
+		int slot = targets_find(&tg, &a);
+		if (slot != NO_SLOT && slot_conn[slot] == conn) {
+			bt_conn_unref(slot_conn[slot]);
+			slot_conn[slot] = NULL;
+		}
+		targets_set_control(&tg, &a);
+	}
+	k_mutex_unlock(&tg_lock);
+	if (!known) {
+		LOG_INF("control link: %s", bt_conn_dst_str(conn));
+		k_work_submit(&save_work);
+	}
+}
+
+static bool valid_slot(uint8_t s)
+{
+	return s < SLOT_COUNT;
+}
+
 static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
 			 uint16_t len, uint16_t offset, uint8_t flags)
 {
@@ -160,14 +267,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 	if (offset != 0 || len < 1) {
 		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 	}
-
-	if (control_conn != conn) {
-		if (control_conn) {
-			bt_conn_unref(control_conn);
-		}
-		control_conn = bt_conn_ref(conn);
-		LOG_INF("control link: %s", bt_conn_dst_str(conn));
-	}
+	mark_control(conn);
 
 	switch (p[0]) {
 	case CMD_TEXT:
@@ -182,6 +282,51 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 				LOG_WRN("typing queue full, message dropped");
 			}
 		}
+		return len;
+	case CMD_SET_TARGET:
+		/* USB (0xFE) arrives with the Pico in PR10. */
+		if (len != 2 || !(valid_slot(p[1]) || p[1] == TARGET_BROADCAST)) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		tg.active = p[1];
+		k_mutex_unlock(&tg_lock);
+		LOG_INF("active target 0x%02x", p[1]);
+		k_work_submit(&save_work);
+		return len;
+	case CMD_SET_LAYOUT:
+	case CMD_SET_CHAT_MODE:
+		if (len != 3 || !valid_slot(p[1]) || p[2] > 1) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		if (p[0] == CMD_SET_LAYOUT) {
+			tg.s[p[1]].layout = p[2];
+		} else {
+			tg.s[p[1]].chat = p[2];
+		}
+		k_mutex_unlock(&tg_lock);
+		k_work_submit(&save_work);
+		return len;
+	case CMD_PAIR_NEW:
+		if (len != 2 || !valid_slot(p[1])) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		forget_slot(p[1]);
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		tg.pair_slot = p[1];
+		k_mutex_unlock(&tg_lock);
+		k_work_reschedule(&pair_close_work, K_SECONDS(PAIR_WINDOW_S));
+		LOG_INF("pairing window open for slot %u", p[1]);
+		k_work_submit(&save_work);
+		return len;
+	case CMD_FORGET:
+		if (len != 2 || !valid_slot(p[1])) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		forget_slot(p[1]);
+		LOG_INF("slot %u forgotten", p[1]);
+		k_work_submit(&save_work);
 		return len;
 	case CMD_KEY:
 		if (len != 2 || p[1] < SPECIAL_ENTER || p[1] > SPECIAL_ESCAPE) {
@@ -276,16 +421,32 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 {
 	LOG_INF("disconnected %s 0x%02x %s", bt_conn_dst_str(conn), reason,
 		bt_hci_err_to_str(reason));
-	if (conn == control_conn) {
-		bt_conn_unref(control_conn);
-		control_conn = NULL;
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		if (slot_conn[i] == conn) {
+			bt_conn_unref(slot_conn[i]);
+			slot_conn[i] = NULL;
+		}
 	}
+	k_mutex_unlock(&tg_lock);
 }
 
 static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_security_err err)
 {
 	if (err == BT_SECURITY_ERR_SUCCESS) {
-		LOG_INF("security %s level %u", bt_conn_dst_str(conn), level);
+		struct vk_addr a = addr_of(conn);
+
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		int before = targets_find(&tg, &a);
+		int slot = targets_on_secure(&tg, &a);
+		if (slot != NO_SLOT && slot_conn[slot] == NULL) {
+			slot_conn[slot] = bt_conn_ref(conn);
+		}
+		k_mutex_unlock(&tg_lock);
+		LOG_INF("security %s level %u, slot %d", bt_conn_dst_str(conn), level, slot);
+		if (slot != before) {
+			k_work_submit(&save_work);
+		}
 	} else {
 		LOG_ERR("security %s failed: %s (%d)", bt_conn_dst_str(conn),
 			bt_security_err_to_str(err), err);
@@ -326,6 +487,7 @@ int main(void)
 	crash_report_boot();
 
 	text_rx_init(&rx);
+	targets_init(&tg);
 
 	err = bt_hids_register(&hids_param);
 	if (err != 0) {
