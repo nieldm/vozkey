@@ -112,9 +112,9 @@ struct ContentView: View {
     }
 
     /// Spoken commands while listening. Except "borrar", the text heard before the command is sent first.
-    private func handle(_ command: VoiceCommand, _ text: String) {
+    private func handle(_ commands: [VoiceCommand], _ text: String) {
         activity.update(transcript: "")
-        if command == .clear {
+        if commands == [.clear] {
             status = "Borrado"
             activity.command("Borrado", symbol: "trash")
             return
@@ -124,6 +124,16 @@ struct ContentView: View {
                 if !text.isEmpty {
                     try await sendDictated(text)
                 }
+                for command in commands {
+                    try await run(command)
+                }
+            } catch {
+                status = error.localizedDescription
+            }
+        }
+    }
+
+    private func run(_ command: VoiceCommand) async throws {
                 switch command {
                 case .stop:
                     let rest = await dictation.stop()
@@ -152,10 +162,6 @@ struct ContentView: View {
                     status = shortcut.phrase
                     activity.command(shortcut.phrase, symbol: "command")
                 }
-            } catch {
-                status = error.localizedDescription
-            }
-        }
     }
 
     /// Dictated text goes out with abbreviations expanded ("mi email" → the address).

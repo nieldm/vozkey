@@ -30,7 +30,7 @@ final class Dictation {
 
     /// Called when a finalized segment ends in a spoken command, with the text heard before it.
     /// That text is removed from the transcript; listening continues.
-    var onCommand: ((VoiceCommand, String) -> Void)?
+    var onCommand: (([VoiceCommand], String) -> Void)?
 
     func start() async {
         guard phase == .idle else { return }
@@ -108,9 +108,9 @@ final class Dictation {
     }
 
     private func handleCommand() {
-        guard let (command, before) = VoiceCommand.parse(finalized) else { return }
+        guard let (commands, before, _) = VoiceCommand.parseChain(finalized) else { return }
         finalized = ""
-        onCommand?(command, before)
+        onCommand?(commands, before)
     }
 
     private func teardown() async {

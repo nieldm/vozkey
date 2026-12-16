@@ -66,4 +66,18 @@ struct VoiceCommandHighlightTests {
         #expect(VoiceCommand.match("Intro")?.span == 0..<5)
         #expect(VoiceCommand.match("hola") == nil)
     }
+
+    @Test func chainAtEnd() {
+        let r = VoiceCommand.parseChain("Haz estos cambios intro enviar", shortcuts: [])
+        #expect(r?.commands == [.key(.enter), .send])
+        #expect(r?.before == "Haz estos cambios")
+        #expect(r?.span == 18..<30)
+    }
+
+    @Test func chainStopsAtSwitchAndClear() {
+        #expect(VoiceCommand.parseChain("hola cambiar a Mac intro", shortcuts: [])?.commands == [.switchTo("Mac intro")])
+        #expect(VoiceCommand.parseChain("hola cambiar a Mac", shortcuts: [])?.commands == [.switchTo("Mac")])
+        #expect(VoiceCommand.parseChain("hola borrar enviar", shortcuts: [])?.commands == [.send])
+        #expect(VoiceCommand.parseChain("hola intro escape", shortcuts: [])?.commands == [.key(.enter), .key(.escape)])
+    }
 }
