@@ -5,6 +5,9 @@ struct ContentView: View {
     let dictation: Dictation
     @State private var status = ""
     @State private var lastSent = ""
+    @State private var correcting = false
+    /// The last thing typed was dictated text, so the next text needs a space before it.
+    @State private var needsSpace = false
     @State private var activity = DictationActivity()
 
     var body: some View {
@@ -70,6 +73,12 @@ struct ContentView: View {
             }
             .frame(maxHeight: .infinity)
 
+            if dictation.phase == .idle, !lastSent.isEmpty {
+                Button("Corregir una palabra", systemImage: "character.cursor.ibeam") { correcting = true }
+                    .font(.callout)
+                    .accessibilityIdentifier("correctButton")
+            }
+
             Text(status)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -99,7 +108,11 @@ struct ContentView: View {
             }
         }
         .onChange(of: link.lastError) { _, error in if let error { status = error } }
-        .onChange(of: activeTarget) { _, t in activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol) }
+        .onChange(of: activeTarget) { _, t in
+            activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol)
+            needsSpace = false
+        }
+        .sheet(isPresented: $correcting) { CorrectionSheet(text: lastSent) }
     }
 
     private var linkLabel: String {
@@ -133,7 +146,14 @@ struct ContentView: View {
         }
     }
 
+    /// Chat mode wraps every message in Enter, so messages never run together there.
+    private var activeChatMode: Bool {
+        guard let id = link.status?.activeTarget else { return false }
+        return link.targets.first { $0.id == id }?.chat ?? false
+    }
+
     private func run(_ command: VoiceCommand) async throws {
+        if command != .send { needsSpace = false } // a key, shortcut or switch breaks the run of text
                 switch command {
                 case .stop:
                     let rest = await dictation.stop()
@@ -168,7 +188,8 @@ struct ContentView: View {
     private func sendDictated(_ text: String) async throws {
         let expanded = await PostProcessor.shared.process(text, abbreviations: AbbreviationStore.shared.items)
         lastSent = expanded
-        try await link.send(text: expanded)
+        try await link.send(text: (needsSpace && !activeChatMode ? " " : "") + expanded)
+        needsSpace = true
     }
 
     /// One target: its variant, following the active selection (so a sleeping target wakes).
