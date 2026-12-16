@@ -27,6 +27,7 @@ struct slot {
 	struct vk_addr addr;
 	uint8_t icon[ICON_LEN]; /* UTF-8, zero-padded */
 	uint8_t name[NAME_LEN]; /* UTF-8, zero-padded */
+	uint8_t wake_only;      /* 1: connects only while VozKey wakes it */
 };
 
 struct targets {
@@ -58,6 +59,13 @@ bool targets_slot_gets_keys(const struct targets *t, int slot);
 #define TARGETS_VALUE_LEN (TARGET_RECORD_LEN * (SLOT_COUNT + 1))
 /* Forgetting a host also clears its name and icon. */
 void targets_clear_slot(struct targets *t, int slot);
+
+/* Which disconnected slot the keyboard identity advertises to (directed, so no other host
+ * sees it), or NO_SLOT. A slot being woken (bit i of `waking`) comes first. Otherwise slots
+ * that reconnect on their own take turns by `turn`, and none while sleeping.
+ */
+int targets_reconnect_slot(const struct targets *t, bool sleeping, uint8_t waking,
+			   uint8_t connected, unsigned int turn);
 
 void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARGETS_VALUE_LEN]);
 

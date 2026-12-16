@@ -28,9 +28,18 @@ struct TargetsView: View {
                     Section(title(t)) { slotRows(t) }
                 }
             }
-            if link.status?.pairingOpen == true {
-                Text("Emparejamiento abierto")
-                    .foregroundStyle(.orange)
+            Section {
+                if let status = link.status, status.pairingOpen {
+                    PairingCountdown(status: status)
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("pairingCountdown")
+                } else {
+                    Button("Emparejar equipo nuevo") { send(P.openPairing()) }
+                        .disabled(link.state != .ready)
+                        .accessibilityIdentifier("openPairing")
+                }
+            } footer: {
+                Text("Abre el emparejamiento 60 s; el equipo nuevo ocupa el primer hueco libre.")
             }
             if let error {
                 Text(error).foregroundStyle(.red).font(.footnote)
@@ -57,6 +66,20 @@ struct TargetsView: View {
             set: { send(P.setChatMode(slot: t.id, $0)) }
         ))
         if !t.isUSB {
+            if t.paired && !t.connected {
+                Button("Despertar") { send(P.wake(slot: t.id)) }
+                    .accessibilityIdentifier("wake-\(t.id)")
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Solo al despertar", isOn: Binding(
+                    get: { t.wakeOnly },
+                    set: { send(P.setWakeOnly(slot: t.id, $0)) }
+                ))
+                .accessibilityIdentifier("wakeOnly-\(t.id)")
+                Text("No se conecta sola; VozKey la despierta cuando le dictas. Útil para la Steam Deck.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Button("Emparejar nuevo") { send(P.pairNew(slot: t.id)) }
             if t.paired {
                 Button("Olvidar", role: .destructive) { send(P.forget(slot: t.id)) }
@@ -158,5 +181,22 @@ private struct TargetIdentityRows: View {
         iconDraft = nil
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed != target.icon { send(P.setIcon(slot: target.id, trimmed)) }
+    }
+}
+
+/// "Emparejamiento abierto · Ns". The board's byte 7 is the truth; between
+/// notifications the number ticks down locally for display only.
+struct PairingCountdown: View {
+    let status: VozKeyProtocol.Status
+    @State private var receivedAt = Date()
+
+    var body: some View {
+        TimelineView(.periodic(from: receivedAt, by: 1)) { context in
+            let elapsed = Int(context.date.timeIntervalSince(receivedAt))
+            let left = max(0, Int(status.pairingSecondsLeft) - elapsed)
+            Label("Emparejamiento abierto · \(left)s", systemImage: "antenna.radiowaves.left.and.right")
+                .monospacedDigit()
+        }
+        .onChange(of: status, initial: true) { receivedAt = Date() }
     }
 }

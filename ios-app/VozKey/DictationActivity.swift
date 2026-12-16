@@ -9,15 +9,16 @@ final class DictationActivity {
     private var activity: Activity<DictationActivityAttributes>?
     private var lastUpdate = Date.distantPast
     private var pendingUpdate: Task<Void, Never>?
-    private var latest = State(phase: .recording, transcript: "")
+    private typealias Target = DictationActivityAttributes.Target
+    private var latest = State(phase: .recording, transcript: "", target: Target(icon: "", name: "", symbol: "keyboard"))
+    private var clearCommand: Task<Void, Never>?
 
     static let maxTranscript = 120
 
     func start(icon: String, name: String, symbol: String) {
         guard activity == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        latest = State(phase: .recording, transcript: "")
-        let attributes = DictationActivityAttributes(targetIcon: icon, targetName: name, targetSymbol: symbol)
-        activity = try? Activity.request(attributes: attributes, content: .init(state: latest, staleDate: nil))
+        latest = State(phase: .recording, transcript: "", target: Target(icon: icon, name: name, symbol: symbol))
+        activity = try? Activity.request(attributes: DictationActivityAttributes(), content: .init(state: latest, staleDate: nil))
         lastUpdate = .now
     }
 
@@ -38,8 +39,30 @@ final class DictationActivity {
         }
     }
 
+    func setTarget(icon: String, name: String, symbol: String) {
+        let target = Target(icon: icon, name: name, symbol: symbol)
+        guard activity != nil, target != latest.target else { return }
+        latest.target = target
+        push()
+    }
+
+    /// Shows the command for two seconds; the widget animates it in and out.
+    func command(_ label: String, symbol: String) {
+        guard activity != nil else { return }
+        latest.command = .init(label: label, symbol: symbol)
+        push()
+        clearCommand?.cancel()
+        clearCommand = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            self.latest.command = nil
+            self.push()
+        }
+    }
+
     func sending(_ text: String) {
-        latest = State(phase: .sending, transcript: Self.tail(text))
+        latest.phase = .sending
+        latest.transcript = Self.tail(text)
         push()
     }
 
@@ -48,7 +71,11 @@ final class DictationActivity {
         pendingUpdate?.cancel()
         pendingUpdate = nil
         self.activity = nil
-        let state = State(phase: success ? .sent : .failed, transcript: latest.transcript, message: message)
+        clearCommand?.cancel()
+        var state = latest
+        state.phase = success ? .sent : .failed
+        state.message = message
+        state.command = nil
         let id = activity.id
         Task { await Self.end(id, state) }
     }

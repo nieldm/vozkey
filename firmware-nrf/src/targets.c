@@ -77,7 +77,7 @@ void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARG
 
 		r[0] = usb ? TARGET_USB : (uint8_t)i;
 		r[1] = (uint8_t)((!usb && t->s[i].used ? 1 : 0) | ((connected >> i) & 1) << 1 |
-				 (usb ? 0 : (t->s[i].chat & 1) << 2));
+				 (usb ? 0 : (t->s[i].chat & 1) << 2 | (t->s[i].wake_only & 1) << 3));
 		r[2] = usb ? 1 : t->s[i].layout;
 		if (!usb) {
 			memcpy(&r[3], t->s[i].icon, ICON_LEN);
@@ -90,7 +90,27 @@ void targets_clear_slot(struct targets *t, int slot)
 {
 	uint8_t layout = t->s[slot].layout, chat = t->s[slot].chat;
 
+	/* Layout and chat mode describe the slot's use and survive a re-pair; the host's identity does not. */
 	memset(&t->s[slot], 0, sizeof(t->s[slot]));
 	t->s[slot].layout = layout;
 	t->s[slot].chat = chat;
+}
+
+int targets_reconnect_slot(const struct targets *t, bool sleeping, uint8_t waking,
+			   uint8_t connected, unsigned int turn)
+{
+	int candidates[SLOT_COUNT];
+	int n = 0;
+
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		bool down = t->s[i].used && !((connected >> i) & 1);
+
+		if (down && ((waking >> i) & 1)) {
+			return i;
+		}
+		if (down && !t->s[i].wake_only && !sleeping) {
+			candidates[n++] = i;
+		}
+	}
+	return n == 0 ? NO_SLOT : candidates[turn % n];
 }

@@ -24,6 +24,17 @@ Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
 
 La conexión que escribe en `command` queda marcada como control. La placa nunca le envía informes HID.
 
+### Identidades
+
+La placa tiene dos identidades Bluetooth, cada una con su propia dirección y su propio anuncio.
+
+| Identidad | Para | Anuncio | Servicio HID |
+| --- | --- | --- | --- |
+| 1, control | El iPhone | Siempre, con el UUID del servicio `VozKey` y sin nombre | Lectura y escritura denegadas, así iOS no la trata como teclado |
+| 0, teclado | Los destinos | General con nombre "VozKey" solo en emparejamiento. Fuera de él, dirigido a un único destino desconectado | Normal |
+
+Ningún destino conoce la dirección de control, así que su anuncio no despierta a un equipo dormido. Solo el iPhone puede ser control, y solo desde la identidad 1. Si varios destinos esperan reconexión, el anuncio dirigido les va tocando por turnos de 5 s.
+
 ### `command`
 
 El primer byte es el tipo.
@@ -39,6 +50,9 @@ El primer byte es el tipo.
 | 0x07 | KEY | tecla (1): `0x01` Enter, `0x02` Retroceso, `0x03` Escape |
 | 0x08 | SET_NAME | hueco 0–3 (1), nombre UTF-8 (0–17 bytes; vacío borra) |
 | 0x09 | SET_ICON | hueco 0–3 (1), icono UTF-8, normalmente un emoji (0–8 bytes; vacío borra) |
+| 0x0A | SET_WAKE_ONLY | hueco 0–3 (1), 0/1 (1). `1`: el destino solo conecta cuando VozKey lo despierta |
+| 0x0B | WAKE | hueco 0–3 (1). Deja conectar a ese destino durante 15 s |
+| 0x0C | OPEN_PAIRING | Sin datos. Abre emparejamiento 60 s; un equipo nuevo ocupa el primer hueco libre |
 
 **TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
 
@@ -52,10 +66,10 @@ Una escritura mal formada responde con el error ATT `0x80` (tipo desconocido) o 
 | 1 | Destino activo (ver Destinos) |
 | 2 | Máscara de conectados: bits 0–3 huecos BT, bit 4 USB |
 | 3 | Batería % (0–100, `0xFF` desconocida) |
-| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado |
+| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado, bit 3 reposo |
 | 5 | Caracteres descartados en el último mensaje (satura en 255) |
 | 6 | Trozos descartados por orden desde el arranque (satura en 255) |
-| 7 | Reservado (`0`) |
+| 7 | Segundos de emparejamiento restantes (0 cerrado, satura en 255) |
 
 ### `targets`
 
@@ -64,12 +78,24 @@ Un registro por hueco 0–3 y después USB (140 bytes en total). Cada registro m
 | Bytes | Campo |
 | --- | --- |
 | 0 | Id de destino |
-| 1 | Flags: bit 0 emparejado, bit 1 conectado, bit 2 modo chat |
+| 1 | Flags: bit 0 emparejado, bit 1 conectado, bit 2 modo chat, bit 3 solo al despertar |
 | 2 | Distribución |
 | 3–10 | Icono UTF-8, relleno con `0` (8 bytes) |
 | 11–27 | Nombre UTF-8, relleno con `0` (17 bytes) |
 
 El nombre y el icono los pone el iPhone con SET_NAME y SET_ICON. La placa los guarda y los olvida con FORGET o PAIR_NEW. En la versión 1 cada registro medía 20 bytes y no tenía icono.
+
+## Estados de la placa
+
+| Estado | Cuándo | Quién puede conectar | Anuncio |
+| --- | --- | --- | --- |
+| Emparejamiento | 60 s tras encender, con PAIR_NEW u OPEN_PAIRING, y siempre que no haya iPhone de control | Cualquiera; se aceptan vínculos nuevos | Rápido |
+| Activo | Hubo una escritura en `command` en los últimos 10 min | iPhone, destinos sin "solo al despertar" y destinos que se están despertando | Control rápido; teclado dirigido |
+| Reposo | 10 min sin escrituras en `command` | iPhone y destinos que se están despertando | Control lento (1 s); teclado solo al despertar |
+
+Fuera del emparejamiento la placa rechaza vínculos nuevos y solo acepta conexiones de su lista de permitidos. Las conexiones abiertas se mantienen al entrar en reposo. Cualquier escritura en `command` vuelve a Activo.
+
+**Despertar al dictar.** Si el destino activo es un hueco concreto y está desconectado, la placa lo despierta (como WAKE) y espera hasta 15 s a que conecte antes de escribir. En broadcast solo escribe en los conectados y no despierta a nadie.
 
 ## nice!nano ↔ Pico W (UART)
 

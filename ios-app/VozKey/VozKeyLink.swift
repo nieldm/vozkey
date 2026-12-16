@@ -25,7 +25,7 @@ final class VozKeyLink: NSObject {
     private var pending: [Data] = []
     private var sendCompletion: ((Error?) -> Void)?
 
-    private static let savedPeripheralKey = "VozKeyPeripheral"
+    private static let savedPeripheralKey = "VozKeyControlPeripheral" // the board's control identity (firmware v3)
 
     override init() {
         super.init()

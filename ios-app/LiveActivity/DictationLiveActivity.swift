@@ -18,10 +18,10 @@ struct DictationLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    TargetBadge(attributes: context.attributes, showName: true)
+                    TargetBadge(target: context.state.target, showName: true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    PhaseIcon(phase: context.state.phase)
+                    StatusIcon(state: context.state)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Text(bodyText(context.state))
@@ -30,18 +30,19 @@ struct DictationLiveActivity: Widget {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } compactLeading: {
-                TargetBadge(attributes: context.attributes, showName: false)
+                TargetBadge(target: context.state.target, showName: false)
             } compactTrailing: {
-                PhaseIcon(phase: context.state.phase)
+                StatusIcon(state: context.state)
             } minimal: {
-                PhaseIcon(phase: context.state.phase)
+                StatusIcon(state: context.state)
             }
         }
     }
 }
 
 private func bodyText(_ s: DictationActivityAttributes.ContentState) -> String {
-    switch s.phase {
+    if let c = s.command { return c.label }
+    return switch s.phase {
     case .recording: s.transcript.isEmpty ? "Escuchando…" : s.transcript
     case .sending: "Enviando…"
     case .sent, .failed: s.message ?? (s.phase == .sent ? "Enviado" : "Error")
@@ -55,9 +56,9 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                TargetBadge(attributes: attributes, showName: true)
+                TargetBadge(target: state.target, showName: true)
                 Spacer()
-                PhaseIcon(phase: state.phase)
+                StatusIcon(state: state)
             }
             Text(bodyText(state))
                 .font(.body)
@@ -68,19 +69,38 @@ private struct LockScreenView: View {
 }
 
 private struct TargetBadge: View {
-    let attributes: DictationActivityAttributes
+    let target: DictationActivityAttributes.Target
     let showName: Bool
 
     var body: some View {
         HStack(spacing: 4) {
-            if attributes.targetIcon.isEmpty {
-                Image(systemName: attributes.targetSymbol)
+            if target.icon.isEmpty {
+                Image(systemName: target.symbol)
             } else {
-                Text(attributes.targetIcon)
+                Text(target.icon)
             }
             if showName {
-                Text(attributes.targetName).font(.headline).lineLimit(1)
+                Text(target.name).font(.headline).lineLimit(1)
             }
+        }
+        .id(target)
+        .transition(.push(from: .bottom))
+    }
+}
+
+/// The command just run replaces the phase icon for a moment, with a bounce.
+private struct StatusIcon: View {
+    let state: DictationActivityAttributes.ContentState
+
+    var body: some View {
+        if let c = state.command {
+            Image(systemName: c.symbol)
+                .foregroundStyle(.tint)
+                .symbolEffect(.bounce, value: c)
+                .transition(.scale.combined(with: .opacity))
+        } else {
+            PhaseIcon(phase: state.phase)
+                .transition(.scale.combined(with: .opacity))
         }
     }
 }
