@@ -7,6 +7,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: XCD7YJUC25
     SWIFT_VERSION: "6.0"
+    DEVELOPMENT_LANGUAGE: es
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     CODE_SIGN_STYLE: Automatic
@@ -22,6 +23,8 @@ targets:
       path: VozKey/Info.plist
       properties:
         CFBundleDisplayName: VozKey
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en el iPhone.

@@ -1,32 +1,27 @@
-# The ☰ menu reaches every screen and the target button stays visible.
+# The ☰ menu reaches every screen and the status card opens Destinos.
 appId: com.nieldm.vozkey
 ---
 - launchApp:
     clearState: true
 - assertVisible:
-    id: targetsButton
-- assertVisible:
     id: micButton
 - tapOn:
     id: menuButton
 - tapOn: "Historial"
-- assertVisible: "Historial"
+- assertVisible: "Sin mensajes"
 - runFlow: back.yaml
 - tapOn:
     id: menuButton
 - tapOn: "Pegar texto"
 - assertVisible:
-    id: pasteText
+    id: pasteSend
 - runFlow: back.yaml
 - tapOn:
     id: menuButton
+- tapOn: "Ajustes"
 - tapOn: "Push to talk"
-- assertVisible: "Modo"
+- assertVisible: "Push to talk desde el Mac o la Deck"
 - runFlow: back.yaml
-- tapOn:
-    id: menuButton
-- tapOn: "Atajos y abreviaturas"
-- assertVisible: "Modo chat según la app"
 - runFlow: back.yaml
 - tapOn:
     id: targetsButton

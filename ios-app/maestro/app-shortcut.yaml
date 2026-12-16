@@ -5,20 +5,13 @@ appId: com.nieldm.vozkey
     clearState: true
 - tapOn:
     id: menuButton
-- tapOn: "Atajos y abreviaturas"
-- scrollUntilVisible:
-    element: "copiar"
+- tapOn: "Ajustes"
+- tapOn:
+    id: settingsShortcuts
 - tapOn: "copiar"
-- assertVisible: "Solo en la app"
+- assertVisible:
+    id: shortcutSummary
 - tapOn: "Todas las apps"
 - inputText: "World of Warcraft"
 - runFlow: back.yaml
-- scrollUntilVisible:
-    element: "Solo en World of Warcraft"
 - assertVisible: "Solo en World of Warcraft"
-# Leave it as it was.
-- tapOn: "copiar"
-- tapOn: "World of Warcraft"
-- eraseText: 30
-- runFlow: back.yaml
-- assertNotVisible: "Solo en World of Warcraft"

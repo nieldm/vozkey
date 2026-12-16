@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: Hashable { case shortcuts, paste, history, pushToTalk }
+enum Screen: Hashable { case settings, paste, history, targets }
 
 struct ContentView: View {
     let link: VozKeyLink
@@ -18,100 +18,102 @@ struct ContentView: View {
             main
                 .navigationDestination(for: Screen.self) { screen in
                     switch screen {
-                    case .shortcuts:
-                        ShortcutsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
+                    case .settings:
+                        SettingsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
                                       postProcessor: PostProcessor.shared, targets: link.targets)
                     case .paste: PasteView(link: link)
                     case .history: HistoryView(link: link, store: HistoryStore.shared)
-                    case .pushToTalk: PushToTalkView()
+                    case .targets: TargetsView(link: link)
                     }
                 }
                 .toolbar {
                     // One menu on the left, so the target button on the right always fits.
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
-                            Button("Atajos y abreviaturas", systemImage: "command") { path.append(.shortcuts) }
                             Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
                             Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
-                            Button("Push to talk", systemImage: "hand.tap") { path.append(.pushToTalk) }
+                            Button("Ajustes", systemImage: "gearshape") { path.append(.settings) }
                         } label: {
                             Image(systemName: "line.3.horizontal")
                         }
                         .accessibilityLabel("Menú")
                         .accessibilityIdentifier("menuButton")
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        NavigationLink {
-                            TargetsView(link: link)
-                        } label: {
-                            targetButtonLabel
-                        }
-                        .accessibilityLabel("Destinos: \(activeTarget.name)")
-                        .accessibilityIdentifier("targetsButton")
-                    }
                 }
         }
     }
 
     private var main: some View {
-        VStack(spacing: 24) {
-            Label(linkLabel, systemImage: link.state == .ready ? "keyboard.fill" : "keyboard")
-                .foregroundStyle(link.state == .ready ? .green : .secondary)
-                .accessibilityIdentifier("linkState")
-
-            if let app = activeFocus {
-                Label(app, systemImage: "macwindow")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("activeFocus")
+        VStack(spacing: 16) {
+            NavigationLink(value: Screen.targets) {
+                StatusCard(
+                    target: activeTarget,
+                    link: linkLabel,
+                    linked: link.state == .ready,
+                    focus: activeFocus,
+                    chat: activeChatMode,
+                    status: link.status
+                )
             }
-
-            if let boardStatus = link.status, boardStatus.pairingOpen || boardStatus.asleep {
-                HStack(spacing: 12) {
-                    if boardStatus.asleep {
-                        Label("En reposo", systemImage: "moon.zzz.fill")
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("asleep")
-                    }
-                    if boardStatus.pairingOpen {
-                        PairingCountdown(status: boardStatus)
-                            .foregroundStyle(.orange)
-                    }
-                }
-                .font(.caption)
-            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Destino: \(activeTarget.name). Cambiar destino")
+            .accessibilityIdentifier("targetsButton")
 
             ScrollView {
-                Text(dictation.phase == .idle ? AttributedString(lastSent) : VoiceCommand.highlighted(dictation.transcript))
-                    .font(.title3)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("transcript")
+                Group {
+                    if dictation.phase == .idle && lastSent.isEmpty {
+                        Text(placeholder)
+                            .foregroundStyle(.tertiary)
+                    } else {
+                        Text(dictation.phase == .idle ? AttributedString(lastSent) : VoiceCommand.highlighted(dictation.transcript))
+                            .foregroundStyle(dictation.phase == .idle ? .secondary : .primary)
+                    }
+                }
+                .font(.title2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8)
+                .accessibilityIdentifier("transcript")
             }
             .frame(maxHeight: .infinity)
 
-            if dictation.phase == .idle, !lastSent.isEmpty {
-                Button("Corregir una palabra", systemImage: "character.cursor.ibeam") { correcting = true }
-                    .font(.callout)
-                    .accessibilityIdentifier("correctButton")
+            HStack {
+                Text(status)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("status")
+                Spacer()
+                if dictation.phase == .idle, !lastSent.isEmpty {
+                    Button("Corregir", systemImage: "character.cursor.ibeam") { correcting = true }
+                        .font(.footnote)
+                        .accessibilityIdentifier("correctButton")
+                }
             }
 
-            Text(status)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("status")
+            ZStack {
+                Button(action: toggle) {
+                    Image(systemName: dictation.phase == .listening ? "stop.fill" : "mic.fill")
+                        .font(.system(size: 40, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 96, height: 96)
+                        .background(Circle().fill(dictation.phase == .listening ? Color.red : Color.accentColor))
+                }
+                .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
+                .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
+                .accessibilityIdentifier("micButton")
 
-            Button(action: toggle) {
-                Image(systemName: dictation.phase == .listening ? "stop.circle.fill" : "mic.circle.fill")
-                    .font(.system(size: 96))
-                    .foregroundStyle(dictation.phase == .listening ? .red : .accentColor)
-            }
-            .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
-            .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
-            .accessibilityIdentifier("micButton")
-
-            if dictation.phase == .listening {
-                Button("Cerrar sin enviar", systemImage: "xmark.circle", role: .destructive, action: cancel)
-                    .accessibilityIdentifier("cancelButton")
+                if dictation.phase == .listening {
+                    HStack {
+                        Spacer()
+                        Button(role: .destructive, action: cancel) {
+                            Image(systemName: "xmark")
+                                .font(.title3.weight(.semibold))
+                                .frame(width: 52, height: 52)
+                                .background(Circle().fill(.quaternary))
+                        }
+                        .accessibilityLabel("Cerrar sin enviar")
+                        .accessibilityIdentifier("cancelButton")
+                    }
+                }
             }
         }
         .padding()
@@ -144,6 +146,14 @@ struct ContentView: View {
             needsSpace = false
         }
         .sheet(isPresented: $correcting) { CorrectionSheet(text: lastSent) }
+    }
+
+    private var placeholder: String {
+        switch link.state {
+        case .ready: "Toca el micrófono y habla. Al final puedes decir «enviar», «intro» o un atajo."
+        case .bluetoothOff: "Activa el Bluetooth para conectar con VozKey."
+        case .searching, .connecting: "Enciende la placa VozKey. La app se conecta sola."
+        }
     }
 
     private var linkLabel: String {
@@ -295,19 +305,11 @@ struct ContentView: View {
         }
     }
 
-    /// Push-to-talk prototype: a `status` notification starts or stops dictation.
+    /// Push to talk: the board's PTT bit starts dictation on press and sends on release.
     private func pushToTalk(_ raw: Data) {
-        let ptt = PushToTalk.shared
-        let action = ptt.statusChanged(raw)
-        let phase = dictation.phase
-        guard action == .toggle || (action == .start && phase == .idle) || (action == .stop && phase == .listening)
-        else { return }
-        let wasIdle = phase == .idle
-        toggle()
-        guard wasIdle else { ptt.record("stop requested"); return }
-        Task {
-            for _ in 0..<50 where dictation.phase == .preparing { try? await Task.sleep(for: .milliseconds(100)) }
-            ptt.record("start -> \(dictation.phase) \(dictation.lastError ?? "")")
+        switch (PushToTalk.shared.statusChanged(raw), dictation.phase) {
+        case (.start, .idle), (.stop, .listening): toggle()
+        default: break
         }
     }
 
@@ -392,15 +394,4 @@ extension ContentView {
         ActiveTargetDisplay(status: link.status, targets: link.targets)
     }
 
-    var targetButtonLabel: some View {
-        let t = activeTarget
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                if t.icon.isEmpty { Image(systemName: t.symbol) } else { Text(t.icon) }
-                Text(t.name).lineLimit(1)
-            }
-            .frame(maxWidth: 180)
-            if t.icon.isEmpty { Image(systemName: t.symbol) } else { Text(t.icon) }
-        }
-    }
 }
