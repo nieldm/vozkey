@@ -53,6 +53,10 @@ struct TargetsView: View {
         TargetIdentityRows(target: t, send: send)
         Label(stateText(t), systemImage: t.connected ? "checkmark.circle.fill" : "circle")
             .foregroundStyle(t.connected ? .green : .secondary)
+        if let app = link.focus[t.id] {
+            Label("En foco: \(app)", systemImage: "macwindow")
+                .accessibilityIdentifier("focus\(t.id)")
+        }
         Picker("Distribución", selection: Binding(
             get: { t.layout ?? .es },
             set: { send(P.setLayout(slot: t.id, $0)) }

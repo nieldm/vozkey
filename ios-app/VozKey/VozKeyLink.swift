@@ -129,9 +129,13 @@ final class VozKeyLink: NSObject {
         central.connect(p)
     }
 
+    /// App in focus per slot, as each target's desktop client reports it.
+    private(set) var focus: [UInt8: String] = [:]
+
     private func clearBoardState() {
         status = nil
         targets = []
+        focus = [:]
     }
 
     enum LinkError: LocalizedError {
@@ -189,7 +193,7 @@ extension VozKeyLink: CBPeripheralDelegate {
             return
         }
         peripheral.discoverCharacteristics(
-            [VozKeyProtocol.command, VozKeyProtocol.status, VozKeyProtocol.targets], for: service)
+            [VozKeyProtocol.command, VozKeyProtocol.status, VozKeyProtocol.targets, VozKeyProtocol.focus], for: service)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
@@ -199,6 +203,9 @@ extension VozKeyLink: CBPeripheralDelegate {
         for c in service.characteristics ?? [] where c.uuid == VozKeyProtocol.status || c.uuid == VozKeyProtocol.targets {
             peripheral.setNotifyValue(true, for: c)
             peripheral.readValue(for: c)
+        }
+        if let f = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.focus }) {
+            peripheral.setNotifyValue(true, for: f)
         }
     }
 
@@ -212,6 +219,8 @@ extension VozKeyLink: CBPeripheralDelegate {
                 status = new
                 onStatus?(value)
             case VozKeyProtocol.targets: targets = try VozKeyProtocol.Target.list(value)
+            case VozKeyProtocol.focus:
+                if let (slot, app) = VozKeyProtocol.parseFocus(value) { focus[slot] = app.isEmpty ? nil : app }
             default: break
             }
         } catch {
