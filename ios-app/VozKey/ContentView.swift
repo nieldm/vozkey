@@ -14,7 +14,7 @@ struct ContentView: View {
                     ToolbarItemGroup(placement: .topBarLeading) {
                         NavigationLink {
                             ShortcutsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
-                                          targets: link.targets)
+                                          postProcessor: PostProcessor.shared, targets: link.targets)
                         } label: {
                             Image(systemName: "command")
                         }
@@ -164,9 +164,9 @@ struct ContentView: View {
                 }
     }
 
-    /// Dictated text goes out with abbreviations expanded ("mi email" → the address).
+    /// Dictated text goes out cleaned (if enabled) and with abbreviations expanded.
     private func sendDictated(_ text: String) async throws {
-        let expanded = Abbreviation.expand(text, AbbreviationStore.shared.items)
+        let expanded = await PostProcessor.shared.process(text, abbreviations: AbbreviationStore.shared.items)
         lastSent = expanded
         try await link.send(text: expanded)
     }
@@ -198,6 +198,7 @@ struct ContentView: View {
                 status = "Escuchando…"
                 let target = activeTarget
                 activity.start(icon: target.icon, name: target.name, symbol: target.symbol)
+                PostProcessor.shared.prewarm()
                 await dictation.start()
             case .listening:
                 let text = await dictation.stop()
