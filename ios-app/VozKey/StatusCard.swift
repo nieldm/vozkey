@@ -31,18 +31,19 @@ struct StatusCard: View {
                     .foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("linkState")
+                    Label(focus ?? "Sin app en foco", systemImage: "macwindow")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(focus == nil ? .tertiary : .primary)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("activeFocus")
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            if focus != nil || chat || status?.asleep == true || status?.pairingOpen == true {
+            if chat || status?.asleep == true || status?.pairingOpen == true {
                 HStack(spacing: 8) {
-                    if let focus {
-                        Badge(text: focus, symbol: "macwindow")
-                            .accessibilityIdentifier("activeFocus")
-                    }
                     if chat {
                         Badge(text: "Chat", symbol: "bubble.left.fill", tint: .blue)
                     }
