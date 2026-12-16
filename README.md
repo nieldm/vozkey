@@ -1,10 +1,68 @@
 # VozKey
 
-Dicta en el iPhone y el texto llega como pulsaciones de teclado a cualquier equipo (Steam Deck, Mac, PC) sin instalar nada en él.
+Dicta en el iPhone y el texto llega como pulsaciones de teclado a otro equipo: Steam Deck, Mac o PC. En el equipo de destino no hay que instalar nada, porque lo ve como un teclado Bluetooth normal.
 
-- `ios-app/`: app SwiftUI. Dictado local y envío por Bluetooth LE.
-- `firmware-nrf/`: nice!nano v2 (nRF52840, Zephyr). Teclado Bluetooth para hasta 4 destinos, en modo single o broadcast.
-- `firmware-pico/`: Raspberry Pi Pico W. Teclado USB y entrada de un teclado USB físico.
-- `docs/protocol.md`: mensajes entre las tres piezas.
+```
+iPhone (dictado local) ──BLE──▶ nice!nano (Zephyr) ──BLE HID──▶ hasta 4 equipos
+                                       └──UART──▶ Pico W ──USB──▶ 1 equipo (en desarrollo)
+```
+
+El reconocimiento de voz se hace en el iPhone, sin conexión. La placa recibe el texto, lo convierte en teclas según la distribución de cada destino y lo teclea.
+
+## Qué hace
+
+**Dictado y envío**
+- Dictado en español con SpeechAnalyzer, en el propio iPhone.
+- Live Activity en la Dynamic Island. Muestra el destino activo y anima cada comando, y permite seguir dictando con el teléfono bloqueado.
+- **Pegar texto**: una caja para enviar texto copiado tal cual.
+
+**Comandos de voz.** Se dicen al final de lo dictado, antes de una pausa. Se pueden encadenar, por ejemplo "haz estos cambios intro enviar".
+
+| Comando | Qué hace |
+| --- | --- |
+| enviar | Envía lo oído y sigue escuchando |
+| intro, escape | Envía lo oído y pulsa esa tecla |
+| borrar | Descarta lo oído |
+| cambiar a *destino* | Cambia de destino por nombre, "hueco 2", "todos" o "usb" |
+| parar, dejar de escuchar | Envía lo oído y termina |
+
+Los comandos salen resaltados en la transcripción.
+
+**Atajos y texto**
+- **Atajos propios**: una frase que pulsa una secuencia de hasta 8 pasos. Cada paso es una combinación de teclas (⌘Q, ⌘A → Supr), un texto fijo ("/w Ana ") o el texto dictado. Un atajo puede tener variantes por destino, por ejemplo ⌘Q en el Mac y Alt+F4 en la Deck.
+- **Abreviaturas**: "mi email" se sustituye por la dirección en cualquier parte de la frase. Salen en amarillo en la transcripción.
+- **Corregir una palabra**: después de enviar, tocas la palabra mal oída y escribes la buena ("Ride" → "raid"). Desde entonces se corrige siempre.
+- **Pulido opcional** con el modelo local de Apple (Foundation Models). Quita repeticiones y muletillas, arregla la puntuación y usa tu vocabulario. Tarda unos 0,7 s. Tiene salvaguardas para que nunca cambie el sentido ni toque comandos ni abreviaturas.
+
+**Destinos y placa**
+- **4 destinos Bluetooth** (huecos), cada uno con nombre, emoji, distribución y modo chat. La distribución puede ser ES, US o US Mac. El modo chat pulsa Enter antes y después de cada mensaje, pensado para el chat de un juego. Se puede escribir en un destino o en todos a la vez.
+- **Modo emparejamiento**: se abre durante 60 s al encender la placa o desde la app. Fuera de esa ventana nadie nuevo puede emparejarse.
+- **Reposo** tras 10 minutos sin uso.
+- **"Solo al despertar"**, opción por destino: la placa no se anuncia para ese equipo, así no lo despierta (por ejemplo la Deck). Al dictarle, lo despierta y espera a que conecte.
+- **Dos identidades Bluetooth**: el iPhone se conecta por una identidad propia que no es un teclado, así iOS conserva su teclado en pantalla y ningún destino reacciona a ella.
+
+## Hardware
+
+- nice!nano v2 o un clon nRF52840 Pro Micro con bootloader UF2.
+- iPhone con iOS 27. El pulido necesita Apple Intelligence.
+- Opcional, en desarrollo: Raspberry Pi Pico W para el destino USB y para conectar un teclado físico.
+
+## Puesta en marcha
+
+1. **Firmware**: ver [`firmware-nrf/README.md`](firmware-nrf/README.md). Con el entorno de Zephyr listo, `scripts/flash-nrf.sh` compila y graba la placa.
+2. **App**: ver [`ios-app/README.md`](ios-app/README.md).
+3. **Emparejar**: enciende la placa. Durante los primeros 60 s, abre la app (el iPhone queda como control) y empareja cada equipo desde sus ajustes de Bluetooth, donde aparece como "VozKey". Más tarde, "Emparejar equipo nuevo" en Destinos vuelve a abrir la ventana.
+
+## Estructura
+
+- `ios-app/`: app SwiftUI, extensión de Live Activity y tests (`xcodegen`).
+- `firmware-nrf/`: firmware Zephyr para la nice!nano, con tests en el host (`tests/run.sh`).
+- `firmware-pico/`: firmware de la Pico W (en desarrollo).
+- `docs/protocol.md`: todos los mensajes entre iPhone, placa y Pico, los estados de la placa y las identidades.
+- `scripts/flash-nrf.sh`: compila y graba la nice!nano.
+
+## Estado
+
+Funciona y está probado en uso real con un Mac y una Steam Deck. Falta: medir la latencia en la Deck, la batería, el destino USB con la Pico y una caja.
 
 Licencia MIT.
