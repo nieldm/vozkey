@@ -81,7 +81,7 @@ enum VoiceCommand: Equatable {
 
     private static func clean<S: StringProtocol>(_ s: S) -> String {
         s.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: #"[,;:]+$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"[\s,;:¿¡«(\"]+$"#, with: "", options: .regularExpression)
     }
 
     /// `text` with the trailing command, if any, in the accent color and bold.

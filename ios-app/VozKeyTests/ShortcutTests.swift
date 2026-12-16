@@ -44,3 +44,11 @@ struct ShortcutTests {
         #expect(try JSONDecoder().decode([Shortcut].self, from: data) == Shortcut.defaults)
     }
 }
+
+struct OpeningPunctuationTests {
+    @Test func questionAroundCommandLeavesNoStray() {
+        let quit = Shortcut(phrase: "cerrar app", combo: KeyCombo(modifiers: KeyCombo.gui, key: 0x14))
+        #expect(VoiceCommand.parse("Hola. ¿Cerrar app?", shortcuts: [quit])?.before == "Hola.")
+        #expect(VoiceCommand.parse("Listo, ¡enviar!", shortcuts: [])?.before == "Listo")
+    }
+}

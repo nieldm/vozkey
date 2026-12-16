@@ -6,6 +6,65 @@
 	<integer>13</integer>
 	<key>logs</key>
 	<dict>
+		<key>0B8457C3-722A-4391-9AF7-7388915B6293</key>
+		<dict>
+			<key>auxiliaryLogUniqueIdentifier</key>
+			<string>D77A62F7-37DA-4311-8797-93DB67F078CC</string>
+			<key>auxiliaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>S</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>0</integer>
+			</dict>
+			<key>className</key>
+			<string>IDESchemeActionsInvocationRecord</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>com.apple.dt.unit.cocoaUnitTest</string>
+			<key>fileName</key>
+			<string>Test-VozKey-2026.12.16_13-55-41-+0100.xcresult</string>
+			<key>hasAuxiliaryLog</key>
+			<true/>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>S</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>0</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>VozKey project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>VozKey</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Test VozKey</string>
+			<key>timeStartedRecording</key>
+			<real>819118541.88082194</real>
+			<key>timeStoppedRecording</key>
+			<real>819118546.892138</real>
+			<key>title</key>
+			<string>Test VozKey</string>
+			<key>uniqueIdentifier</key>
+			<string>0B8457C3-722A-4391-9AF7-7388915B6293</string>
+		</dict>
 		<key>2BBAF263-F9EC-4EA8-9890-4F5C50015162</key>
 		<dict>
 			<key>auxiliaryLogUniqueIdentifier</key>

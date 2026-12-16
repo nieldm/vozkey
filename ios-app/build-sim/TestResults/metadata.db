@@ -13,27 +13,27 @@
 				<key>activityTranscriptTail</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00010228157043457031</real>
+					<real>0.00011086463928222656</real>
 				</dict>
 				<key>displays</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00011181831359863281</real>
+					<real>0.00010371208190917969</real>
 				</dict>
 				<key>parsesSleepAndPairingCountdown</key>
 				<dict>
 					<key>mrnet</key>
-					<real>9.8943710327148438e-05</real>
+					<real>8.106231689453125e-05</real>
 				</dict>
 				<key>parsesWakeOnlyFlag</key>
 				<dict>
 					<key>mrnet</key>
-					<real>9.4890594482421875e-05</real>
+					<real>7.62939453125e-05</real>
 				</dict>
 				<key>wakeAndPairingCommands</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00010395050048828125</real>
+					<real>7.915496826171875e-05</real>
 				</dict>
 			</dict>
 			<key>BoardStateTests</key>
@@ -41,37 +41,45 @@
 				<key>commandBuilders</key>
 				<dict>
 					<key>mrnet</key>
-					<real>8.6069107055664062e-05</real>
+					<real>9.4890594482421875e-05</real>
 				</dict>
 				<key>parsesStatus</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00016307830810546875</real>
+					<real>0.00018095970153808594</real>
 				</dict>
 				<key>parsesTargets</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00023913383483886719</real>
+					<real>0.00023603439331054688</real>
 				</dict>
 				<key>setNameAndIcon</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00021719932556152344</real>
+					<real>0.00020909309387207031</real>
 				</dict>
 				<key>statusRejectsWrongLength</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0047380924224853516</real>
+					<real>0.0060420036315917969</real>
 				</dict>
 				<key>targetsRejectWrongLength</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00015568733215332031</real>
+					<real>0.00013995170593261719</real>
 				</dict>
 				<key>toleratesInvalidUTF8</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00012278556823730469</real>
+					<real>9.0837478637695312e-05</real>
+				</dict>
+			</dict>
+			<key>OpeningPunctuationTests</key>
+			<dict>
+				<key>questionAroundCommandLeavesNoStray</key>
+				<dict>
+					<key>mrnet</key>
+					<real>0.00024700164794921875</real>
 				</dict>
 			</dict>
 			<key>ProtocolTests</key>
@@ -79,27 +87,27 @@
 				<key>everyChunkIsValidUTF8AndFitsTheWrite</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00042486190795898438</real>
+					<real>0.00044608116149902344</real>
 				</dict>
 				<key>keyCommand</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00010895729064941406</real>
+					<real>9.7036361694335938e-05</real>
 				</dict>
 				<key>rejectsEmptyText</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00013589859008789062</real>
+					<real>0.00011587142944335938</real>
 				</dict>
 				<key>rejectsTextNeedingMoreThan128Chunks</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0066480636596679688</real>
+					<real>0.0069899559020996094</real>
 				</dict>
 				<key>shortTextIsOneLastChunk</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00017881393432617188</real>
+					<real>0.00019097328186035156</real>
 				</dict>
 			</dict>
 			<key>ShortcutTests</key>
@@ -107,37 +115,37 @@
 				<key>defaultsDecode</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0071690082550048828</real>
+					<real>0.0018379688262939453</real>
 				</dict>
 				<key>notAtEndIsText</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00044512748718261719</real>
+					<real>0.00045490264892578125</real>
 				</dict>
 				<key>phraseAtEnd</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0015928745269775391</real>
+					<real>0.0015299320220947266</real>
 				</dict>
 				<key>shortcutShadowsBuiltIn</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00018715858459472656</real>
+					<real>0.00029063224792480469</real>
 				</dict>
 				<key>spanCoversPhrase</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00018906593322753906</real>
+					<real>0.00015306472778320312</real>
 				</dict>
 				<key>variantPerTarget</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00010204315185546875</real>
+					<real>8.7976455688476562e-05</real>
 				</dict>
 				<key>wire</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0001201629638671875</real>
+					<real>0.00014781951904296875</real>
 				</dict>
 			</dict>
 			<key>VoiceCommandHighlightTests</key>
@@ -145,7 +153,7 @@
 				<key>spans</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0003490447998046875</real>
+					<real>0.00036573410034179688</real>
 				</dict>
 			</dict>
 			<key>VoiceCommandKeysAndTargetsTests</key>
@@ -153,17 +161,17 @@
 				<key>keys</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00023698806762695312</real>
+					<real>0.00020813941955566406</real>
 				</dict>
 				<key>resolveTargets</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00021076202392578125</real>
+					<real>0.00019621849060058594</real>
 				</dict>
 				<key>switchCommand</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00029897689819335938</real>
+					<real>0.00029301643371582031</real>
 				</dict>
 			</dict>
 			<key>VoiceCommandTests</key>
@@ -171,27 +179,27 @@
 				<key>clear</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00023865699768066406</real>
+					<real>0.00020503997802734375</real>
 				</dict>
 				<key>commandAlone</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0001430511474609375</real>
+					<real>0.00015592575073242188</real>
 				</dict>
 				<key>notAtEndIsText</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00029015541076660156</real>
+					<real>0.0002918243408203125</real>
 				</dict>
 				<key>sendAfterComma</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.0002288818359375</real>
+					<real>0.0001678466796875</real>
 				</dict>
 				<key>sendAtEndWithPunctuation</key>
 				<dict>
 					<key>mrnet</key>
-					<real>0.00033092498779296875</real>
+					<real>0.00025415420532226562</real>
 				</dict>
 			</dict>
 		</dict>
