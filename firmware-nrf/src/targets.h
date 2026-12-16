@@ -17,11 +17,16 @@ struct vk_addr {
 	uint8_t b[7];
 };
 
+#define ICON_LEN 8
+#define NAME_LEN 17
+
 struct slot {
 	bool used;
 	uint8_t layout;
 	uint8_t chat;
 	struct vk_addr addr;
+	uint8_t icon[ICON_LEN]; /* UTF-8, zero-padded */
+	uint8_t name[NAME_LEN]; /* UTF-8, zero-padded */
 };
 
 struct targets {
@@ -49,8 +54,11 @@ bool targets_slot_gets_keys(const struct targets *t, int slot);
 /* The `targets` characteristic (docs/protocol.md): one 20-byte record per slot, then USB.
  * `connected` has bit i set when slot i is connected, bit 4 for USB.
  */
-#define TARGET_RECORD_LEN 20
+#define TARGET_RECORD_LEN 28
 #define TARGETS_VALUE_LEN (TARGET_RECORD_LEN * (SLOT_COUNT + 1))
+/* Forgetting a host also clears its name and icon. */
+void targets_clear_slot(struct targets *t, int slot);
+
 void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARGETS_VALUE_LEN]);
 
 #endif

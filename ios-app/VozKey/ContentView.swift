@@ -5,6 +5,7 @@ struct ContentView: View {
     let dictation: Dictation
     @State private var status = ""
     @State private var lastSent = ""
+    @State private var activity = DictationActivity()
 
     var body: some View {
         NavigationStack {
@@ -13,8 +14,9 @@ struct ContentView: View {
                     NavigationLink {
                         TargetsView(link: link)
                     } label: {
-                        Label("Destinos", systemImage: "display.2")
+                        targetButtonLabel
                     }
+                    .accessibilityLabel("Destinos: \(activeTarget.name)")
                     .accessibilityIdentifier("targetsButton")
                 }
         }
@@ -52,6 +54,13 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
         .onAppear(perform: startFromIntent)
         .onChange(of: dictation.lastError) { _, error in if let error { status = error } }
+        .onChange(of: dictation.transcript) { _, text in activity.update(transcript: text) }
+        .onChange(of: dictation.phase) { old, new in
+            // Start failed (permissions, model): close the activity with the error.
+            if old == .preparing, new == .idle {
+                activity.end(success: false, message: dictation.lastError ?? "Error")
+            }
+        }
         .onChange(of: link.lastError) { _, error in if let error { status = error } }
     }
 
@@ -75,20 +84,75 @@ struct ContentView: View {
             switch dictation.phase {
             case .idle:
                 status = "Escuchando…"
+                let target = activeTarget
+                activity.start(icon: target.icon, name: target.name, symbol: target.symbol)
                 await dictation.start()
             case .listening:
                 let text = await dictation.stop()
-                guard !text.isEmpty else { status = "No se oyó nada"; return }
+                guard !text.isEmpty else {
+                    status = "No se oyó nada"
+                    activity.end(success: false, message: status)
+                    return
+                }
                 lastSent = text
+                activity.sending(text)
                 do {
                     try await link.send(text: text)
                     status = "Enviado"
+                    activity.end(success: true, message: status)
                 } catch {
                     status = error.localizedDescription
+                    activity.end(success: false, message: status)
                 }
             case .preparing, .finishing:
                 break
             }
+        }
+    }
+}
+
+/// What the toolbar and the Live Activity show for the board's active target.
+struct ActiveTargetDisplay: Equatable {
+    var icon: String
+    var name: String
+    var symbol: String
+
+    init(status: VozKeyProtocol.Status?, targets: [VozKeyProtocol.Target]) {
+        guard let active = status?.activeTarget else {
+            self.init(icon: "", name: "Sin destino", symbol: "keyboard")
+            return
+        }
+        if active == VozKeyProtocol.broadcastTarget {
+            self.init(icon: "", name: "Todos", symbol: "dot.radiowaves.left.and.right")
+        } else if let t = targets.first(where: { $0.id == active }) {
+            let base = t.name.isEmpty ? (t.isUSB ? "USB" : "Hueco \(t.id + 1)") : t.name
+            self.init(icon: t.icon, name: base, symbol: t.isUSB ? "cable.connector" : "keyboard")
+        } else {
+            self.init(icon: "", name: "Sin destino", symbol: "keyboard")
+        }
+    }
+
+    init(icon: String, name: String, symbol: String) {
+        self.icon = icon
+        self.name = name
+        self.symbol = symbol
+    }
+}
+
+extension ContentView {
+    var activeTarget: ActiveTargetDisplay {
+        ActiveTargetDisplay(status: link.status, targets: link.targets)
+    }
+
+    var targetButtonLabel: some View {
+        let t = activeTarget
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                if t.icon.isEmpty { Image(systemName: t.symbol) } else { Text(t.icon) }
+                Text(t.name).lineLimit(1)
+            }
+            .frame(maxWidth: 180)
+            if t.icon.isEmpty { Image(systemName: t.symbol) } else { Text(t.icon) }
         }
     }
 }

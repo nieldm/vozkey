@@ -47,6 +47,7 @@ int targets_on_secure(struct targets *t, const struct vk_addr *a)
 			return NO_SLOT;
 		}
 	}
+	targets_clear_slot(t, slot);
 	t->s[slot].used = true;
 	t->s[slot].addr = *a;
 	return slot;
@@ -56,7 +57,7 @@ void targets_set_control(struct targets *t, const struct vk_addr *a)
 {
 	int slot = targets_find(t, a);
 	if (slot != NO_SLOT) {
-		t->s[slot].used = false;
+		targets_clear_slot(t, slot);
 	}
 	t->has_ctrl = true;
 	t->ctrl = *a;
@@ -78,5 +79,18 @@ void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARG
 		r[1] = (uint8_t)((!usb && t->s[i].used ? 1 : 0) | ((connected >> i) & 1) << 1 |
 				 (usb ? 0 : (t->s[i].chat & 1) << 2));
 		r[2] = usb ? 1 : t->s[i].layout;
+		if (!usb) {
+			memcpy(&r[3], t->s[i].icon, ICON_LEN);
+			memcpy(&r[3 + ICON_LEN], t->s[i].name, NAME_LEN);
+		}
 	}
+}
+
+void targets_clear_slot(struct targets *t, int slot)
+{
+	uint8_t layout = t->s[slot].layout, chat = t->s[slot].chat;
+
+	memset(&t->s[slot], 0, sizeof(t->s[slot]));
+	t->s[slot].layout = layout;
+	t->s[slot].chat = chat;
 }
