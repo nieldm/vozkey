@@ -11,13 +11,24 @@ struct ContentView: View {
         NavigationStack {
             main
                 .toolbar {
-                    NavigationLink {
-                        TargetsView(link: link)
-                    } label: {
-                        targetButtonLabel
+                    ToolbarItem(placement: .topBarLeading) {
+                        NavigationLink {
+                            ShortcutsView(store: ShortcutStore.shared, targets: link.targets)
+                        } label: {
+                            Image(systemName: "command")
+                        }
+                        .accessibilityLabel("Atajos")
+                        .accessibilityIdentifier("shortcutsButton")
                     }
-                    .accessibilityLabel("Destinos: \(activeTarget.name)")
-                    .accessibilityIdentifier("targetsButton")
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink {
+                            TargetsView(link: link)
+                        } label: {
+                            targetButtonLabel
+                        }
+                        .accessibilityLabel("Destinos: \(activeTarget.name)")
+                        .accessibilityIdentifier("targetsButton")
+                    }
                 }
         }
     }
@@ -122,10 +133,28 @@ struct ContentView: View {
                     try await link.send(command: VozKeyProtocol.setTarget(id))
                     status = "Destino: \(spoken)"
                     activity.command(spoken, symbol: "arrow.left.arrow.right")
+                case .shortcut(let shortcut):
+                    try await press(shortcut)
+                    status = shortcut.phrase
+                    activity.command(shortcut.phrase, symbol: "command")
                 }
             } catch {
                 status = error.localizedDescription
             }
+        }
+    }
+
+    /// One target: its variant, following the active selection (so a sleeping target wakes).
+    /// Broadcast: each connected slot gets its own variant.
+    private func press(_ shortcut: Shortcut) async throws {
+        let active = link.status?.activeTarget ?? VozKeyProtocol.broadcastTarget
+        guard active == VozKeyProtocol.broadcastTarget else {
+            try await link.send(command: VozKeyProtocol.keyCombo(
+                target: VozKeyProtocol.broadcastTarget, shortcut.combo(for: active)))
+            return
+        }
+        for t in link.targets where !t.isUSB && t.connected {
+            try await link.send(command: VozKeyProtocol.keyCombo(target: t.id, shortcut.combo(for: t.id)))
         }
     }
 
