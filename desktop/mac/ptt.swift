@@ -64,8 +64,14 @@ final class Client: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
         host = s.characteristics?.first { $0.uuid == hostUUID }
         guard host != nil else { return log("La placa no tiene `host`: graba el firmware nuevo") }
-        log("Listo. Enter = push to talk. Ctrl+C para salir.")
         sendFocus(force: true)
+        if let oneShot {
+            ptt = !oneShot
+            togglePTT()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { exit(0) }
+            return
+        }
+        log("Listo. Enter = push to talk. Ctrl+C para salir.")
     }
 
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
@@ -95,12 +101,19 @@ final class Client: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 }
 
+// `ptt on` / `ptt off`: send one push-to-talk change and exit (for scripts and Claude's `!`).
+let oneShot: Bool? = switch CommandLine.arguments.dropFirst().first {
+case "on": true
+case "off": false
+default: nil
+}
+
 let client = Client()
 NSWorkspace.shared.notificationCenter.addObserver(
     forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
 ) { _ in client.sendFocus() }
 
-Thread.detachNewThread {
+if oneShot == nil { Thread.detachNewThread {
     while readLine() != nil {
         DispatchQueue.main.async { client.togglePTT() }
     }
@@ -108,5 +121,5 @@ Thread.detachNewThread {
         if client.ptt { client.togglePTT() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exit(0) }
     }
-}
+} }
 RunLoop.main.run()
