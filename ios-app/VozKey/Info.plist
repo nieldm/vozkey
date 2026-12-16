@@ -26,6 +26,8 @@
 	<string>VozKey escucha tu voz para convertirla en texto en el iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>El dictado se procesa en el iPhone y no sale de él.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

@@ -54,9 +54,12 @@ enum VozKeyProtocol {
         var connected: Bool
         var chat: Bool
         var layout: Layout?
+        var icon: String
         var name: String
 
-        static let recordLength = 20
+        static let recordLength = 28
+        static let iconLength = 8
+        static let nameLength = 17
         static let count = 5
 
         var isUSB: Bool { id == VozKeyProtocol.usbTarget }
@@ -69,8 +72,19 @@ enum VozKeyProtocol {
             connected = b[1] & 0x02 != 0
             chat = b[1] & 0x04 != 0
             layout = Layout(rawValue: b[2])
-            let nameBytes = b[3...].prefix { $0 != 0 }
-            name = String(decoding: nameBytes, as: UTF8.self)
+            icon = Self.text(b[3..<11])
+            name = Self.text(b[11..<28])
+        }
+
+        /// Zero padding trimmed; invalid UTF-8 becomes U+FFFD instead of failing.
+        private static func text(_ bytes: ArraySlice<UInt8>) -> String {
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+        }
+
+        /// "icon name", falling back to "Hueco N" (or "USB") when unnamed.
+        var label: String {
+            let base = name.isEmpty ? (isUSB ? "USB" : "Hueco \(id + 1)") : name
+            return icon.isEmpty ? base : "\(icon) \(base)"
         }
 
         /// Parses the whole `targets` value: slots 0-3, then USB.
@@ -88,6 +102,41 @@ enum VozKeyProtocol {
     static func setChatMode(slot: UInt8, _ on: Bool) -> Data { Data([0x04, slot, on ? 1 : 0]) }
     static func pairNew(slot: UInt8) -> Data { Data([0x05, slot]) }
     static func forget(slot: UInt8) -> Data { Data([0x06, slot]) }
+    static func setName(slot: UInt8, _ name: String) -> Data {
+        Data([0x08, slot]) + truncatedUTF8(name, maxBytes: Target.nameLength)
+    }
+    static func setIcon(slot: UInt8, _ icon: String) -> Data {
+        Data([0x09, slot]) + truncatedUTF8(icon, maxBytes: Target.iconLength)
+    }
+
+    /// Whole grapheme clusters that fit in `maxBytes`. If not even the first cluster fits
+    /// (a long ZWJ emoji), keeps its leading scalars, never ending on a joiner or selector.
+    static func truncatedUTF8(_ text: String, maxBytes: Int) -> Data {
+        var out = Data()
+        for character in text {
+            let bytes = Data(String(character).utf8)
+            guard out.count + bytes.count <= maxBytes else {
+                if out.isEmpty {
+                    var scalars: [Unicode.Scalar] = []
+                    var size = 0
+                    for scalar in character.unicodeScalars {
+                        let n = String(scalar).utf8.count
+                        if size + n > maxBytes { break }
+                        scalars.append(scalar)
+                        size += n
+                    }
+                    while let last = scalars.last,
+                          last.value == 0x200D || (0xFE00...0xFE0F).contains(last.value) {
+                        scalars.removeLast()
+                    }
+                    out = Data(String(String.UnicodeScalarView(scalars)).utf8)
+                }
+                break
+            }
+            out.append(bytes)
+        }
+        return out
+    }
 
     enum SpecialKey: UInt8 {
         case enter = 0x01, backspace = 0x02, escape = 0x03
