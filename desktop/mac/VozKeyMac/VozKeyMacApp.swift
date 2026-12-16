@@ -112,7 +112,7 @@ struct MenuContent: View {
                 .disabled(model.link.state != .ready)
             Toggle("Abrir al iniciar sesión", isOn: $model.launchAtLogin)
             Divider()
-            Text("El iPhone tiene que tener VozKey delante y push to talk en «Bit PTT».")
+            Text("El iPhone tiene que tener VozKey abierta y delante.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Salir") { NSApp.terminate(nil) }
         }

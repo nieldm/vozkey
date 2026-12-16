@@ -1,6 +1,6 @@
 # Clientes de escritorio
 
-Opcionales. Dan push to talk y la app en foco. Usan la conexión Bluetooth de teclado que el equipo ya tiene con la placa y escriben en la característica `host` (ver [`../docs/protocol.md`](../docs/protocol.md)). En el iPhone, VozKey tiene que estar delante con push to talk en «Bit PTT» (menú ☰ → Push to talk).
+Opcionales. Dan push to talk y la app en foco. Usan la conexión Bluetooth de teclado que el equipo ya tiene con la placa y escriben en la característica `host` (ver [`../docs/protocol.md`](../docs/protocol.md)). En el iPhone, VozKey tiene que estar delante con push to talk activado (☰ → Ajustes → Push to talk, activado por defecto).
 
 ## Mac: app de barra de menús
 
