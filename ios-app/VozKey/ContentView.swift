@@ -1,5 +1,7 @@
 import SwiftUI
 
+enum Screen: Hashable { case shortcuts, paste, history, pushToTalk }
+
 struct ContentView: View {
     let link: VozKeyLink
     let dictation: Dictation
@@ -9,36 +11,34 @@ struct ContentView: View {
     /// The last thing typed was dictated text, so the next text needs a space before it.
     @State private var needsSpace = false
     @State private var activity = DictationActivity()
+    @State private var path: [Screen] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             main
+                .navigationDestination(for: Screen.self) { screen in
+                    switch screen {
+                    case .shortcuts:
+                        ShortcutsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
+                                      postProcessor: PostProcessor.shared, targets: link.targets)
+                    case .paste: PasteView(link: link)
+                    case .history: HistoryView(link: link, store: HistoryStore.shared)
+                    case .pushToTalk: PushToTalkView()
+                    }
+                }
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarLeading) {
-                        NavigationLink {
-                            ShortcutsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
-                                          postProcessor: PostProcessor.shared, targets: link.targets)
+                    // One menu on the left, so the target button on the right always fits.
+                    ToolbarItem(placement: .topBarLeading) {
+                        Menu {
+                            Button("Atajos y abreviaturas", systemImage: "command") { path.append(.shortcuts) }
+                            Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
+                            Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
+                            Button("Push to talk", systemImage: "hand.tap") { path.append(.pushToTalk) }
                         } label: {
-                            Image(systemName: "command")
+                            Image(systemName: "line.3.horizontal")
                         }
-                        .accessibilityLabel("Atajos y abreviaturas")
-                        .accessibilityIdentifier("shortcutsButton")
-                        NavigationLink { PushToTalkView() } label: { Image(systemName: "hand.tap") }
-                            .accessibilityLabel("Push-to-talk")
-                        NavigationLink {
-                            PasteView(link: link)
-                        } label: {
-                            Image(systemName: "doc.on.clipboard")
-                        }
-                        .accessibilityLabel("Pegar texto")
-                        .accessibilityIdentifier("pasteButton")
-                        NavigationLink {
-                            HistoryView(link: link, store: HistoryStore.shared)
-                        } label: {
-                            Image(systemName: "clock.arrow.circlepath")
-                        }
-                        .accessibilityLabel("Historial")
-                        .accessibilityIdentifier("historyButton")
+                        .accessibilityLabel("Menú")
+                        .accessibilityIdentifier("menuButton")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
