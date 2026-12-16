@@ -76,24 +76,37 @@ struct ContentView: View {
         }
     }
 
-    /// Spoken commands while listening: "enviar" sends what was heard so far, "borrar" drops it.
+    /// Spoken commands while listening. Except "borrar", the text heard before the command is sent first.
     private func handle(_ command: VoiceCommand, _ text: String) {
-        switch command {
-        case .clear:
+        activity.update(transcript: "")
+        if command == .clear {
             status = "Borrado"
-        case .send:
-            guard !text.isEmpty else { return }
-            lastSent = text
-            Task {
-                do {
+            return
+        }
+        Task {
+            do {
+                if !text.isEmpty {
+                    lastSent = text
                     try await link.send(text: text)
-                    status = "Enviado, sigo escuchando…"
-                } catch {
-                    status = error.localizedDescription
                 }
+                switch command {
+                case .send, .clear:
+                    status = "Enviado, sigo escuchando…"
+                case .key(let key):
+                    try await link.send(key: key)
+                    status = key == .enter ? "Intro" : "Escape"
+                case .switchTo(let spoken):
+                    guard let id = VoiceCommand.resolve(spoken, in: link.targets) else {
+                        status = "No encuentro el destino «\(spoken)»"
+                        return
+                    }
+                    try await link.send(command: VozKeyProtocol.setTarget(id))
+                    status = "Destino: \(spoken)"
+                }
+            } catch {
+                status = error.localizedDescription
             }
         }
-        activity.update(transcript: "")
     }
 
     private func startFromIntent() {
