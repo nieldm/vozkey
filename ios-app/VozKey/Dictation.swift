@@ -28,6 +28,10 @@ final class Dictation {
 
     var transcript: String { finalized + volatile }
 
+    /// Called when a finalized segment ends in a spoken command, with the text heard before it.
+    /// That text is removed from the transcript; listening continues.
+    var onCommand: ((VoiceCommand, String) -> Void)?
+
     func start() async {
         guard phase == .idle else { return }
         phase = .preparing
@@ -65,6 +69,7 @@ final class Dictation {
                         if result.isFinal {
                             self?.finalized += text
                             self?.volatile = ""
+                            self?.handleCommand()
                         } else {
                             self?.volatile = text
                         }
@@ -100,6 +105,12 @@ final class Dictation {
         let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         await teardown()
         return text
+    }
+
+    private func handleCommand() {
+        guard let (command, before) = VoiceCommand.parse(finalized) else { return }
+        finalized = ""
+        onCommand?(command, before)
     }
 
     private func teardown() async {

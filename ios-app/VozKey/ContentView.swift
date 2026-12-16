@@ -52,7 +52,10 @@ struct ContentView: View {
         }
         .padding()
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
-        .onAppear(perform: startFromIntent)
+        .onAppear {
+            dictation.onCommand = handle
+            startFromIntent()
+        }
         .onChange(of: dictation.lastError) { _, error in if let error { status = error } }
         .onChange(of: dictation.transcript) { _, text in activity.update(transcript: text) }
         .onChange(of: dictation.phase) { old, new in
@@ -71,6 +74,26 @@ struct ContentView: View {
         case .connecting: "Conectando…"
         case .ready: link.sending ? "Enviando…" : "VozKey conectado"
         }
+    }
+
+    /// Spoken commands while listening: "enviar" sends what was heard so far, "borrar" drops it.
+    private func handle(_ command: VoiceCommand, _ text: String) {
+        switch command {
+        case .clear:
+            status = "Borrado"
+        case .send:
+            guard !text.isEmpty else { return }
+            lastSent = text
+            Task {
+                do {
+                    try await link.send(text: text)
+                    status = "Enviado, sigo escuchando…"
+                } catch {
+                    status = error.localizedDescription
+                }
+            }
+        }
+        activity.update(transcript: "")
     }
 
     private func startFromIntent() {
