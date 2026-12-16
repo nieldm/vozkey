@@ -72,6 +72,8 @@ static uint8_t last_dropped;
 static bool typing;
 static struct bt_conn *slot_conn[SLOT_COUNT];
 static K_MUTEX_DEFINE(tg_lock);
+/* Slots whose host holds the Kana LED on: push-to-talk, status byte 4 bit 4. */
+static atomic_t ptt_slots;
 
 static struct vk_addr addr_of(struct bt_conn *conn)
 {
@@ -800,7 +802,8 @@ static void status_value(uint8_t out[STATUS_LEN])
 	struct mode m = mode_now();
 	int64_t left_s = (pairing_until_ms - k_uptime_get() + 999) / MSEC_PER_SEC;
 
-	out[4] = (typing ? BIT(0) : 0) | (m.pairing ? BIT(1) : 0) | (m.sleeping ? BIT(3) : 0);
+	out[4] = (typing ? BIT(0) : 0) | (m.pairing ? BIT(1) : 0) | (m.sleeping ? BIT(3) : 0) |
+		 (atomic_get(&ptt_slots) ? BIT(4) : 0);
 	out[5] = last_dropped;
 	out[6] = rx.dropped;
 	out[7] = !m.pairing ? 0 : !tg.has_ctrl ? 255 : (uint8_t)CLAMP(left_s, 0, 255);
@@ -887,9 +890,54 @@ static void protocol_mode_changed(struct bt_conn *conn, enum bt_hids_protocol_mo
 		protocol == BT_HIDS_PROTOCOL_BOOT ? "boot" : "report");
 }
 
-/* bt_hids_register() rejects a NULL cb, so pass one even though PR2 needs no callback. */
+#define LED_KANA BIT(4)
+
+/* A host's LED output report: the Kana LED is the desktop client's push-to-talk button. */
+static void leds_changed(struct bt_conn *conn, uint8_t leds)
+{
+	int slot = -1;
+
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		if (slot_conn[i] == conn) {
+			slot = i;
+		}
+	}
+	k_mutex_unlock(&tg_lock);
+	if (slot < 0) {
+		return;
+	}
+	bool on = leds & LED_KANA;
+	bool was = on ? atomic_or(&ptt_slots, BIT(slot)) & BIT(slot)
+		      : atomic_and(&ptt_slots, ~BIT(slot)) & BIT(slot);
+	if (on != was) {
+		LOG_INF("slot %d push-to-talk %s", slot, on ? "on" : "off");
+		notify_state();
+	}
+}
+
+static int set_report(struct bt_conn *conn, enum bt_hids_report_type type, uint8_t id,
+		      const uint8_t *data, uint16_t len)
+{
+	if (type == BT_HIDS_REPORT_TYPE_OUTPUT && id == REPORT_ID_KBD && len >= 1) {
+		leds_changed(conn, data[0]);
+	}
+	return 0;
+}
+
+static int set_boot_report(struct bt_conn *conn, enum bt_hids_boot_report report, const void *data,
+			   uint16_t len)
+{
+	if (report == BT_HIDS_BOOT_REPORT_KEYBOARD_OUTPUT && len >= 1) {
+		leds_changed(conn, *(const uint8_t *)data);
+	}
+	return 0;
+}
+
 static const struct bt_hids_cb hids_cb = {
+	.set_report = set_report,
 	.protocol_mode_changed = protocol_mode_changed,
+	.set_boot_report = set_boot_report,
 };
 
 static const struct bt_hids_register_param hids_param = {
@@ -930,6 +978,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 		if (slot_conn[i] == conn) {
 			bt_conn_unref(slot_conn[i]);
 			slot_conn[i] = NULL;
+			atomic_and(&ptt_slots, ~BIT(i));
 		}
 	}
 	if (control_conn == conn) {
