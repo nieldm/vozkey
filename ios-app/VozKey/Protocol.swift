@@ -5,6 +5,89 @@ import Foundation
 enum VozKeyProtocol {
     static let service = CBUUID(string: "59955853-3d47-4faa-be9a-2a65ec739a65")
     static let command = CBUUID(string: "a2ec7296-fa78-4d1e-b0b2-e9dc195b54c2")
+    static let status = CBUUID(string: "445de425-e025-4476-811a-4d4d3c65c04c")
+    static let targets = CBUUID(string: "7c12b60e-01bf-45d0-965f-1eabf6947bc7")
+
+    static let usbTarget: UInt8 = 0xFE
+    static let broadcastTarget: UInt8 = 0xFF
+    static let slotCount = 4
+
+    enum Layout: UInt8, CaseIterable, Sendable {
+        case us = 0, es = 1
+    }
+
+    enum ParseError: Error, Equatable {
+        case wrongLength(Int)
+    }
+
+    struct Status: Equatable, Sendable {
+        var version: UInt8
+        var activeTarget: UInt8
+        var connectedMask: UInt8
+        var battery: UInt8?
+        var typing: Bool
+        var pairingOpen: Bool
+        var physicalKeyboard: Bool
+        var droppedChars: UInt8
+        var droppedChunks: UInt8
+
+        static let length = 8
+
+        init(_ data: Data) throws {
+            let b = [UInt8](data)
+            guard b.count == Self.length else { throw ParseError.wrongLength(b.count) }
+            version = b[0]
+            activeTarget = b[1]
+            connectedMask = b[2]
+            battery = b[3] == 0xFF ? nil : b[3]
+            typing = b[4] & 0x01 != 0
+            pairingOpen = b[4] & 0x02 != 0
+            physicalKeyboard = b[4] & 0x04 != 0
+            droppedChars = b[5]
+            droppedChunks = b[6]
+        }
+    }
+
+    struct Target: Equatable, Identifiable, Sendable {
+        var id: UInt8
+        var paired: Bool
+        var connected: Bool
+        var chat: Bool
+        var layout: Layout?
+        var name: String
+
+        static let recordLength = 20
+        static let count = 5
+
+        var isUSB: Bool { id == VozKeyProtocol.usbTarget }
+
+        init(_ data: Data) throws {
+            let b = [UInt8](data)
+            guard b.count == Self.recordLength else { throw ParseError.wrongLength(b.count) }
+            id = b[0]
+            paired = b[1] & 0x01 != 0
+            connected = b[1] & 0x02 != 0
+            chat = b[1] & 0x04 != 0
+            layout = Layout(rawValue: b[2])
+            let nameBytes = b[3...].prefix { $0 != 0 }
+            name = String(decoding: nameBytes, as: UTF8.self)
+        }
+
+        /// Parses the whole `targets` value: slots 0-3, then USB.
+        static func list(_ data: Data) throws -> [Target] {
+            let b = [UInt8](data)
+            guard b.count == recordLength * count else { throw ParseError.wrongLength(b.count) }
+            return try (0..<count).map { i in
+                try Target(Data(b[(i * recordLength)..<((i + 1) * recordLength)]))
+            }
+        }
+    }
+
+    static func setTarget(_ target: UInt8) -> Data { Data([0x02, target]) }
+    static func setLayout(slot: UInt8, _ layout: Layout) -> Data { Data([0x03, slot, layout.rawValue]) }
+    static func setChatMode(slot: UInt8, _ on: Bool) -> Data { Data([0x04, slot, on ? 1 : 0]) }
+    static func pairNew(slot: UInt8) -> Data { Data([0x05, slot]) }
+    static func forget(slot: UInt8) -> Data { Data([0x06, slot]) }
 
     enum SpecialKey: UInt8 {
         case enter = 0x01, backspace = 0x02, escape = 0x03

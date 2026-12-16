@@ -7,6 +7,20 @@ struct ContentView: View {
     @State private var lastSent = ""
 
     var body: some View {
+        NavigationStack {
+            main
+                .toolbar {
+                    NavigationLink {
+                        TargetsView(link: link)
+                    } label: {
+                        Label("Destinos", systemImage: "display.2")
+                    }
+                    .accessibilityIdentifier("targetsButton")
+                }
+        }
+    }
+
+    private var main: some View {
         VStack(spacing: 24) {
             Label(linkLabel, systemImage: link.state == .ready ? "keyboard.fill" : "keyboard")
                 .foregroundStyle(link.state == .ready ? .green : .secondary)
