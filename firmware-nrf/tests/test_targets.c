@@ -38,6 +38,14 @@ int main(void)
 	assert(!targets_slot_gets_keys(&t, NO_SLOT));
 	assert(t.s[0].layout == 1);
 
+	uint8_t v[TARGETS_VALUE_LEN];
+	t.s[1].chat = 1;
+	targets_encode(&t, 0x02, v);
+	assert(v[0] == 0 && v[1] == 0x01 && v[2] == 1);          /* slot 0 paired, not connected */
+	assert(v[20] == 1 && v[21] == 0x07);                     /* slot 1 paired, connected, chat */
+	assert(v[80] == TARGET_USB && (v[81] & 0x02) == 0);      /* USB record, not connected */
+	assert(v[3] == 0 && v[19] == 0);                         /* empty name */
+
 	puts("test_targets: ok");
 	return 0;
 }

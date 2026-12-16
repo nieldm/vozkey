@@ -66,3 +66,17 @@ bool targets_slot_gets_keys(const struct targets *t, int slot)
 {
 	return slot != NO_SLOT && (t->active == TARGET_BROADCAST || t->active == slot);
 }
+
+void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARGETS_VALUE_LEN])
+{
+	memset(out, 0, TARGETS_VALUE_LEN);
+	for (int i = 0; i <= SLOT_COUNT; i++) {
+		uint8_t *r = &out[i * TARGET_RECORD_LEN];
+		bool usb = i == SLOT_COUNT;
+
+		r[0] = usb ? TARGET_USB : (uint8_t)i;
+		r[1] = (uint8_t)((!usb && t->s[i].used ? 1 : 0) | ((connected >> i) & 1) << 1 |
+				 (usb ? 0 : (t->s[i].chat & 1) << 2));
+		r[2] = usb ? 1 : t->s[i].layout;
+	}
+}

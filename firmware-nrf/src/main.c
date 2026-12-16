@@ -56,7 +56,11 @@ BUILD_ASSERT(sizeof(bt_addr_le_t) == sizeof(struct vk_addr));
 
 #define PAIR_WINDOW_S 60
 
+static void notify_state(void);
+
 static struct targets tg;
+static uint8_t last_dropped;
+static bool typing;
 static struct bt_conn *slot_conn[SLOT_COUNT];
 static K_MUTEX_DEFINE(tg_lock);
 
@@ -89,6 +93,7 @@ static void pair_close_fn(struct k_work *w)
 	}
 	tg.pair_slot = NO_SLOT;
 	k_mutex_unlock(&tg_lock);
+	notify_state();
 }
 static K_WORK_DELAYABLE_DEFINE(pair_close_work, pair_close_fn);
 
@@ -166,6 +171,7 @@ static void type_text(struct bt_conn *conn, enum layout layout, const uint8_t *s
 		s += used;
 		len -= used;
 	}
+	last_dropped = MAX(last_dropped, MIN(dropped, 255U));
 	LOG_INF("typed to %s, substituted %u, dropped %u", bt_conn_dst_str(conn), substituted, dropped);
 }
 
@@ -213,6 +219,9 @@ static void typing_thread(void *a, void *b, void *c)
 			}
 		}
 		k_mutex_unlock(&tg_lock);
+		typing = true;
+		last_dropped = 0;
+		notify_state();
 		if (n == 0) {
 			LOG_WRN("no connected target for active %u", tg.active);
 		}
@@ -220,6 +229,8 @@ static void typing_thread(void *a, void *b, void *c)
 			deliver(conns[i], &slots[i], &job);
 			bt_conn_unref(conns[i]);
 		}
+		typing = false;
+		notify_state();
 	}
 }
 K_THREAD_DEFINE(typing_tid, 2048, typing_thread, NULL, NULL, NULL, 7, 0, 0);
@@ -231,13 +242,32 @@ K_THREAD_DEFINE(typing_tid, 2048, typing_thread, NULL, NULL, NULL, 7, 0, 0);
 
 static struct bt_uuid_128 vozkey_svc = BT_UUID_INIT_128(VOZKEY_SVC_UUID);
 static struct bt_uuid_128 vozkey_cmd = BT_UUID_INIT_128(VOZKEY_CMD_UUID);
+static struct bt_uuid_128 vozkey_status = BT_UUID_INIT_128(
+	BT_UUID_128_ENCODE(0x445de425, 0xe025, 0x4476, 0x811a, 0x4d4d3c65c04c));
+static struct bt_uuid_128 vozkey_targets = BT_UUID_INIT_128(
+	BT_UUID_128_ENCODE(0x7c12b60e, 0x01bf, 0x45d0, 0x965f, 0x1eabf6947bc7));
 
-static void mark_control(struct bt_conn *conn)
+#define PROTOCOL_VERSION 1
+#define STATUS_LEN 8
+
+/* The live control link; status and targets notify only here. */
+static struct bt_conn *control_conn;
+
+/* A new phone may take over control only in the first minute after power-on. */
+#define CONTROL_CLAIM_S 60
+
+/* Returns false when another phone already owns control and the claim window has closed. */
+static bool mark_control(struct bt_conn *conn)
 {
 	struct vk_addr a = addr_of(conn);
+	bool claim_open = k_uptime_get() < CONTROL_CLAIM_S * MSEC_PER_SEC;
 
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	bool known = tg.has_ctrl && memcmp(&tg.ctrl, &a, sizeof(a)) == 0;
+	if (!known && tg.has_ctrl && !claim_open) {
+		k_mutex_unlock(&tg_lock);
+		return false;
+	}
 	if (!known) {
 		int slot = targets_find(&tg, &a);
 		if (slot != NO_SLOT && slot_conn[slot] == conn) {
@@ -246,11 +276,22 @@ static void mark_control(struct bt_conn *conn)
 		}
 		targets_set_control(&tg, &a);
 	}
+	bool new_link = control_conn != conn;
+	if (new_link) {
+		if (control_conn) {
+			bt_conn_unref(control_conn);
+		}
+		control_conn = bt_conn_ref(conn);
+	}
 	k_mutex_unlock(&tg_lock);
 	if (!known) {
 		LOG_INF("control link: %s", bt_conn_dst_str(conn));
 		k_work_submit(&save_work);
 	}
+	if (new_link) {
+		notify_state();
+	}
+	return true;
 }
 
 static bool valid_slot(uint8_t s)
@@ -267,7 +308,10 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 	if (offset != 0 || len < 1) {
 		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 	}
-	mark_control(conn);
+	if (!mark_control(conn)) {
+		LOG_WRN("command from %s refused: not the control phone", bt_conn_dst_str(conn));
+		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
+	}
 
 	switch (p[0]) {
 	case CMD_TEXT:
@@ -293,6 +337,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		k_mutex_unlock(&tg_lock);
 		LOG_INF("active target 0x%02x", p[1]);
 		k_work_submit(&save_work);
+		notify_state();
 		return len;
 	case CMD_SET_LAYOUT:
 	case CMD_SET_CHAT_MODE:
@@ -307,6 +352,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		}
 		k_mutex_unlock(&tg_lock);
 		k_work_submit(&save_work);
+		notify_state();
 		return len;
 	case CMD_PAIR_NEW:
 		if (len != 2 || !valid_slot(p[1])) {
@@ -319,6 +365,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		k_work_reschedule(&pair_close_work, K_SECONDS(PAIR_WINDOW_S));
 		LOG_INF("pairing window open for slot %u", p[1]);
 		k_work_submit(&save_work);
+		notify_state();
 		return len;
 	case CMD_FORGET:
 		if (len != 2 || !valid_slot(p[1])) {
@@ -327,6 +374,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		forget_slot(p[1]);
 		LOG_INF("slot %u forgotten", p[1]);
 		k_work_submit(&save_work);
+		notify_state();
 		return len;
 	case CMD_KEY:
 		if (len != 2 || p[1] < SPECIAL_ENTER || p[1] > SPECIAL_ESCAPE) {
@@ -342,9 +390,103 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 	}
 }
 
+static bool mark_control(struct bt_conn *conn);
+
+static uint8_t connected_mask(void)
+{
+	uint8_t m = 0;
+
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		m |= slot_conn[i] ? BIT(i) : 0;
+	}
+	return m;
+}
+
+static void status_value(uint8_t out[STATUS_LEN])
+{
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	out[0] = PROTOCOL_VERSION;
+	out[1] = tg.active;
+	out[2] = connected_mask();
+	out[3] = 0xFF; /* battery unknown until PR9 */
+	out[4] = (typing ? BIT(0) : 0) | (tg.pair_slot != NO_SLOT ? BIT(1) : 0);
+	out[5] = last_dropped;
+	out[6] = rx.dropped;
+	out[7] = 0;
+	k_mutex_unlock(&tg_lock);
+}
+
+static void targets_value(uint8_t out[TARGETS_VALUE_LEN])
+{
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	targets_encode(&tg, connected_mask(), out);
+	k_mutex_unlock(&tg_lock);
+}
+
+static ssize_t read_status(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
+			   uint16_t len, uint16_t offset)
+{
+	/* Only the app reads these, so reading identifies the control phone too. */
+	if (!mark_control(conn)) {
+		return BT_GATT_ERR(BT_ATT_ERR_READ_NOT_PERMITTED);
+	}
+	uint8_t v[STATUS_LEN];
+
+	status_value(v);
+	return bt_gatt_attr_read(conn, attr, buf, len, offset, v, sizeof(v));
+}
+
+static ssize_t read_targets(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
+			    uint16_t len, uint16_t offset)
+{
+	/* Only the app reads these, so reading identifies the control phone too. */
+	if (!mark_control(conn)) {
+		return BT_GATT_ERR(BT_ATT_ERR_READ_NOT_PERMITTED);
+	}
+	uint8_t v[TARGETS_VALUE_LEN];
+
+	targets_value(v);
+	return bt_gatt_attr_read(conn, attr, buf, len, offset, v, sizeof(v));
+}
+
 BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 		       BT_GATT_CHARACTERISTIC(&vozkey_cmd.uuid, BT_GATT_CHRC_WRITE,
-					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_cmd, NULL));
+					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_cmd, NULL),
+		       BT_GATT_CHARACTERISTIC(&vozkey_status.uuid,
+					      BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
+					      BT_GATT_PERM_READ_ENCRYPT, read_status, NULL, NULL),
+		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT),
+		       BT_GATT_CHARACTERISTIC(&vozkey_targets.uuid,
+					      BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
+					      BT_GATT_PERM_READ_ENCRYPT, read_targets, NULL, NULL),
+		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT));
+
+/* Status and targets go only to the control link; notify runs on the system workqueue. */
+static void notify_fn(struct k_work *w)
+{
+	uint8_t st[STATUS_LEN], tv[TARGETS_VALUE_LEN];
+	struct bt_conn *ctrl = NULL;
+
+	status_value(st);
+	targets_value(tv);
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	if (control_conn) {
+		ctrl = bt_conn_ref(control_conn);
+	}
+	k_mutex_unlock(&tg_lock);
+	if (!ctrl) {
+		return;
+	}
+	bt_gatt_notify(ctrl, &vozkey.attrs[4], st, sizeof(st));
+	bt_gatt_notify(ctrl, &vozkey.attrs[7], tv, sizeof(tv));
+	bt_conn_unref(ctrl);
+}
+static K_WORK_DEFINE(notify_work, notify_fn);
+
+static void notify_state(void)
+{
+	k_work_submit(&notify_work);
+}
 
 /* ---- HID service ---- */
 
@@ -428,7 +570,12 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 			slot_conn[i] = NULL;
 		}
 	}
+	if (control_conn == conn) {
+		bt_conn_unref(control_conn);
+		control_conn = NULL;
+	}
 	k_mutex_unlock(&tg_lock);
+	notify_state();
 }
 
 static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_security_err err)
@@ -447,6 +594,7 @@ static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_
 		if (slot != before) {
 			k_work_submit(&save_work);
 		}
+		notify_state();
 	} else {
 		LOG_ERR("security %s failed: %s (%d)", bt_conn_dst_str(conn),
 			bt_security_err_to_str(err), err);

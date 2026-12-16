@@ -46,4 +46,11 @@ void targets_set_control(struct targets *t, const struct vk_addr *a);
 
 bool targets_slot_gets_keys(const struct targets *t, int slot);
 
+/* The `targets` characteristic (docs/protocol.md): one 20-byte record per slot, then USB.
+ * `connected` has bit i set when slot i is connected, bit 4 for USB.
+ */
+#define TARGET_RECORD_LEN 20
+#define TARGETS_VALUE_LEN (TARGET_RECORD_LEN * (SLOT_COUNT + 1))
+void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARGETS_VALUE_LEN]);
+
 #endif
