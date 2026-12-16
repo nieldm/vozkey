@@ -43,13 +43,21 @@ final class VozKeyLink: NSObject {
         // .withResponse reports 512 (a long write), which the board refuses with
         // "request not supported"; .withoutResponse is the real ATT MTU - 3.
         let maxWrite = peripheral.maximumWriteValueLength(for: .withoutResponse)
-        let parts = VozKeyProtocol.textMessages(text)
+        let parts = VozKeyProtocol.textMessages(text, maxChars: chatBound ? VozKeyProtocol.chatMaxChars : nil)
         for (i, part) in parts.enumerated() {
             let chunks = try VozKeyProtocol.textChunks(part, maxWrite: maxWrite)
             let typed = typedCount
             try await write(chunks, to: command, on: peripheral)
             if i < parts.count - 1 { try await waitTyped(after: typed) }
         }
+    }
+
+    /// A chat-mode target sends each message as one chat line, so long text is cut
+    /// to the game's line length. Broadcast counts if any connected target is in chat mode.
+    private var chatBound: Bool {
+        guard let active = status?.activeTarget else { return false }
+        if active == VozKeyProtocol.broadcastTarget { return targets.contains { $0.connected && $0.chat } }
+        return targets.first { $0.id == active }?.chat ?? false
     }
 
     private func waitTyped(after count: Int) async throws {
