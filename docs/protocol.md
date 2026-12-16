@@ -69,7 +69,7 @@ Una escritura mal formada responde con el error ATT `0x80` (tipo desconocido) o 
 | 1 | Destino activo (ver Destinos) |
 | 2 | Máscara de conectados: bits 0–3 huecos BT, bit 4 USB |
 | 3 | Batería % (0–100, `0xFF` desconocida) |
-| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado, bit 3 reposo |
+| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado, bit 3 reposo, bit 4 PTT (propuesto, ver [push-to-talk](push-to-talk.md)) |
 | 5 | Caracteres descartados en el último mensaje (satura en 255) |
 | 6 | Trozos descartados por orden desde el arranque (satura en 255) |
 | 7 | Segundos de emparejamiento restantes (0 cerrado, satura en 255) |

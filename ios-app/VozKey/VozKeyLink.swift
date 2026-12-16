@@ -18,6 +18,8 @@ final class VozKeyLink: NSObject {
     /// Last values the board notified. Never edited locally.
     private(set) var status: VozKeyProtocol.Status?
     private(set) var targets: [VozKeyProtocol.Target] = []
+    /// Raw `status` value on every notification (push-to-talk prototype).
+    var onStatus: ((Data) -> Void)?
 
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
@@ -200,6 +202,7 @@ extension VozKeyLink: CBPeripheralDelegate {
                 let new = try VozKeyProtocol.Status(value)
                 if status?.typing == true, !new.typing { typedCount += 1 }
                 status = new
+                onStatus?(value)
             case VozKeyProtocol.targets: targets = try VozKeyProtocol.Target.list(value)
             default: break
             }
