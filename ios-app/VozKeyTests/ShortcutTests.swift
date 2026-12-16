@@ -64,3 +64,40 @@ struct StopCommandTests {
         #expect(VoiceCommand.parse("no voy a parar de reír", shortcuts: []) == nil)
     }
 }
+
+struct SegmentTests {
+    let enter = KeyCombo(modifiers: 0, key: 0x28)
+
+    @Test func textFirstWithoutMarker() {
+        #expect(Shortcut.segments([enter]) == [.text, .keys([enter])])
+    }
+
+    @Test func markerPlacesText() {
+        #expect(Shortcut.segments([enter, .dictatedText, enter]) == [.keys([enter]), .text, .keys([enter])])
+        #expect(Shortcut.segments([.dictatedText, enter]) == [.text, .keys([enter])])
+    }
+
+    @Test func markerNeverReachesTheBoard() {
+        #expect(KeyCombo.dictatedText.isDictatedText)
+        #expect(Shortcut.display([enter, .dictatedText, enter]) == "Enter → texto → Enter")
+    }
+}
+
+struct FixedTextTests {
+    let enter = KeyCombo(modifiers: 0, key: 0x28)
+
+    @Test func whisperSequence() {
+        let steps = [enter, .fixed("/w Ana "), .dictatedText, enter]
+        #expect(Shortcut.segments(steps) == [.keys([enter]), .fixed("/w Ana "), .text, .keys([enter])])
+        #expect(Shortcut.display(steps) == "Enter → «/w Ana » → texto → Enter")
+    }
+
+    @Test func fixedWithoutDictatedTypesTextFirst() {
+        #expect(Shortcut.segments([.fixed("gg")]) == [.text, .fixed("gg")])
+    }
+
+    @Test func oldSavedStepsStillDecode() throws {
+        let old = #"{"modifiers":8,"key":20}"#.data(using: .utf8)!
+        #expect(try JSONDecoder().decode(KeyCombo.self, from: old) == KeyCombo(modifiers: 8, key: 20))
+    }
+}

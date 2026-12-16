@@ -2,6 +2,7 @@
 
 #define S MOD_SHIFT
 #define AG MOD_ALTGR
+#define OPT 0x04 /* Left Alt: Option on a Mac */
 
 /* HID usage IDs by physical key position (US names). */
 enum {
@@ -70,6 +71,31 @@ static const struct {
 	{0xE4, DIAERESIS, 'a'}, {0xEB, DIAERESIS, 'e'}, {0xEF, DIAERESIS, 'i'}, {0xF6, DIAERESIS, 'o'},
 	{0xFC, DIAERESIS, 'u'}, {0xC4, DIAERESIS, 'A'}, {0xCB, DIAERESIS, 'E'}, {0xCF, DIAERESIS, 'I'},
 	{0xD6, DIAERESIS, 'O'}, {0xDC, DIAERESIS, 'U'},
+};
+
+/* macOS US: Option dead keys, then the base letter. */
+static const struct key_press mac_dead[] = {
+	[ACUTE] = {OPT, K_A + ('e' - 'a')},
+	[GRAVE] = {OPT, K_GRAVE},
+	[CIRCUMFLEX] = {OPT, K_A + ('i' - 'a')},
+	[DIAERESIS] = {OPT, K_A + ('u' - 'a')},
+};
+
+/* macOS US: characters typed with Option; n == 2 means dead key + second tap. */
+static const struct {
+	uint16_t cp;
+	uint8_t n;
+	struct key_press k[2];
+} mac_extra[] = {
+	{0xF1, 2, {{OPT, K_A + ('n' - 'a')}, {0, K_A + ('n' - 'a')}}}, /* ñ */
+	{0xD1, 2, {{OPT, K_A + ('n' - 'a')}, {S, K_A + ('n' - 'a')}}}, /* Ñ */
+	{0xBF, 1, {{OPT | S, K_SLASH}}},                               /* ¿ */
+	{0xA1, 1, {{OPT, K_1}}},                                       /* ¡ */
+	{0xE7, 1, {{OPT, K_A + ('c' - 'a')}}},                         /* ç */
+	{0xC7, 1, {{OPT | S, K_A + ('c' - 'a')}}},                     /* Ç */
+	{0xBA, 1, {{OPT, K_0}}},                                       /* º */
+	{0xAA, 1, {{OPT, K_9}}},                                       /* ª */
+	{0x20AC, 1, {{OPT | S, K_2}}},                                 /* € */
 };
 
 /* Single keys on ES that have no ASCII form. */
@@ -184,11 +210,27 @@ enum map_result keymap_map(enum layout layout, uint32_t cp, struct key_seq *out)
 		}
 	}
 
+	if (layout == LAYOUT_US_MAC) {
+		for (size_t i = 0; i < sizeof(mac_extra) / sizeof(mac_extra[0]); i++) {
+			if (mac_extra[i].cp == cp) {
+				for (uint8_t j = 0; j < mac_extra[i].n; j++) {
+					push(out, mac_extra[i].k[j]);
+				}
+				return MAP_EXACT;
+			}
+		}
+	}
+
 	for (size_t i = 0; i < sizeof(accented) / sizeof(accented[0]); i++) {
 		if (accented[i].cp != cp) {
 			continue;
 		}
 		ascii_tap(layout, accented[i].base, &k);
+		if (layout == LAYOUT_US_MAC) {
+			push(out, mac_dead[accented[i].accent]);
+			push(out, k);
+			return MAP_EXACT;
+		}
 		if (layout == LAYOUT_ES) {
 			push(out, es_dead[accented[i].accent]);
 			push(out, k);

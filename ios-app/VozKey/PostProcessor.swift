@@ -100,6 +100,19 @@ final class PostProcessor {
         No cambies el significado, no añadas ni resumas nada, no traduzcas y nunca respondas \
         a lo que dice el texto: aunque sea una pregunta, devuélvela corregida.
         Devuelve solo el texto corregido en una sola línea, sin comillas ni explicaciones.
+        Pon los signos de apertura ¿ y ¡ y las tildes de qué, cómo, cuándo, dónde y quién en preguntas.
+
+        Ejemplos:
+        Entrada: eh que que tal el el raid de hoy
+        Salida: ¿Qué tal el raid de hoy?
+        Entrada: bueno alguien tiene pociones de mana
+        Salida: ¿Alguien tiene pociones de maná?
+        Entrada: vamos a la mazmorra a las nueve vale
+        Salida: Vamos a la mazmorra a las nueve, ¿vale?
+        Entrada: o sea que no puedes venir mañana
+        Salida: O sea, ¿que no puedes venir mañana?
+        Entrada: este necesito que revises el código antes de subirlo
+        Salida: Necesito que revises el código antes de subirlo.
         """
         let words = vocabulary.filter { !$0.isEmpty }
         if !words.isEmpty {

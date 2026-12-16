@@ -2,9 +2,15 @@ import Foundation
 import Observation
 
 /// A key combination as the board sends it: an HID modifier mask and an HID usage code.
+/// One step of a shortcut. A real key when `key` is not 0; otherwise text: the dictated text
+/// when `text` is nil, or that fixed text ("/w Ana ").
 struct KeyCombo: Codable, Hashable, Sendable {
     var modifiers: UInt8
     var key: UInt8
+    var text: String? = nil
+
+    static func fixed(_ text: String) -> KeyCombo { KeyCombo(modifiers: 0, key: 0, text: text) }
+    var isFixedText: Bool { key == 0 && text != nil }
 
     static let ctrl: UInt8 = 0x01
     static let shift: UInt8 = 0x02
@@ -12,8 +18,14 @@ struct KeyCombo: Codable, Hashable, Sendable {
     /// Cmd on a Mac, Super on Linux, Windows key on a PC.
     static let gui: UInt8 = 0x08
 
+    /// Not a key: the step where the dictated text is typed. Never sent to the board as is.
+    static let dictatedText = KeyCombo(modifiers: 0, key: 0)
+    var isDictatedText: Bool { key == 0 && text == nil }
+
     /// Modifiers in the order macOS menus show them, then the key: "⌃⌥⇧⌘Q".
     var display: String {
+        if isDictatedText { return "texto" }
+        if let text, key == 0 { return "«\(text)»" }
         var s = ""
         if modifiers & Self.ctrl != 0 { s += "⌃" }
         if modifiers & Self.alt != 0 { s += "⌥" }
@@ -85,6 +97,25 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
     }
 
     func steps(for target: UInt8) -> [KeyCombo] { variants[target] ?? steps }
+
+    /// Runs of keys and the dictated-text steps between them, in order. A sequence with no
+    /// dictated-text step types the text first, before its keys.
+    enum Segment: Equatable { case keys([KeyCombo]), text, fixed(String) }
+
+    static func segments(_ steps: [KeyCombo]) -> [Segment] {
+        var out: [Segment] = steps.contains(where: \.isDictatedText) ? [] : [.text]
+        var run: [KeyCombo] = []
+        for step in steps {
+            if step.isDictatedText || step.isFixedText {
+                if !run.isEmpty { out.append(.keys(run)); run = [] }
+                out.append(step.isDictatedText ? .text : .fixed(step.text ?? ""))
+            } else {
+                run.append(step)
+            }
+        }
+        if !run.isEmpty { out.append(.keys(run)) }
+        return out
+    }
 
     static func display(_ steps: [KeyCombo]) -> String { steps.map(\.display).joined(separator: " → ") }
 

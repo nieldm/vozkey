@@ -667,7 +667,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		return len;
 	case CMD_SET_LAYOUT:
 	case CMD_SET_CHAT_MODE:
-		if (len != 3 || !valid_slot(p[1]) || p[2] > 1) {
+		if (len != 3 || !valid_slot(p[1]) || p[2] > (p[0] == CMD_SET_LAYOUT ? LAYOUT_US_MAC : 1)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
