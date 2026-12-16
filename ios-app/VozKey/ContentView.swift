@@ -101,6 +101,11 @@ struct ContentView: View {
             .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
             .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
             .accessibilityIdentifier("micButton")
+
+            if dictation.phase == .listening {
+                Button("Cerrar sin enviar", systemImage: "xmark.circle", role: .destructive, action: cancel)
+                    .accessibilityIdentifier("cancelButton")
+            }
         }
         .padding()
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
@@ -274,6 +279,16 @@ struct ContentView: View {
         Task {
             for _ in 0..<50 where dictation.phase == .preparing { try? await Task.sleep(for: .milliseconds(100)) }
             ptt.record("start -> \(dictation.phase) \(dictation.lastError ?? "")")
+        }
+    }
+
+    /// Stops listening and keeps the text only in the history, marked as cancelled.
+    private func cancel() {
+        Task {
+            let text = await dictation.stop()
+            HistoryStore.shared.mark(HistoryStore.shared.record(text), sent: false, error: "Cancelado")
+            status = "Cancelado"
+            activity.end(success: false, message: status)
         }
     }
 
