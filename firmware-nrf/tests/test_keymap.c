@@ -48,6 +48,11 @@ static struct render render(enum layout layout, const char *s)
 
 int main(void)
 {
+	/* US Mac: Option combos. ¿ = ⌥⇧/, á = ⌥e a, Ñ = ⌥n ⇧n, ü = ⌥u u. */
+	EXPECT(LAYOUT_US_MAC, "¿Qué?", "06:38 02:14 00:18 04:08 00:08 02:38", 0, 0);
+	EXPECT(LAYOUT_US_MAC, "¡Ñu!", "04:1e 04:11 02:11 00:18 02:1e", 0, 0);
+	EXPECT(LAYOUT_US_MAC, "Ü", "04:18 02:18", 0, 0);
+
 	/* ASCII on US. */
 	EXPECT(LAYOUT_US, "hola", "00:0b 00:12 00:0f 00:04", 0, 0);
 	EXPECT(LAYOUT_US, "Hi!", "02:0b 00:0c 02:1e", 0, 0);

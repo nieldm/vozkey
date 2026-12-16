@@ -10,7 +10,7 @@ Toda la lógica de destinos, distribuciones y atajos vive en la nice!nano. El iP
 | 0xFE | USB (vía Pico) |
 | 0xFF | Broadcast (todos los conectados) |
 
-Distribución: `0` = US, `1` = ES (por defecto). Modo chat: `0` = no, `1` = Enter antes y después de cada mensaje.
+Distribución: `0` = US, `1` = ES (por defecto), `2` = US Mac (teclado US en macOS: ¿ ¡ ñ y tildes con las combinaciones de Option). Modo chat: `0` = no, `1` = Enter antes y después de cada mensaje.
 
 ## iPhone ↔ nice!nano (Bluetooth LE)
 

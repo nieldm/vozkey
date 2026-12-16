@@ -1,4 +1,4 @@
-/* Text to HID key presses for the target's layout (docs/protocol.md: 0 = US, 1 = ES).
+/* Text to HID key presses for the target's layout (docs/protocol.md: 0 = US, 1 = ES, 2 = US Mac).
  * Pure C, no Zephyr, so firmware-nrf/tests builds it on the host.
  */
 #pragma once
@@ -8,6 +8,7 @@
 enum layout {
 	LAYOUT_US = 0,
 	LAYOUT_ES = 1,
+	LAYOUT_US_MAC = 2, /* US keys plus macOS Option combos for ¿ ¡ ñ and accents */
 };
 
 #define MOD_SHIFT 0x02

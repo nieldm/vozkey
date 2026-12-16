@@ -82,3 +82,22 @@ struct SegmentTests {
         #expect(Shortcut.display([enter, .dictatedText, enter]) == "Enter → texto → Enter")
     }
 }
+
+struct FixedTextTests {
+    let enter = KeyCombo(modifiers: 0, key: 0x28)
+
+    @Test func whisperSequence() {
+        let steps = [enter, .fixed("/w Ana "), .dictatedText, enter]
+        #expect(Shortcut.segments(steps) == [.keys([enter]), .fixed("/w Ana "), .text, .keys([enter])])
+        #expect(Shortcut.display(steps) == "Enter → «/w Ana » → texto → Enter")
+    }
+
+    @Test func fixedWithoutDictatedTypesTextFirst() {
+        #expect(Shortcut.segments([.fixed("gg")]) == [.text, .fixed("gg")])
+    }
+
+    @Test func oldSavedStepsStillDecode() throws {
+        let old = #"{"modifiers":8,"key":20}"#.data(using: .utf8)!
+        #expect(try JSONDecoder().decode(KeyCombo.self, from: old) == KeyCombo(modifiers: 8, key: 20))
+    }
+}

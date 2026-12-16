@@ -70,7 +70,7 @@ struct ShortcutsView: View {
             } header: {
                 Text("Atajos")
             } footer: {
-                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». Un atajo puede tener varios pasos, como ⌘A → Del, y un paso «Texto dictado» para colocar lo que dijiste: Enter → texto → Enter. ⌘ es Cmd en el Mac y Super en Linux.")
+                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». Un atajo puede tener varios pasos, como ⌘A → Del, un «Texto fijo» que se escribe tal cual y un «Texto dictado» para colocar lo que dijiste: Enter → «/w Ana » → texto → Enter. ⌘ es Cmd en el Mac y Super en Linux.")
             }
         }
         .navigationTitle("Atajos y abreviaturas")
@@ -135,6 +135,14 @@ private struct StepsSection: View {
             ForEach(steps.indices, id: \.self) { i in
                 if steps[i].isDictatedText {
                     Label("Texto dictado", systemImage: "text.bubble").foregroundStyle(.tint)
+                } else if steps[i].isFixedText {
+                    TextField("/w nombre ", text: Binding(
+                        get: { steps[i].text ?? "" },
+                        set: { steps[i].text = $0 }
+                    ))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .monospaced()
                 } else {
                     ComboEditor(combo: $steps[i])
                 }
@@ -147,6 +155,9 @@ private struct StepsSection: View {
                 Menu {
                     Button("Tecla", systemImage: "keyboard") {
                         steps.append(KeyCombo(modifiers: 0, key: HIDKey.code("Enter")))
+                    }
+                    Button("Texto fijo", systemImage: "character.textbox") {
+                        steps.append(.fixed(""))
                     }
                     Button("Texto dictado", systemImage: "text.bubble") {
                         steps.append(.dictatedText)

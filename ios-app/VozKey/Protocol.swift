@@ -13,7 +13,7 @@ enum VozKeyProtocol {
     static let slotCount = 4
 
     enum Layout: UInt8, CaseIterable, Sendable {
-        case us = 0, es = 1
+        case us = 0, es = 1, usMac = 2
     }
 
     enum ParseError: Error, Equatable {

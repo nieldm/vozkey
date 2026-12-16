@@ -214,6 +214,10 @@ struct ContentView: View {
             switch segment {
             case .text:
                 if !text.isEmpty { try await sendDictated(text) }
+            case .fixed(let fixed):
+                // Typed as written: no post-processing, abbreviations or automatic space.
+                if !fixed.isEmpty { try await link.send(text: fixed) }
+                needsSpace = false
             case .keys(let keys):
                 needsSpace = false
                 guard active == VozKeyProtocol.broadcastTarget else {

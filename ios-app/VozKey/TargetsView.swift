@@ -57,8 +57,9 @@ struct TargetsView: View {
             get: { t.layout ?? .es },
             set: { send(P.setLayout(slot: t.id, $0)) }
         )) {
-            Text("US").tag(P.Layout.us)
             Text("ES").tag(P.Layout.es)
+            Text("US").tag(P.Layout.us)
+            Text("US Mac").tag(P.Layout.usMac)
         }
         .pickerStyle(.segmented)
         Toggle("Modo chat", isOn: Binding(
