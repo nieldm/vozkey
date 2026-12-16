@@ -54,12 +54,7 @@ final class Dictation {
             inputContinuation = continuation
             let converter = AnalyzerInputConverter(analyzerFormat: format)
             let input = engine.inputNode
-            input.installTap(onBus: 0, bufferSize: 4096, format: input.outputFormat(forBus: 0)) { buffer, time in
-                // Audio thread: convert and hand over; the analyzer owns everything after this.
-                if let converted = try? converter.convert(buffer, at: time) {
-                    converted.forEach { continuation.yield($0) }
-                }
-            }
+            Self.installTap(on: input, converter: converter, continuation: continuation)
 
             let analyzer = SpeechAnalyzer(modules: [transcriber])
             self.analyzer = analyzer
@@ -126,6 +121,16 @@ final class Dictation {
             switch self {
             case .noMicrophone: "Sin permiso de micrófono"
             case .unsupportedLocale: "Este iPhone no tiene dictado local en este idioma"
+            }
+        }
+    }
+
+    // nonisolated so the tap closure is not MainActor-isolated: AVAudio calls it on its own realtime queue.
+    nonisolated private static func installTap(on input: AVAudioInputNode, converter: AnalyzerInputConverter,
+                                               continuation: AsyncStream<AnalyzerInput>.Continuation) {
+        input.installTap(onBus: 0, bufferSize: 4096, format: input.outputFormat(forBus: 0)) { buffer, time in
+            if let converted = try? converter.convert(buffer, at: time) {
+                converted.forEach { continuation.yield($0) }
             }
         }
     }
