@@ -198,6 +198,34 @@ enum VozKeyProtocol {
         }
     }
 
+    /// The board reassembles at most 1024 bytes per TEXT message (TEXT_RX_MAX).
+    static let maxMessageBytes = 1024
+
+    /// Splits text into messages that fit the board's buffer, at the last space
+    /// when there is one, never inside a character.
+    static func textMessages(_ text: String, maxBytes: Int = maxMessageBytes) -> [String] {
+        var out: [String] = []
+        var rest = Substring(text)
+        while rest.utf8.count > maxBytes {
+            var end = rest.startIndex
+            var bytes = 0
+            for i in rest.indices {
+                let n = String(rest[i]).utf8.count
+                if bytes + n > maxBytes { break }
+                bytes += n
+                end = rest.index(after: i)
+            }
+            if end == rest.startIndex { end = rest.index(after: end) }
+            if let space = rest[..<end].lastIndex(where: \.isWhitespace), space > rest.startIndex {
+                end = rest.index(after: space)
+            }
+            out.append(String(rest[..<end]))
+            rest = rest[end...]
+        }
+        if !rest.isEmpty { out.append(String(rest)) }
+        return out
+    }
+
     static func key(_ key: SpecialKey) -> Data {
         Data([0x07, key.rawValue])
     }
