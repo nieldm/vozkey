@@ -1,0 +1,11 @@
+{
+  "name": "VozKey",
+  "author": "nieldm",
+  "flags": ["root"],
+  "api_version": 1,
+  "publish": {
+    "tags": ["voice", "keyboard"],
+    "description": "Push to talk y app en foco para VozKey.",
+    "image": ""
+  }
+}
