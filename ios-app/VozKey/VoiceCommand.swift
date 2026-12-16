@@ -31,6 +31,33 @@ enum VoiceCommand: Equatable {
         match(text, shortcuts: shortcuts).map { ($0.command, $0.before) }
     }
 
+    /// Every command at the end of `text`, in spoken order: "haz esto intro enviar" gives
+    /// [intro, enviar] and "haz esto". "cambiar a" ends a chain (it takes the rest as the name),
+    /// and "borrar" only counts alone, since it discards the text.
+    static func parseChain(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.items)
+        -> (commands: [VoiceCommand], before: String, span: Range<Int>)? {
+        var commands: [VoiceCommand] = []
+        var before = text
+        var start = 0
+        var end = 0
+        var rest = text
+        while let m = match(rest, shortcuts: shortcuts) {
+            if case .switchTo = m.command, !commands.isEmpty { break }
+            commands.insert(m.command, at: 0)
+            if commands.count == 1 { end = m.span.upperBound }
+            start = m.span.lowerBound
+            before = m.before
+            rest = String(rest.prefix(m.span.lowerBound))
+            if before.isEmpty { break }
+        }
+        guard !commands.isEmpty else { return nil }
+        // "borrar" inside a chain is a word, not a command: only the last command counts.
+        if commands.count > 1, commands.contains(.clear) {
+            return match(text, shortcuts: shortcuts).map { ([$0.command], $0.before, $0.span) }
+        }
+        return (commands, before, start..<end)
+    }
+
     /// Like `parse`, plus where the command sits in `text` as character offsets, for highlighting.
     static func match(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.items)
         -> (command: VoiceCommand, before: String, span: Range<Int>)? {
@@ -93,14 +120,21 @@ enum VoiceCommand: Equatable {
             .replacingOccurrences(of: #"[\s,;:¿¡«(\"]+$"#, with: "", options: .regularExpression)
     }
 
-    /// `text` with the trailing command, if any, in the accent color and bold.
-    static func highlighted(_ text: String) -> AttributedString {
+    /// `text` with abbreviations in yellow and the trailing command, if any, in the accent color.
+    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items)
+        -> AttributedString {
         var out = AttributedString(text)
-        guard let span = match(text)?.span else { return out }
-        let start = out.characters.index(out.startIndex, offsetBy: span.lowerBound)
-        let end = out.characters.index(out.startIndex, offsetBy: span.upperBound)
-        out[start..<end].foregroundColor = .accentColor
-        out[start..<end].inlinePresentationIntent = .stronglyEmphasized
+        func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
+            out.characters.index(out.startIndex, offsetBy: span.lowerBound)
+                ..< out.characters.index(out.startIndex, offsetBy: span.upperBound)
+        }
+        for span in Abbreviation.spans(text, abbreviations) {
+            out[range(span)].foregroundColor = .yellow
+        }
+        if let span = parseChain(text)?.span {
+            out[range(span)].foregroundColor = .accentColor
+            out[range(span)].inlinePresentationIntent = .stronglyEmphasized
+        }
         return out
     }
 }

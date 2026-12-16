@@ -11,14 +11,22 @@ struct ContentView: View {
         NavigationStack {
             main
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItemGroup(placement: .topBarLeading) {
                         NavigationLink {
-                            ShortcutsView(store: ShortcutStore.shared, targets: link.targets)
+                            ShortcutsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
+                                          targets: link.targets)
                         } label: {
                             Image(systemName: "command")
                         }
-                        .accessibilityLabel("Atajos")
+                        .accessibilityLabel("Atajos y abreviaturas")
                         .accessibilityIdentifier("shortcutsButton")
+                        NavigationLink {
+                            PasteView(link: link)
+                        } label: {
+                            Image(systemName: "doc.on.clipboard")
+                        }
+                        .accessibilityLabel("Pegar texto")
+                        .accessibilityIdentifier("pasteButton")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink {
@@ -104,9 +112,9 @@ struct ContentView: View {
     }
 
     /// Spoken commands while listening. Except "borrar", the text heard before the command is sent first.
-    private func handle(_ command: VoiceCommand, _ text: String) {
+    private func handle(_ commands: [VoiceCommand], _ text: String) {
         activity.update(transcript: "")
-        if command == .clear {
+        if commands == [.clear] {
             status = "Borrado"
             activity.command("Borrado", symbol: "trash")
             return
@@ -114,15 +122,23 @@ struct ContentView: View {
         Task {
             do {
                 if !text.isEmpty {
-                    lastSent = text
-                    try await link.send(text: text)
+                    try await sendDictated(text)
                 }
+                for command in commands {
+                    try await run(command)
+                }
+            } catch {
+                status = error.localizedDescription
+            }
+        }
+    }
+
+    private func run(_ command: VoiceCommand) async throws {
                 switch command {
                 case .stop:
                     let rest = await dictation.stop()
                     if !rest.isEmpty {
-                        lastSent = rest
-                        try await link.send(text: rest)
+                        try await sendDictated(rest)
                     }
                     status = "Terminado"
                     activity.end(success: true, message: status)
@@ -146,10 +162,13 @@ struct ContentView: View {
                     status = shortcut.phrase
                     activity.command(shortcut.phrase, symbol: "command")
                 }
-            } catch {
-                status = error.localizedDescription
-            }
-        }
+    }
+
+    /// Dictated text goes out with abbreviations expanded ("mi email" → the address).
+    private func sendDictated(_ text: String) async throws {
+        let expanded = Abbreviation.expand(text, AbbreviationStore.shared.items)
+        lastSent = expanded
+        try await link.send(text: expanded)
     }
 
     /// One target: its variant, following the active selection (so a sleeping target wakes).
@@ -187,10 +206,9 @@ struct ContentView: View {
                     activity.end(success: false, message: status)
                     return
                 }
-                lastSent = text
                 activity.sending(text)
                 do {
-                    try await link.send(text: text)
+                    try await sendDictated(text)
                     status = "Enviado"
                     activity.end(success: true, message: status)
                 } catch {
