@@ -1,0 +1,161 @@
+import CoreBluetooth
+import Foundation
+import Observation
+
+/// The Bluetooth link to the board: find it, stay connected, send writes one at a time.
+@Observable
+final class VozKeyLink: NSObject {
+    enum State: Equatable {
+        case bluetoothOff
+        case searching
+        case connecting
+        case ready
+    }
+
+    private(set) var state: State = .bluetoothOff
+    private(set) var lastError: String?
+    private(set) var sending = false
+
+    private var central: CBCentralManager!
+    private var peripheral: CBPeripheral?
+    private var command: CBCharacteristic?
+    private var pending: [Data] = []
+    private var sendCompletion: ((Error?) -> Void)?
+
+    private static let savedPeripheralKey = "VozKeyPeripheral"
+
+    override init() {
+        super.init()
+        central = CBCentralManager(delegate: self, queue: nil)
+    }
+
+    /// Sends text as TEXT chunks; completes after the last write is acknowledged.
+    func send(text: String) async throws {
+        guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
+        let maxWrite = peripheral.maximumWriteValueLength(for: .withResponse)
+        let chunks = try VozKeyProtocol.textChunks(text, maxWrite: maxWrite)
+        try await write(chunks, to: command, on: peripheral)
+    }
+
+    func send(key: VozKeyProtocol.SpecialKey) async throws {
+        guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
+        try await write([VozKeyProtocol.key(key)], to: command, on: peripheral)
+    }
+
+    private func write(_ chunks: [Data], to characteristic: CBCharacteristic, on peripheral: CBPeripheral) async throws {
+        guard !sending else { throw LinkError.busy }
+        sending = true
+        defer { sending = false }
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            pending = chunks
+            sendCompletion = { error in
+                if let error { cont.resume(throwing: error) } else { cont.resume() }
+            }
+            writeNext()
+        }
+    }
+
+    private func writeNext() {
+        guard let peripheral, let command else { return finishSend(LinkError.notConnected) }
+        guard !pending.isEmpty else { return finishSend(nil) }
+        peripheral.writeValue(pending.removeFirst(), for: command, type: .withResponse)
+    }
+
+    private func finishSend(_ error: Error?) {
+        pending = []
+        let completion = sendCompletion
+        sendCompletion = nil
+        completion?(error)
+    }
+
+    private func startSearching() {
+        state = .searching
+        if let saved = UserDefaults.standard.string(forKey: Self.savedPeripheralKey).flatMap(UUID.init),
+           let known = central.retrievePeripherals(withIdentifiers: [saved]).first {
+            connect(known)
+            return
+        }
+        if let already = central.retrieveConnectedPeripherals(withServices: [VozKeyProtocol.service]).first {
+            connect(already)
+            return
+        }
+        central.scanForPeripherals(withServices: [VozKeyProtocol.service])
+    }
+
+    private func connect(_ p: CBPeripheral) {
+        central.stopScan()
+        peripheral = p
+        p.delegate = self
+        state = .connecting
+        central.connect(p)
+    }
+
+    enum LinkError: LocalizedError {
+        case notConnected, busy
+        var errorDescription: String? {
+            switch self {
+            case .notConnected: "VozKey no está conectado"
+            case .busy: "Ya se está enviando un mensaje"
+            }
+        }
+    }
+}
+
+extension VozKeyLink: CBCentralManagerDelegate {
+    func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        if central.state == .poweredOn {
+            startSearching()
+        } else {
+            state = .bluetoothOff
+            command = nil
+        }
+    }
+
+    func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+                        advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        connect(peripheral)
+    }
+
+    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: Self.savedPeripheralKey)
+        peripheral.discoverServices([VozKeyProtocol.service])
+    }
+
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        lastError = error?.localizedDescription
+        startSearching()
+    }
+
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        command = nil
+        finishSend(LinkError.notConnected)
+        // Pending connect: iOS reconnects as soon as the board is back in range.
+        state = .connecting
+        central.connect(peripheral)
+    }
+}
+
+extension VozKeyLink: CBPeripheralDelegate {
+    func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard let service = peripheral.services?.first(where: { $0.uuid == VozKeyProtocol.service }) else {
+            lastError = "La placa no expone el servicio VozKey"
+            return
+        }
+        peripheral.discoverCharacteristics([VozKeyProtocol.command], for: service)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        command = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.command })
+        state = command == nil ? .connecting : .ready
+        lastError = command == nil ? "Falta la característica command" : nil
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        if let error {
+            lastError = error.localizedDescription
+            finishSend(error)
+        } else {
+            writeNext()
+        }
+    }
+}
