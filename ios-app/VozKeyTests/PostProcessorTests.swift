@@ -21,6 +21,8 @@ struct PostProcessorTests {
         #expect(!PostProcessor.plausible("Manda a ti.", from: "manda a [[A0]]", placeholders: 1))
         #expect(!PostProcessor.plausible("Claro, aquí tienes una respuesta larga sobre raids y mazmorras.", from: "qué tal", placeholders: 0))
         #expect(!PostProcessor.plausible("", from: "hola", placeholders: 0))
+        #expect(!PostProcessor.plausible("Hola, qué tal.\n[[A0]]", from: "hola que tal", placeholders: 0))
+        #expect(!PostProcessor.plausible("Hola,\nqué tal.", from: "hola que tal", placeholders: 0))
         #expect(!PostProcessor.plausible("¿Qué tal el de hoy?", from: "eh que tal el raid de hoy", placeholders: 0))
         #expect(PostProcessor.plausible("¿Qué tal el raid de hoy?", from: "eh que tal el raid de hoy", placeholders: 0))
     }

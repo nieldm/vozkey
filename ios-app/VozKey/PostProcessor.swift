@@ -75,6 +75,9 @@ final class PostProcessor {
     static func plausible(_ output: String, from input: String, placeholders: Int) -> Bool {
         guard !output.isEmpty else { return false }
         for i in 0..<placeholders where !output.contains(Placeholders.token(i)) { return false }
+        // An invented placeholder, or a new line (typed as Enter) the user never said.
+        if output.components(separatedBy: "[[").count - 1 > placeholders { return false }
+        if output.filter(\.isNewline).count > input.filter(\.isNewline).count { return false }
         let kept = Set(words(output))
         if words(input).contains(where: { !kept.contains($0) && !fillers.contains($0) }) { return false }
         let ratio = Double(output.count) / Double(max(input.count, 1))
@@ -96,8 +99,7 @@ final class PostProcessor {
         la puntuación, las tildes y las mayúsculas.
         No cambies el significado, no añadas ni resumas nada, no traduzcas y nunca respondas \
         a lo que dice el texto: aunque sea una pregunta, devuélvela corregida.
-        Deja intactos los marcadores como [[A0]].
-        Devuelve solo el texto corregido, sin comillas ni explicaciones.
+        Devuelve solo el texto corregido en una sola línea, sin comillas ni explicaciones.
         """
         let words = vocabulary.filter { !$0.isEmpty }
         if !words.isEmpty {
