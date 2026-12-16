@@ -920,6 +920,15 @@ static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 	}
 }
 
+/* The phone subscribes after connecting: send it every target's current focus. */
+static void focus_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
+{
+	if (value & BT_GATT_CCC_NOTIFY) {
+		atomic_set(&focus_dirty, BIT_MASK(SLOT_COUNT));
+		notify_state();
+	}
+}
+
 BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 		       BT_GATT_CHARACTERISTIC(&vozkey_cmd.uuid, BT_GATT_CHRC_WRITE,
 					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_cmd, NULL),
@@ -935,7 +944,7 @@ BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_host, NULL),
 		       BT_GATT_CHARACTERISTIC(&vozkey_focus.uuid, BT_GATT_CHRC_NOTIFY,
 					      BT_GATT_PERM_NONE, NULL, NULL, NULL),
-		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT));
+		       BT_GATT_CCC(focus_ccc_changed, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT));
 
 /* Status and targets go only to the control link; notify runs on the system workqueue. */
 static void notify_fn(struct k_work *w)
