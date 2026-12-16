@@ -93,14 +93,21 @@ enum VoiceCommand: Equatable {
             .replacingOccurrences(of: #"[\s,;:¿¡«(\"]+$"#, with: "", options: .regularExpression)
     }
 
-    /// `text` with the trailing command, if any, in the accent color and bold.
-    static func highlighted(_ text: String) -> AttributedString {
+    /// `text` with abbreviations in yellow and the trailing command, if any, in the accent color.
+    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items)
+        -> AttributedString {
         var out = AttributedString(text)
-        guard let span = match(text)?.span else { return out }
-        let start = out.characters.index(out.startIndex, offsetBy: span.lowerBound)
-        let end = out.characters.index(out.startIndex, offsetBy: span.upperBound)
-        out[start..<end].foregroundColor = .accentColor
-        out[start..<end].inlinePresentationIntent = .stronglyEmphasized
+        func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
+            out.characters.index(out.startIndex, offsetBy: span.lowerBound)
+                ..< out.characters.index(out.startIndex, offsetBy: span.upperBound)
+        }
+        for span in Abbreviation.spans(text, abbreviations) {
+            out[range(span)].foregroundColor = .yellow
+        }
+        if let span = match(text)?.span {
+            out[range(span)].foregroundColor = .accentColor
+            out[range(span)].inlinePresentationIntent = .stronglyEmphasized
+        }
         return out
     }
 }

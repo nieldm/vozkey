@@ -23,6 +23,22 @@ struct Abbreviation: Codable, Hashable, Identifiable, Sendable {
         return out
     }
 
+    /// Where abbreviations occur in `input`, as character offsets, for highlighting.
+    static func spans(_ input: String, _ list: [Abbreviation]) -> [Range<Int>] {
+        let phrases = list.flatMap(\.phrases).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        var out: [Range<Int>] = []
+        for phrase in phrases {
+            guard let regex = try? NSRegularExpression(pattern: pattern(phrase), options: [.caseInsensitive]) else { continue }
+            for m in regex.matches(in: input, range: NSRange(input.startIndex..., in: input)) {
+                guard let r = Range(m.range, in: input) else { continue }
+                let start = input.distance(from: input.startIndex, to: r.lowerBound)
+                let span = start..<(start + input[r].count)
+                if !out.contains(where: { $0.overlaps(span) }) { out.append(span) }
+            }
+        }
+        return out
+    }
+
     private static let accents: [Character: String] = [
         "a": "aáàä", "e": "eéèë", "i": "iíìï", "o": "oóòö", "u": "uúùü", "n": "nñ",
     ]

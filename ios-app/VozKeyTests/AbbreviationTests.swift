@@ -22,4 +22,8 @@ struct AbbreviationTests {
         let money = Abbreviation(phrases: ["precio"], text: "$10 \\1")
         #expect(Abbreviation.expand("el precio", [money]) == "el $10 \\1")
     }
+
+    @Test func spansForHighlight() {
+        #expect(Abbreviation.spans("a mi email y mi correo", [email]) == [2..<10, 13..<22])
+    }
 }
