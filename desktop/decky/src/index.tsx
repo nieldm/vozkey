@@ -1,48 +1,20 @@
 import { ButtonItem, PanelSection, PanelSectionRow, ToggleField, Router, staticClasses } from "@decky/ui";
-import { callable, definePlugin, toaster } from "@decky/api";
+import { callable, definePlugin } from "@decky/api";
 import { useEffect, useState } from "react";
 import { FaMicrophone } from "react-icons/fa";
-import { Binding, ButtonState, DEFAULT_BINDING, isPressed, newlyPressed } from "./buttons";
 
-type Settings = { button: Binding; enabled: boolean };
-type Result = { ok: boolean; error?: string };
+// The backend reads the controller (hidraw) and writes push-to-talk to the board.
+type Button = { bit: number; label: string };
+type Settings = { button: Button; enabled: boolean };
 
 const getSettings = callable<[], Settings>("get_settings");
 const setSettings = callable<[Partial<Settings>], Settings>("set_settings");
 const status = callable<[], { connected: boolean; error?: string }>("status");
-const ptt = callable<[boolean], Result>("ptt");
-const setFocus = callable<[string], Result>("set_focus");
+const learn = callable<[], Button | null>("learn");
+const setFocus = callable<[string], { ok: boolean }>("set_focus");
 
-// Shared between the controller listener (always on) and the panel (only while open).
-const state = {
-  settings: { button: DEFAULT_BINDING, enabled: true } as Settings,
-  pressed: false,
-  learning: null as ((b: Binding) => void) | null,
-  last: { ulButtons: 0, ulUpperButtons: 0 } as ButtonState,
-  focus: "",
-};
-
-function onControllerChanges(changes: ButtonState[]) {
-  for (const now of changes) {
-    if (state.learning) {
-      const b = newlyPressed(state.last, now);
-      if (b) {
-        const done = state.learning;
-        state.learning = null;
-        done(b);
-      }
-    } else if (state.settings.enabled) {
-      const down = isPressed(now, state.settings.button);
-      if (down !== state.pressed) {
-        state.pressed = down;
-        ptt(down).then((r) => {
-          if (!r.ok) toaster.toast({ title: "VozKey", body: r.error ?? "Error" });
-        });
-      }
-    }
-    state.last = { ulButtons: now.ulButtons, ulUpperButtons: now.ulUpperButtons };
-  }
-}
+const DEFAULT_BUTTON: Button = { bit: 42, label: "R4" };
+let focus = "";
 
 function currentApp(): string {
   return Router.MainRunningApp?.display_name ?? "Steam";
@@ -50,31 +22,29 @@ function currentApp(): string {
 
 function pollFocus() {
   const app = currentApp();
-  if (app !== state.focus) {
-    state.focus = app;
+  if (app !== focus) {
+    focus = app;
     setFocus(app);
   }
 }
 
 function Content() {
-  const [settings, setLocal] = useState<Settings>(state.settings);
+  const [settings, setLocal] = useState<Settings | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [learning, setLearning] = useState(false);
 
   useEffect(() => {
-    getSettings().then((s) => { state.settings = s; setLocal(s); });
+    getSettings().then(setLocal);
     status().then((s) => setConnected(s.connected));
   }, []);
 
-  const save = async (patch: Partial<Settings>) => {
-    const s = await setSettings(patch);
-    state.settings = s;
-    setLocal(s);
-  };
+  const save = async (patch: Partial<Settings>) => setLocal(await setSettings(patch));
 
-  const learn = () => {
+  const assign = async () => {
     setLearning(true);
-    state.learning = (b) => { setLearning(false); save({ button: b }); };
+    await learn();
+    setLearning(false);
+    setLocal(await getSettings());
   };
 
   return (
@@ -82,29 +52,30 @@ function Content() {
       <PanelSectionRow>
         <div>{connected === null ? "Comprobando…" : connected ? "VozKey conectado" : "VozKey no conectado"}</div>
       </PanelSectionRow>
+      {settings && (
+        <>
+          <PanelSectionRow>
+            <ToggleField label="Activado" checked={settings.enabled} onChange={(v) => save({ enabled: v })} />
+          </PanelSectionRow>
+          <PanelSectionRow>
+            <ButtonItem layout="below" onClick={assign} disabled={learning}
+              description={`Botón actual: ${settings.button.label}`}>
+              {learning ? "Pulsa el botón que quieras…" : "Asignar botón"}
+            </ButtonItem>
+          </PanelSectionRow>
+          <PanelSectionRow>
+            <ButtonItem layout="below" onClick={() => save({ button: DEFAULT_BUTTON })}>Volver a R4</ButtonItem>
+          </PanelSectionRow>
+        </>
+      )}
       <PanelSectionRow>
-        <ToggleField label="Activado" checked={settings.enabled} onChange={(v) => save({ enabled: v })} />
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <ButtonItem layout="below" onClick={learn} description={`Botón actual: ${settings.button.label}`}>
-          {learning ? "Pulsa el botón que quieras…" : "Asignar botón"}
-        </ButtonItem>
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <ButtonItem layout="below" onClick={() => save({ button: DEFAULT_BINDING })}>
-          Volver a R4
-        </ButtonItem>
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <div>En foco: {state.focus || currentApp()}</div>
+        <div>En foco: {focus || currentApp()}</div>
       </PanelSectionRow>
     </PanelSection>
   );
 }
 
 export default definePlugin(() => {
-  getSettings().then((s) => { state.settings = s; });
-  const input = SteamClient.Input.RegisterForControllerStateChanges(onControllerChanges);
   const timer = setInterval(pollFocus, 2000);
   pollFocus();
   return {
@@ -113,9 +84,7 @@ export default definePlugin(() => {
     content: <Content />,
     icon: <FaMicrophone />,
     onDismount() {
-      input.unregister();
       clearInterval(timer);
-      if (state.pressed) ptt(false);
     },
   };
 });
