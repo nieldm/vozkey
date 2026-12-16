@@ -5,10 +5,32 @@ import SwiftUI
 struct ShortcutsView: View {
     @Bindable var store: ShortcutStore
     @Bindable var abbreviations: AbbreviationStore
+    @Bindable var postProcessor: PostProcessor
     let targets: [VozKeyProtocol.Target]
 
     var body: some View {
         List {
+            Section {
+                Toggle("Pulir el dictado", isOn: $postProcessor.enabled)
+                    .disabled(postProcessor.unavailableReason != nil && !postProcessor.enabled)
+                if let reason = postProcessor.unavailableReason {
+                    Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                if postProcessor.enabled {
+                    NavigationLink {
+                        VocabularyEditor(words: $postProcessor.vocabulary)
+                    } label: {
+                        LabeledContent("Vocabulario", value: "\(postProcessor.vocabulary.filter { !$0.isEmpty }.count)")
+                    }
+                    if let d = postProcessor.lastDuration {
+                        LabeledContent("Último pulido", value: d.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))
+                    }
+                }
+            } header: {
+                Text("Posprocesado")
+            } footer: {
+                Text("Antes de enviar, el modelo de Apple en el iPhone quita repeticiones y muletillas, arregla la puntuación y usa tu vocabulario. Sin conexión. Los comandos y las abreviaturas no pasan por el modelo.")
+            }
             Section {
                 ForEach($abbreviations.items) { $item in
                     NavigationLink {
@@ -187,5 +209,25 @@ private struct AbbreviationEditor: View {
             }
         }
         .navigationTitle(item.phrases.first ?? "Abreviatura")
+    }
+}
+
+private struct VocabularyEditor: View {
+    @Binding var words: [String]
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(words.indices, id: \.self) { i in
+                    TextField("Ragnaros", text: $words[i])
+                        .autocorrectionDisabled()
+                }
+                .onDelete { words.remove(atOffsets: $0) }
+                Button("Añadir palabra", systemImage: "plus") { words.append("") }
+            } footer: {
+                Text("Nombres, jerga o términos técnicos tal como quieres que se escriban.")
+            }
+        }
+        .navigationTitle("Vocabulario")
     }
 }
