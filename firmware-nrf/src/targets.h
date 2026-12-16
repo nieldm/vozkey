@@ -1,0 +1,49 @@
+/* Target slots: which bonded host sits in which of the 4 Bluetooth slots, its layout and chat
+ * mode, the active target, and the control (iPhone) address. Pure data; main.c persists it.
+ */
+#ifndef VOZKEY_TARGETS_H
+#define VOZKEY_TARGETS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define SLOT_COUNT 4
+#define TARGET_USB 0xFE
+#define TARGET_BROADCAST 0xFF
+#define NO_SLOT (-1)
+
+/* Same layout as Zephyr's bt_addr_le_t (type + 6 bytes), kept free of Zephyr for host tests. */
+struct vk_addr {
+	uint8_t b[7];
+};
+
+struct slot {
+	bool used;
+	uint8_t layout;
+	uint8_t chat;
+	struct vk_addr addr;
+};
+
+struct targets {
+	struct slot s[SLOT_COUNT];
+	uint8_t active;
+	bool has_ctrl;
+	struct vk_addr ctrl;
+	int8_t pair_slot; /* slot a PAIR_NEW window fills next, NO_SLOT when closed; not persisted */
+};
+
+void targets_init(struct targets *t);
+int targets_find(const struct targets *t, const struct vk_addr *a);
+
+/* An encrypted link from a host. Returns its slot, assigning one when the host is new:
+ * the open pairing window's slot, else the first free slot. NO_SLOT means the control
+ * link or no free slot.
+ */
+int targets_on_secure(struct targets *t, const struct vk_addr *a);
+
+/* A link wrote `command`: it is the iPhone. Frees any slot it took before it was known. */
+void targets_set_control(struct targets *t, const struct vk_addr *a);
+
+bool targets_slot_gets_keys(const struct targets *t, int slot);
+
+#endif
