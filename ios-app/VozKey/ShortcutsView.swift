@@ -7,9 +7,28 @@ struct ShortcutsView: View {
     @Bindable var abbreviations: AbbreviationStore
     @Bindable var postProcessor: PostProcessor
     let targets: [VozKeyProtocol.Target]
+    @Bindable var profiles = FocusProfiles.shared
 
     var body: some View {
         List {
+            Section {
+                Toggle("Modo chat según la app", isOn: $profiles.autoChat)
+                if profiles.autoChat {
+                    ForEach($profiles.chatApps.indices, id: \.self) { i in
+                        TextField("World of Warcraft", text: $profiles.chatApps[i])
+                            .autocorrectionDisabled()
+                    }
+                    .onDelete { profiles.chatApps.remove(atOffsets: $0) }
+                    Button("Añadir app", systemImage: "plus") { profiles.chatApps.append("") }
+                }
+                if let app = profiles.current {
+                    LabeledContent("En foco ahora", value: app)
+                }
+            } header: {
+                Text("App en foco")
+            } footer: {
+                Text("Con la app de VozKey en el Mac o el plugin en la Deck, el destino activa el modo chat cuando una de estas apps está delante y lo quita con las demás. Basta con una parte del nombre.")
+            }
             Section {
                 Toggle("Pulir el dictado", isOn: $postProcessor.enabled)
                     .disabled(postProcessor.unavailableReason != nil && !postProcessor.enabled)
@@ -57,7 +76,12 @@ struct ShortcutsView: View {
                         ShortcutEditor(shortcut: $shortcut, targets: targets)
                     } label: {
                         HStack {
-                            Text(shortcut.phrase.isEmpty ? "Sin frase" : shortcut.phrase)
+                            VStack(alignment: .leading) {
+                                Text(shortcut.phrase.isEmpty ? "Sin frase" : shortcut.phrase)
+                                if shortcut.isAppSpecific, let app = shortcut.app {
+                                    Text("Solo en \(app)").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
                             Spacer()
                             Text(Shortcut.display(shortcut.steps)).foregroundStyle(.secondary).monospaced().lineLimit(1)
                             if !shortcut.variants.isEmpty {
@@ -97,6 +121,20 @@ private struct ShortcutEditor: View {
                 TextField("cerrar app", text: $shortcut.phrase)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+            }
+            Section {
+                TextField("Todas las apps", text: Binding(
+                    get: { shortcut.app ?? "" },
+                    set: { shortcut.app = $0.isEmpty ? nil : $0 }
+                ))
+                .autocorrectionDisabled()
+                if let app = FocusProfiles.shared.current, !shortcut.isAppSpecific {
+                    Button("Usar «\(app)»") { shortcut.app = app }
+                }
+            } header: {
+                Text("Solo en la app")
+            } footer: {
+                Text("Vacío: en cualquier app. Con una app, el atajo solo funciona cuando está en foco y gana a uno general con la misma frase.")
             }
             StepsSection(title: "Todos los destinos", steps: $shortcut.steps)
             ForEach(slots, id: \.id) { t in

@@ -59,6 +59,13 @@ struct ContentView: View {
                 .foregroundStyle(link.state == .ready ? .green : .secondary)
                 .accessibilityIdentifier("linkState")
 
+            if let app = activeFocus {
+                Label(app, systemImage: "macwindow")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("activeFocus")
+            }
+
             if let boardStatus = link.status, boardStatus.pairingOpen || boardStatus.asleep {
                 HStack(spacing: 12) {
                     if boardStatus.asleep {
@@ -130,6 +137,8 @@ struct ContentView: View {
             }
         }
         .onChange(of: link.lastError) { _, error in if let error { status = error } }
+        .onChange(of: activeFocus, initial: true) { _, app in FocusProfiles.shared.current = app }
+        .onChange(of: link.focus, initial: true) { _, focus in followChat(focus) }
         .onChange(of: activeTarget) { _, t in
             activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol)
             needsSpace = false
@@ -179,6 +188,26 @@ struct ContentView: View {
             } catch {
                 status = error.localizedDescription
             }
+        }
+    }
+
+    /// App in focus on the active target (the first reporting one in broadcast).
+    private var activeFocus: String? {
+        guard let active = link.status?.activeTarget else { return nil }
+        if active == VozKeyProtocol.broadcastTarget {
+            return link.targets.lazy.compactMap { link.focus[$0.id] }.first
+        }
+        return link.focus[active]
+    }
+
+    /// Auto chat: each slot whose client reports an app gets chat mode on for a chat app
+    /// (WoW), off for any other. Slots with no report are left as the user set them.
+    private func followChat(_ focus: [UInt8: String]) {
+        guard FocusProfiles.shared.autoChat else { return }
+        for (slot, app) in focus {
+            let want = FocusProfiles.shared.wantsChat(app)
+            guard let t = link.targets.first(where: { $0.id == slot }), t.chat != want else { continue }
+            Task { try? await link.send(command: VozKeyProtocol.setChatMode(slot: slot, want)) }
         }
     }
 
