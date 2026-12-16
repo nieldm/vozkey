@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "../src/targets.h"
 
@@ -42,9 +43,16 @@ int main(void)
 	t.s[1].chat = 1;
 	targets_encode(&t, 0x02, v);
 	assert(v[0] == 0 && v[1] == 0x01 && v[2] == 1);          /* slot 0 paired, not connected */
-	assert(v[20] == 1 && v[21] == 0x07);                     /* slot 1 paired, connected, chat */
-	assert(v[80] == TARGET_USB && (v[81] & 0x02) == 0);      /* USB record, not connected */
-	assert(v[3] == 0 && v[19] == 0);                         /* empty name */
+	assert(v[28] == 1 && v[29] == 0x07);                     /* slot 1 paired, connected, chat */
+	assert(v[112] == TARGET_USB && (v[113] & 0x02) == 0);     /* USB record, not connected */
+	assert(v[3] == 0 && v[27] == 0);                         /* empty icon and name */
+	memcpy(t.s[1].icon, "\xF0\x9F\x8E\xAE", 4);           /* 🎮 */
+	memcpy(t.s[1].name, "Deck", 4);
+	targets_encode(&t, 0x02, v);
+	assert(memcmp(&v[28 + 3], "\xF0\x9F\x8E\xAE", 4) == 0 && v[28 + 7] == 0);
+	assert(memcmp(&v[28 + 11], "Deck", 4) == 0 && v[28 + 15] == 0);
+	targets_clear_slot(&t, 1);
+	assert(t.s[1].name[0] == 0 && t.s[1].icon[0] == 0 && !t.s[1].used && t.s[1].chat == 1);
 
 	puts("test_targets: ok");
 	return 0;

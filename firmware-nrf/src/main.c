@@ -37,6 +37,8 @@ enum cmd_type {
 	CMD_PAIR_NEW = 0x05,
 	CMD_FORGET = 0x06,
 	CMD_KEY = 0x07,
+	CMD_SET_NAME = 0x08,
+	CMD_SET_ICON = 0x09,
 };
 
 enum special_key {
@@ -118,7 +120,7 @@ static void forget_slot(int slot)
 	bool used = tg.s[slot].used;
 	bt_addr_le_t addr;
 	memcpy(&addr, &tg.s[slot].addr, sizeof(addr));
-	tg.s[slot].used = false;
+	targets_clear_slot(&tg, slot);
 	k_mutex_unlock(&tg_lock);
 	if (used) {
 		bt_unpair(BT_ID_DEFAULT, &addr);
@@ -247,7 +249,7 @@ static struct bt_uuid_128 vozkey_status = BT_UUID_INIT_128(
 static struct bt_uuid_128 vozkey_targets = BT_UUID_INIT_128(
 	BT_UUID_128_ENCODE(0x7c12b60e, 0x01bf, 0x45d0, 0x965f, 0x1eabf6947bc7));
 
-#define PROTOCOL_VERSION 1
+#define PROTOCOL_VERSION 2
 #define STATUS_LEN 8
 
 /* The live control link; status and targets notify only here. */
@@ -376,6 +378,23 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		k_work_submit(&save_work);
 		notify_state();
 		return len;
+	case CMD_SET_NAME:
+	case CMD_SET_ICON: {
+		bool is_name = p[0] == CMD_SET_NAME;
+		size_t max = is_name ? NAME_LEN : ICON_LEN;
+
+		if (len < 2 || !valid_slot(p[1]) || len - 2 > max) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		uint8_t *dst = is_name ? tg.s[p[1]].name : tg.s[p[1]].icon;
+		memset(dst, 0, max);
+		memcpy(dst, &p[2], len - 2);
+		k_mutex_unlock(&tg_lock);
+		k_work_submit(&save_work);
+		notify_state();
+		return len;
+	}
 	case CMD_KEY:
 		if (len != 2 || p[1] < SPECIAL_ENTER || p[1] > SPECIAL_ESCAPE) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
