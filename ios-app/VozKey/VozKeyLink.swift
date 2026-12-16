@@ -32,12 +32,33 @@ final class VozKeyLink: NSObject {
         central = CBCentralManager(delegate: self, queue: nil)
     }
 
+    /// Times the board finished typing a message, from `status` notifications.
+    private var typedCount = 0
+
     /// Sends text as TEXT chunks; completes after the last write is acknowledged.
+    /// Text longer than the board's buffer goes as several messages, each sent
+    /// once the board has typed the previous one (its queue holds only two).
     func send(text: String) async throws {
         guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
-        let maxWrite = peripheral.maximumWriteValueLength(for: .withResponse)
-        let chunks = try VozKeyProtocol.textChunks(text, maxWrite: maxWrite)
-        try await write(chunks, to: command, on: peripheral)
+        // .withResponse reports 512 (a long write), which the board refuses with
+        // "request not supported"; .withoutResponse is the real ATT MTU - 3.
+        let maxWrite = peripheral.maximumWriteValueLength(for: .withoutResponse)
+        let parts = VozKeyProtocol.textMessages(text)
+        for (i, part) in parts.enumerated() {
+            let chunks = try VozKeyProtocol.textChunks(part, maxWrite: maxWrite)
+            let typed = typedCount
+            try await write(chunks, to: command, on: peripheral)
+            if i < parts.count - 1 { try await waitTyped(after: typed) }
+        }
+    }
+
+    private func waitTyped(after count: Int) async throws {
+        let deadline = ContinuousClock.now + .seconds(120)
+        while typedCount <= count {
+            guard state == .ready else { throw LinkError.notConnected }
+            guard ContinuousClock.now < deadline else { throw LinkError.typingTimeout }
+            try await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     func send(key: VozKeyProtocol.SpecialKey) async throws {
@@ -104,11 +125,12 @@ final class VozKeyLink: NSObject {
     }
 
     enum LinkError: LocalizedError {
-        case notConnected, busy
+        case notConnected, busy, typingTimeout
         var errorDescription: String? {
             switch self {
             case .notConnected: "VozKey no está conectado"
             case .busy: "Ya se está enviando un mensaje"
+            case .typingTimeout: "La placa no terminó de escribir"
             }
         }
     }
@@ -174,7 +196,10 @@ extension VozKeyLink: CBPeripheralDelegate {
         guard error == nil, let value = characteristic.value else { return }
         do {
             switch characteristic.uuid {
-            case VozKeyProtocol.status: status = try VozKeyProtocol.Status(value)
+            case VozKeyProtocol.status:
+                let new = try VozKeyProtocol.Status(value)
+                if status?.typing == true, !new.typing { typedCount += 1 }
+                status = new
             case VozKeyProtocol.targets: targets = try VozKeyProtocol.Target.list(value)
             default: break
             }
