@@ -198,6 +198,7 @@ struct ContentView: View {
                 status = "Escuchando…"
                 let target = activeTarget
                 activity.start(icon: target.icon, name: target.name, symbol: target.symbol)
+                PostProcessor.shared.prewarm()
                 await dictation.start()
             case .listening:
                 let text = await dictation.stop()

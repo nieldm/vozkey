@@ -16,7 +16,10 @@ final class PostProcessor {
     }
     /// Spellings the model should prefer ("Ragnaros", "SwiftUI", "nieldm").
     var vocabulary: [String] {
-        didSet { UserDefaults.standard.set(vocabulary, forKey: Self.vocabularyKey) }
+        didSet {
+            UserDefaults.standard.set(vocabulary, forKey: Self.vocabularyKey)
+            ready = nil // its instructions carry the old vocabulary
+        }
     }
     /// How long the last run took, for the status line.
     private(set) var lastDuration: Duration?
@@ -91,11 +94,30 @@ final class PostProcessor {
         return s
     }
 
+    /// A fresh session per message (no history), created and prewarmed ahead of time so the
+    /// model is loaded by the time the first text arrives.
+    private var ready: LanguageModelSession?
+
+    /// Call when dictation starts.
+    func prewarm() {
+        guard enabled, unavailableReason == nil, ready == nil else { return }
+        let session = LanguageModelSession(instructions: instructions)
+        session.prewarm()
+        ready = session
+    }
+
+    private func takeSession() -> LanguageModelSession {
+        defer {
+            ready = nil
+            prewarm()
+        }
+        return ready ?? LanguageModelSession(instructions: instructions)
+    }
+
     private func polish(_ text: String) async -> String? {
-        let instructions = instructions
+        nonisolated(unsafe) let session = takeSession()
         return await withTaskGroup(of: String?.self) { group in
             group.addTask {
-                let session = LanguageModelSession(instructions: instructions)
                 let options = GenerationOptions(samplingMode: .greedy)
                 let reply = try? await session.respond(to: text, options: options)
                 return reply?.content.trimmingCharacters(in: .whitespacesAndNewlines)
