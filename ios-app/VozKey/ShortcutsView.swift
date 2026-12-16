@@ -16,7 +16,7 @@ struct ShortcutsView: View {
                         HStack {
                             Text(shortcut.phrase.isEmpty ? "Sin frase" : shortcut.phrase)
                             Spacer()
-                            Text(shortcut.combo.display).foregroundStyle(.secondary).monospaced()
+                            Text(Shortcut.display(shortcut.steps)).foregroundStyle(.secondary).monospaced().lineLimit(1)
                             if !shortcut.variants.isEmpty {
                                 Image(systemName: "square.stack").foregroundStyle(.secondary)
                             }
@@ -25,7 +25,7 @@ struct ShortcutsView: View {
                 }
                 .onDelete { store.items.remove(atOffsets: $0) }
             } footer: {
-                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». ⌘ es Cmd en el Mac y Super en Linux.")
+                Text("Di la frase al final de lo que dictas, por ejemplo «hola cerrar app». Un atajo puede tener varios pasos, como ⌘A → Del. ⌘ es Cmd en el Mac y Super en Linux.")
             }
         }
         .navigationTitle("Atajos")
@@ -53,17 +53,13 @@ private struct ShortcutEditor: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
-            Section("Todos los destinos") {
-                ComboEditor(combo: $shortcut.combo)
-            }
+            StepsSection(title: "Todos los destinos", steps: $shortcut.steps)
             ForEach(slots, id: \.id) { t in
                 Section {
-                    Toggle("Variante propia", isOn: variantEnabled(t.id))
-                    if let binding = variant(t.id) {
-                        ComboEditor(combo: binding)
-                    }
-                } header: {
-                    Text(t.label)
+                    Toggle("Variante propia para \(t.label)", isOn: variantEnabled(t.id))
+                }
+                if let binding = variant(t.id) {
+                    StepsSection(title: t.label, steps: binding)
                 }
             }
         }
@@ -74,13 +70,39 @@ private struct ShortcutEditor: View {
         Binding {
             shortcut.variants[id] != nil
         } set: { on in
-            shortcut.variants[id] = on ? shortcut.combo : nil
+            shortcut.variants[id] = on ? shortcut.steps : nil
         }
     }
 
-    private func variant(_ id: UInt8) -> Binding<KeyCombo>? {
+    private func variant(_ id: UInt8) -> Binding<[KeyCombo]>? {
         guard shortcut.variants[id] != nil else { return nil }
-        return Binding { shortcut.variants[id] ?? shortcut.combo } set: { shortcut.variants[id] = $0 }
+        return Binding { shortcut.variants[id] ?? shortcut.steps } set: { shortcut.variants[id] = $0 }
+    }
+}
+
+/// The steps of one sequence, pressed in order. A step with no modifiers is a single key.
+private struct StepsSection: View {
+    let title: String
+    @Binding var steps: [KeyCombo]
+
+    var body: some View {
+        Section {
+            ForEach(steps.indices, id: \.self) { i in
+                ComboEditor(combo: $steps[i])
+            }
+            .onDelete { offsets in
+                if steps.count > offsets.count { steps.remove(atOffsets: offsets) }
+            }
+            if steps.count < Shortcut.maxSteps {
+                Button("Añadir paso", systemImage: "plus") {
+                    steps.append(KeyCombo(modifiers: 0, key: HIDKey.code("Enter")))
+                }
+            }
+        } header: {
+            Text(title)
+        } footer: {
+            Text(Shortcut.display(steps)).monospaced()
+        }
     }
 }
 
@@ -95,11 +117,14 @@ private struct ComboEditor: View {
             modifier("⌘", KeyCombo.gui)
             Spacer()
             Picker("Tecla", selection: $combo.key) {
-                ForEach(HIDKey.all, id: \.code) { Text($0.label).tag($0.code) }
+                ForEach(HIDKey.groups, id: \.self) { group in
+                    Section(group) {
+                        ForEach(HIDKey.all.filter { $0.group == group }, id: \.code) { Text($0.label).tag($0.code) }
+                    }
+                }
             }
             .labelsHidden()
         }
-        Text(combo.display).monospaced().foregroundStyle(.secondary)
     }
 
     private func modifier(_ label: String, _ bit: UInt8) -> some View {

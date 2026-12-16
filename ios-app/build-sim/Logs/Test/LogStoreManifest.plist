@@ -242,6 +242,65 @@
 			<key>uniqueIdentifier</key>
 			<string>D3D9927B-7CA9-4302-A869-D2022193D6A2</string>
 		</dict>
+		<key>E0F444AB-E873-47AD-A639-B25CABC613F8</key>
+		<dict>
+			<key>auxiliaryLogUniqueIdentifier</key>
+			<string>D1DE34A1-AC99-471F-8F26-211E34625670</string>
+			<key>auxiliaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>W</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>1</integer>
+			</dict>
+			<key>className</key>
+			<string>IDESchemeActionsInvocationRecord</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>com.apple.dt.unit.cocoaUnitTest</string>
+			<key>fileName</key>
+			<string>Test-VozKey-2026.12.16_13-59-53-+0100.xcresult</string>
+			<key>hasAuxiliaryLog</key>
+			<true/>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>W</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>1</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>VozKey project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>VozKey</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Test VozKey</string>
+			<key>timeStartedRecording</key>
+			<real>819118793.77018201</real>
+			<key>timeStoppedRecording</key>
+			<real>819118799.98699403</real>
+			<key>title</key>
+			<string>Test VozKey</string>
+			<key>uniqueIdentifier</key>
+			<string>E0F444AB-E873-47AD-A639-B25CABC613F8</string>
+		</dict>
 	</dict>
 </dict>
 </plist>

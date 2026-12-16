@@ -53,9 +53,9 @@ El primer byte es el tipo.
 | 0x0A | SET_WAKE_ONLY | hueco 0–3 (1), 0/1 (1). `1`: el destino solo conecta cuando VozKey lo despierta |
 | 0x0B | WAKE | hueco 0–3 (1). Deja conectar a ese destino durante 15 s |
 | 0x0C | OPEN_PAIRING | Sin datos. Abre emparejamiento 60 s; un equipo nuevo ocupa el primer hueco libre |
-| 0x0D | KEY_COMBO | destino (1): hueco 0–3 o `0xFF` (los seleccionados), modificadores (1), tecla HID (1, no `0`) |
+| 0x0D | KEY_COMBO | destino (1): hueco 0–3 o `0xFF` (los seleccionados), y de 1 a 8 pasos de modificadores (1) + tecla HID (1, no `0`) |
 
-**KEY_COMBO.** Pulsa y suelta una combinación. Los modificadores son la máscara del informe HID: bit 0 Ctrl izq., 1 Shift izq., 2 Alt izq., 3 GUI izq. (Cmd o Super), 4–7 los mismos a la derecha. La tecla es un código de uso HID (`0x14` = Q). Con un hueco concreto solo llega a ese hueco si está conectado, sin despertarlo ni mirar el destino activo; así el iPhone manda a cada destino su variante del atajo. Con `0xFF` sigue el destino activo como TEXT.
+**KEY_COMBO.** Pulsa y suelta cada paso en orden, por ejemplo ⌘A y luego Supr. Un paso sin modificadores es una tecla sola. Los modificadores son la máscara del informe HID: bit 0 Ctrl izq., 1 Shift izq., 2 Alt izq., 3 GUI izq. (Cmd o Super), 4–7 los mismos a la derecha. La tecla es un código de uso HID (`0x14` = Q). Con un hueco concreto solo llega a ese hueco si está conectado, sin despertarlo ni mirar el destino activo; así el iPhone manda a cada destino su variante del atajo. Con `0xFF` sigue el destino activo como TEXT.
 
 **TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
 

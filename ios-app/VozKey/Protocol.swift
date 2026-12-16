@@ -113,8 +113,8 @@ enum VozKeyProtocol {
     static func wake(slot: UInt8) -> Data { Data([0x0B, slot]) }
     static func openPairing() -> Data { Data([0x0C]) }
     /// `target`: a slot 0-3 (only that slot, never woken) or `broadcastTarget` (the active selection).
-    static func keyCombo(target: UInt8, _ combo: KeyCombo) -> Data {
-        Data([0x0D, target, combo.modifiers, combo.key])
+    static func keyCombo(target: UInt8, _ steps: [KeyCombo]) -> Data {
+        Data([0x0D, target] + steps.prefix(Shortcut.maxSteps).flatMap { [$0.modifiers, $0.key] })
     }
     static func setName(slot: UInt8, _ name: String) -> Data {
         Data([0x08, slot]) + truncatedUTF8(name, maxBytes: Target.nameLength)

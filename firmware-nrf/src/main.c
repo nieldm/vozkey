@@ -53,6 +53,7 @@ enum special_key {
 	SPECIAL_ESCAPE = 0x03,
 };
 
+#define COMBO_MAX_STEPS 8
 #define ATT_ERR_UNKNOWN_TYPE 0x80
 #define ATT_ERR_BAD_VALUE 0x81
 
@@ -411,7 +412,7 @@ struct typing_job {
 	uint16_t len;
 	uint8_t data[TEXT_RX_MAX];
 	bool is_key;
-	bool is_combo; /* data[0] modifiers, data[1] HID key, data[2] slot or TARGET_BROADCAST */
+	bool is_combo; /* data[0] slot or TARGET_BROADCAST, then (modifiers, HID key) per step */
 };
 
 K_MSGQ_DEFINE(typing_q, sizeof(struct typing_job), 2, 4);
@@ -472,7 +473,9 @@ static void deliver(struct bt_conn *conn, const struct slot *slot, const struct 
 		return;
 	}
 	if (job->is_combo) {
-		tap(conn, job->data[0], job->data[1]);
+		for (size_t i = 1; i + 1 < job->len; i += 2) {
+			tap(conn, job->data[i], job->data[i + 1]);
+		}
 		return;
 	}
 	if (slot->chat) {
@@ -522,13 +525,13 @@ static void typing_thread(void *a, void *b, void *c)
 		int n = 0;
 
 		k_msgq_get(&typing_q, &job, K_FOREVER);
-		if (!job.is_combo || job.data[2] == TARGET_BROADCAST) {
+		if (!job.is_combo || job.data[0] == TARGET_BROADCAST) {
 			wake_active_target();
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
 		for (int i = 0; i < SLOT_COUNT; i++) {
-			bool only = job.is_combo && job.data[2] != TARGET_BROADCAST;
-			bool wanted = only ? job.data[2] == i : targets_slot_gets_keys(&tg, i);
+			bool only = job.is_combo && job.data[0] != TARGET_BROADCAST;
+			bool wanted = only ? job.data[0] == i : targets_slot_gets_keys(&tg, i);
 
 			if (slot_conn[i] && wanted) {
 				conns[n] = bt_conn_ref(slot_conn[i]);
@@ -754,16 +757,20 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		job.data[0] = p[1];
 		k_msgq_put(&typing_q, &job, K_NO_WAIT);
 		return len;
-	case CMD_KEY_COMBO: /* target, modifiers, HID key */
-		if (len != 4 || (!valid_slot(p[1]) && p[1] != TARGET_BROADCAST) || p[3] == 0) {
+	case CMD_KEY_COMBO: /* target, then 1-8 steps of (modifiers, HID key) */
+		if (len < 4 || len > 2 + 2 * COMBO_MAX_STEPS || len % 2 != 0 ||
+		    (!valid_slot(p[1]) && p[1] != TARGET_BROADCAST)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		for (uint16_t i = 3; i < len; i += 2) {
+			if (p[i] == 0) {
+				return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+			}
 		}
 		job.is_key = false;
 		job.is_combo = true;
-		job.len = 3;
-		job.data[0] = p[2];
-		job.data[1] = p[3];
-		job.data[2] = p[1];
+		job.len = len - 1;
+		memcpy(job.data, &p[1], len - 1);
 		k_msgq_put(&typing_q, &job, K_NO_WAIT);
 		return len;
 	default:

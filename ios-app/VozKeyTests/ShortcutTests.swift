@@ -3,8 +3,8 @@ import Testing
 @testable import VozKey
 
 struct ShortcutTests {
-    let quit = Shortcut(phrase: "cerrar app", combo: KeyCombo(modifiers: KeyCombo.gui, key: 0x14),
-                        variants: [1: KeyCombo(modifiers: KeyCombo.alt, key: 0x3D)])
+    let quit = Shortcut(phrase: "cerrar app", steps: [KeyCombo(modifiers: KeyCombo.gui, key: 0x14)],
+                        variants: [1: [KeyCombo(modifiers: KeyCombo.alt, key: 0x3D)]])
     let send = Shortcut(phrase: "enviar", combo: KeyCombo(modifiers: KeyCombo.ctrl, key: 0x28))
 
     @Test func phraseAtEnd() {
@@ -24,8 +24,8 @@ struct ShortcutTests {
     }
 
     @Test func variantPerTarget() {
-        #expect(quit.combo(for: 0) == quit.combo)
-        #expect(quit.combo(for: 1).modifiers == KeyCombo.alt)
+        #expect(quit.steps(for: 0) == quit.steps)
+        #expect(quit.steps(for: 1).first?.modifiers == KeyCombo.alt)
     }
 
     @Test func spanCoversPhrase() {
@@ -35,8 +35,11 @@ struct ShortcutTests {
     }
 
     @Test func wire() {
-        #expect(VozKeyProtocol.keyCombo(target: 0xFF, quit.combo) == Data([0x0D, 0xFF, 0x08, 0x14]))
-        #expect(quit.combo.display == "⌘Q")
+        #expect(VozKeyProtocol.keyCombo(target: 0xFF, quit.steps) == Data([0x0D, 0xFF, 0x08, 0x14]))
+        #expect(Shortcut.display(quit.steps) == "⌘Q")
+        let clearAll = [KeyCombo(modifiers: KeyCombo.gui, key: 0x04), KeyCombo(modifiers: 0, key: 0x4C)]
+        #expect(VozKeyProtocol.keyCombo(target: 2, clearAll) == Data([0x0D, 2, 0x08, 0x04, 0x00, 0x4C]))
+        #expect(Shortcut.display(clearAll) == "⌘A → Del ⌦")
     }
 
     @Test func defaultsDecode() throws {
@@ -50,5 +53,14 @@ struct OpeningPunctuationTests {
         let quit = Shortcut(phrase: "cerrar app", combo: KeyCombo(modifiers: KeyCombo.gui, key: 0x14))
         #expect(VoiceCommand.parse("Hola. ¿Cerrar app?", shortcuts: [quit])?.before == "Hola.")
         #expect(VoiceCommand.parse("Listo, ¡enviar!", shortcuts: [])?.before == "Listo")
+    }
+}
+
+struct StopCommandTests {
+    @Test func stopWords() {
+        #expect(VoiceCommand.parse("eso es todo, parar", shortcuts: [])?.command == .stop)
+        #expect(VoiceCommand.parse("vale, deja de escuchar.", shortcuts: [])?.before == "vale")
+        #expect(VoiceCommand.parse("Dejar de escuchar", shortcuts: [])?.command == .stop)
+        #expect(VoiceCommand.parse("no voy a parar de reír", shortcuts: []) == nil)
     }
 }

@@ -118,6 +118,14 @@ struct ContentView: View {
                     try await link.send(text: text)
                 }
                 switch command {
+                case .stop:
+                    let rest = await dictation.stop()
+                    if !rest.isEmpty {
+                        lastSent = rest
+                        try await link.send(text: rest)
+                    }
+                    status = "Terminado"
+                    activity.end(success: true, message: status)
                 case .send, .clear:
                     status = "Enviado, sigo escuchando…"
                     activity.command("Enviado", symbol: "paperplane.fill")
@@ -150,11 +158,11 @@ struct ContentView: View {
         let active = link.status?.activeTarget ?? VozKeyProtocol.broadcastTarget
         guard active == VozKeyProtocol.broadcastTarget else {
             try await link.send(command: VozKeyProtocol.keyCombo(
-                target: VozKeyProtocol.broadcastTarget, shortcut.combo(for: active)))
+                target: VozKeyProtocol.broadcastTarget, shortcut.steps(for: active)))
             return
         }
         for t in link.targets where !t.isUSB && t.connected {
-            try await link.send(command: VozKeyProtocol.keyCombo(target: t.id, shortcut.combo(for: t.id)))
+            try await link.send(command: VozKeyProtocol.keyCombo(target: t.id, shortcut.steps(for: t.id)))
         }
     }
 

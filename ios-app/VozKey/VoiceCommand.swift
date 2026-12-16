@@ -11,6 +11,8 @@ enum VoiceCommand: Equatable {
     case key(VozKeyProtocol.SpecialKey)
     /// "cambiar a <destino>": send what was heard, then switch the active target.
     case switchTo(String)
+    /// "parar" / "dejar de escuchar": send what was heard and stop dictating.
+    case stop
     /// A user shortcut ("cerrar app"): send what was heard, then press its combination.
     case shortcut(Shortcut)
 
@@ -19,6 +21,7 @@ enum VoiceCommand: Equatable {
         "borrar": .clear, "borra": .clear,
         "intro": .key(.enter), "enter": .key(.enter),
         "escape": .key(.escape),
+        "parar": .stop, "terminar": .stop,
     ]
 
     /// If `text` ends with a command, returns it and the text before it, trimmed.
@@ -45,6 +48,12 @@ enum VoiceCommand: Equatable {
             guard tail.map({ fold($0) }) == phrase.map(String.init) else { continue }
             let start = trimmed[..<tail.first!.startIndex].count
             return (.shortcut(shortcut), clean(trimmed[..<tail.first!.startIndex]), (lead + start)..<(lead + trimmed.count))
+        }
+
+        if let m = trimmed.range(of: #"(^|\s)(deja(r)?|para(r)?) de escuchar$"#,
+                                 options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) {
+            let start = trimmed[..<m.lowerBound].count + (trimmed[m].first?.isWhitespace == true ? 1 : 0)
+            return (.stop, clean(trimmed[..<m.lowerBound]), (lead + start)..<(lead + trimmed.count))
         }
 
         if let m = trimmed.range(of: #"(^|\s)cambia(r)?\s+a(l)?\s+\S.*$"#,
