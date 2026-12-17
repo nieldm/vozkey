@@ -103,7 +103,7 @@ private struct AssignMenu: View {
     let pages: [PadPage]
 
     var body: some View {
-        Text("\(slot.name): \(controls.button(slot).title)")
+        Text("\(controls.active.name) · \(slot.name): \(controls.button(slot).title)")
         ForEach(pages) { page in
             Menu(page.name) {
                 ForEach(page.buttons) { b in
@@ -116,5 +116,50 @@ private struct AssignMenu: View {
                 controls.assign(nil, to: slot)
             }
         }
+    }
+}
+
+/// The chip above the pad: shows the active layout and switches, adds, renames or deletes layouts.
+struct QuickLayoutMenu: View {
+    let controls: QuickControls
+    @Environment(\.theme) private var theme
+    @State private var asking = false
+    @State private var renaming = false
+    @State private var name = ""
+
+    var body: some View {
+        Menu {
+            Picker("Combinación", selection: Binding(get: { controls.active.id }, set: { controls.select($0) })) {
+                ForEach(controls.layouts) { Text($0.name).tag($0.id) }
+            }
+            Divider()
+            Button("Nueva combinación", systemImage: "plus") { ask(renaming: false, "") }
+            Button("Duplicar", systemImage: "plus.square.on.square") { controls.duplicateActive() }
+            Button("Renombrar…", systemImage: "pencil") { ask(renaming: true, controls.active.name) }
+            if controls.layouts.count > 1 {
+                Button("Eliminar", systemImage: "trash", role: .destructive) { controls.delete(controls.active.id) }
+            }
+        } label: {
+            Label(controls.active.name, systemImage: "gamecontroller")
+                .font(theme.fonts.caption)
+        }
+        .accessibilityIdentifier("quickLayout")
+        .alert(renaming ? "Nombre de la combinación" : "Nueva combinación", isPresented: $asking) {
+            TextField("Nombre", text: $name)
+            Button("Guardar") { save() }
+            Button("Cancelar", role: .cancel) {}
+        }
+    }
+
+    private func ask(renaming: Bool, _ initial: String) {
+        self.renaming = renaming
+        name = initial
+        asking = true
+    }
+
+    private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        if renaming { controls.rename(controls.active.id, to: trimmed) } else { controls.add(name: trimmed) }
     }
 }

@@ -96,6 +96,11 @@ struct ContentView: View {
                 }
             }
 
+            if dictation.phase != .listening {
+                QuickLayoutMenu(controls: QuickControls.shared)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             // A game pad around the mic: the cross and A/B run buttons from the panel.
             // While listening, B's place holds "close without sending".
             HStack(alignment: .center) {

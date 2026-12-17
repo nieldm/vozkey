@@ -80,4 +80,55 @@ struct QuickControlsTests {
         reloaded.assign(nil, to: .b)
         #expect(reloaded.isDefault(.b))
     }
+
+    private static func fresh(_ name: String) -> UserDefaults {
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    private static let mute = PadButton(title: "Silenciar", symbol: "speaker.slash", action: .host(HostAction(kind: .mute)))
+
+    @Test func oneSetOfAssignmentsBecomesTheMainLayout() throws {
+        let defaults = Self.fresh("QuickLegacy")
+        defaults.set(try JSONEncoder().encode([QuickSlot.b: Self.mute]), forKey: QuickControls.legacyKey)
+        let q = QuickControls(defaults: defaults, key: "q")
+        #expect(q.layouts.map(\.name) == ["Principal"])
+        #expect(q.button(.b) == Self.mute)
+    }
+
+    @Test func eachLayoutKeepsItsOwnAssignments() {
+        let q = QuickControls(defaults: Self.fresh("QuickPerLayout"), key: "q")
+        let main = q.active.id
+        q.assign(Self.mute, to: .b)
+        q.add(name: "Juegos")
+        #expect(q.active.name == "Juegos")
+        #expect(q.isDefault(.b))
+        q.select(main)
+        #expect(q.button(.b) == Self.mute)
+        q.cycle()
+        #expect(q.active.name == "Juegos")
+        q.cycle()
+        #expect(q.active.id == main)
+    }
+
+    @Test func lastLayoutCannotBeDeleted() {
+        let q = QuickControls(defaults: Self.fresh("QuickDelete"), key: "q")
+        q.delete(q.active.id)
+        #expect(q.layouts.count == 1)
+        q.duplicateActive()
+        q.delete(q.active.id)
+        #expect(q.layouts.map(\.name) == ["Principal"])
+    }
+
+    @Test func activeLayoutSurvivesReload() {
+        let defaults = Self.fresh("QuickReload")
+        let q = QuickControls(defaults: defaults, key: "q")
+        q.add(name: "Edición")
+        q.assign(Self.mute, to: .a)
+        let reloaded = QuickControls(defaults: defaults, key: "q")
+        #expect(reloaded.active.name == "Edición")
+        #expect(reloaded.button(.a) == Self.mute)
+        #expect(reloaded.layouts.count == 2)
+    }
 }
