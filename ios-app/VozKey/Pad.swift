@@ -148,3 +148,77 @@ final class PadStore {
         if let data = try? JSONEncoder().encode(pages) { defaults.set(data, forKey: key) }
     }
 }
+
+/// The game-pad controls around the mic on the main screen. Each one runs a pad button.
+enum QuickSlot: String, Codable, CaseIterable, Sendable {
+    case up, down, left, right, a, b
+
+    var name: String {
+        switch self {
+        case .up: "Arriba"
+        case .down: "Abajo"
+        case .left: "Izquierda"
+        case .right: "Derecha"
+        case .a: "A"
+        case .b: "B"
+        }
+    }
+
+    var defaultButton: PadButton {
+        func key(_ title: String, _ symbol: String, _ label: String) -> PadButton {
+            PadButton(title: title, symbol: symbol, action: .keys([KeyCombo(modifiers: 0, key: HIDKey.code(label))]))
+        }
+        return switch self {
+        case .up: key("↑", "arrow.up", "↑")
+        case .down: key("↓", "arrow.down", "↓")
+        case .left: key("←", "arrow.left", "←")
+        case .right: key("→", "arrow.right", "→")
+        case .a: key("Enter", "return", "Enter")
+        case .b: key("Esc", "escape", "Esc")
+        }
+    }
+}
+
+/// What each quick control does; a slot not set uses its default.
+@Observable
+final class QuickControls {
+    static let shared = QuickControls()
+    private let defaults: UserDefaults
+    private let key: String
+
+    private(set) var assigned: [QuickSlot: PadButton] {
+        didSet {
+            if let data = try? JSONEncoder().encode(assigned) { defaults.set(data, forKey: key) }
+        }
+    }
+
+    init(defaults: UserDefaults = .standard, key: String = "VozKeyQuick.v1") {
+        self.defaults = defaults
+        self.key = key
+        assigned = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([QuickSlot: PadButton].self, from: $0) } ?? [:]
+    }
+
+    func button(_ slot: QuickSlot) -> PadButton { assigned[slot] ?? slot.defaultButton }
+    func isDefault(_ slot: QuickSlot) -> Bool { assigned[slot] == nil }
+    func assign(_ button: PadButton?, to slot: QuickSlot) { assigned[slot] = button }
+}
+
+/// Runs a pad button on the active target: keys through the board, host actions via the client.
+enum PadRunner {
+    static func run(_ button: PadButton, link: VozKeyLink) async throws {
+        switch button.action {
+        case .keys(let steps):
+            for segment in Shortcut.segments(steps) {
+                switch segment {
+                case .text: break
+                case .fixed(let text):
+                    if !text.isEmpty { try await link.send(text: text) }
+                case .keys(let keys):
+                    try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
+                }
+            }
+        case .host(let action):
+            try await link.send(command: VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget, action))
+        }
+    }
+}

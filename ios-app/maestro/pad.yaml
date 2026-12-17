@@ -23,3 +23,11 @@ appId: com.nieldm.vozkey
     id: padTitle
 - tapOn: "Acción en el equipo"
 - takeScreenshot: pad-editor
+- runFlow: back.yaml
+- tapOn:
+    id: padMenu
+- tapOn:
+    id: padOrganize
+- assertVisible: "Tus páginas"
+- tapOn:
+    id: organizeDone

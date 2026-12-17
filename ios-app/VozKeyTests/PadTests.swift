@@ -61,3 +61,23 @@ struct DataAssemblerTests {
         #expect(a.feed(Data([0, 0x81, 2])) == nil)
     }
 }
+
+struct QuickControlsTests {
+    @Test func defaultsAreArrowsEnterAndEsc() {
+        let q = QuickControls(defaults: UserDefaults(suiteName: "QuickDefaults")!, key: "none")
+        #expect(q.button(.a).action == .keys([KeyCombo(modifiers: 0, key: 0x28)]))
+        #expect(q.button(.b).action == .keys([KeyCombo(modifiers: 0, key: 0x29)]))
+        #expect(q.button(.up).action == .keys([KeyCombo(modifiers: 0, key: 0x52)]))
+    }
+
+    @Test func assignedButtonPersistsAndResets() {
+        let defaults = UserDefaults(suiteName: "QuickAssign")!
+        defaults.removePersistentDomain(forName: "QuickAssign")
+        let mute = PadButton(title: "Silenciar", symbol: "speaker.slash", action: .host(HostAction(kind: .mute)))
+        QuickControls(defaults: defaults, key: "q").assign(mute, to: .b)
+        let reloaded = QuickControls(defaults: defaults, key: "q")
+        #expect(reloaded.button(.b) == mute)
+        reloaded.assign(nil, to: .b)
+        #expect(reloaded.isDefault(.b))
+    }
+}

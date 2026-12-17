@@ -13,6 +13,7 @@ struct PadView: View {
     @State private var editingButton: ButtonRef?
     @State private var renaming = false
     @State private var newName = ""
+    @State private var organizing = false
 
     static let appsPage = "apps"
 
@@ -57,6 +58,8 @@ struct PadView: View {
                     page = new.id.uuidString
                     editing = true
                 }
+                Button("Organizar páginas", systemImage: "list.bullet") { organizing = true }
+                    .accessibilityIdentifier("padOrganize")
                 if let i = pageIndex {
                     Button("Renombrar página", systemImage: "pencil") {
                         newName = store.pages[i].name
@@ -72,6 +75,9 @@ struct PadView: View {
                 Image(systemName: "ellipsis.circle")
             }
             .accessibilityIdentifier("padMenu")
+        }
+        .sheet(isPresented: $organizing) {
+            PagesOrganizer(pages: $store.pages)
         }
         .alert("Nombre de la página", isPresented: $renaming) {
             TextField("Nombre", text: $newName)
@@ -131,6 +137,13 @@ private struct PadGrid: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!editing && link.state != .ready)
+                    .modifier(Reorderable(editing: editing, id: button.id) { moved in
+                        guard let from = page.buttons.firstIndex(where: { $0.id == moved }),
+                              let to = page.buttons.firstIndex(where: { $0.id == button.id }), from != to else { return }
+                        withAnimation(.snappy) {
+                            page.buttons.move(fromOffsets: [from], toOffset: to > from ? to + 1 : to)
+                        }
+                    })
                     .accessibilityIdentifier("pad.\(button.title)")
                 }
                 if editing {
@@ -160,23 +173,69 @@ private struct PadGrid: View {
     private func run(_ button: PadButton) {
         Task {
             do {
-                switch button.action {
-                case .keys(let steps):
-                    for segment in Shortcut.segments(steps) {
-                        switch segment {
-                        case .text: break
-                        case .fixed(let text):
-                            if !text.isEmpty { try await link.send(text: text) }
-                        case .keys(let keys):
-                            try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
-                        }
-                    }
-                case .host(let action):
-                    try await link.send(command: VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget, action))
-                }
+                try await PadRunner.run(button, link: link)
                 status = button.title
             } catch {
                 status = error.localizedDescription
+            }
+        }
+    }
+}
+
+/// In edit mode a tile can be dragged onto another to take its place.
+private struct Reorderable: ViewModifier {
+    let editing: Bool
+    let id: PadButton.ID
+    let move: (PadButton.ID) -> Void
+
+    func body(content: Content) -> some View {
+        if editing {
+            content
+                .draggable(id.uuidString)
+                .dropDestination(for: String.self) { items, _ in
+                    guard let first = items.first, let moved = UUID(uuidString: first) else { return false }
+                    move(moved)
+                    return true
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// Order, rename and delete pages.
+private struct PagesOrganizer: View {
+    @Binding var pages: [PadPage]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Label("Apps abiertas", systemImage: "macwindow")
+                        .foregroundStyle(.secondary)
+                } footer: {
+                    Text("Siempre es la primera página")
+                }
+                Section {
+                    ForEach($pages) { $page in
+                        TextField("Nombre", text: $page.name)
+                    }
+                    .onMove { pages.move(fromOffsets: $0, toOffset: $1) }
+                    .onDelete { offsets in
+                        if pages.count > offsets.count { pages.remove(atOffsets: offsets) }
+                    }
+                } header: {
+                    Text("Tus páginas")
+                } footer: {
+                    Text("Arrastra para cambiar el orden en que aparecen al deslizar")
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+            .navigationTitle("Organizar páginas")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                Button("Hecho") { dismiss() }.accessibilityIdentifier("organizeDone")
             }
         }
     }

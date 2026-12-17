@@ -96,19 +96,29 @@ struct ContentView: View {
                 }
             }
 
-            ZStack {
+            // A game pad around the mic: the cross and A/B run buttons from the panel.
+            // While listening, B's place holds "close without sending".
+            HStack(alignment: .center) {
+                DPadView(controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
+                Spacer(minLength: 8)
                 VKMicButton(listening: dictation.phase == .listening, action: toggle)
-                .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
-                .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
-                .accessibilityIdentifier("micButton")
-
+                    .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
+                    .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
+                    .accessibilityIdentifier("micButton")
+                Spacer(minLength: 8)
                 if dictation.phase == .listening {
-                    HStack {
-                        Spacer()
-                        VKRoundButton(symbol: "xmark", action: cancel)
+                    VKRoundButton(symbol: "xmark", action: cancel)
                         .accessibilityLabel("Cerrar sin enviar")
                         .accessibilityIdentifier("cancelButton")
+                        .frame(width: 120)
+                } else {
+                    VStack(spacing: 8) {
+                        FaceButton(slot: .a, controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
+                            .offset(x: 18)
+                        FaceButton(slot: .b, controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
+                            .offset(x: -18)
                     }
+                    .frame(width: 120)
                 }
             }
         }
@@ -298,6 +308,17 @@ struct ContentView: View {
                         try await link.send(command: VozKeyProtocol.keyCombo(target: slot, k))
                     }
                 }
+            }
+        }
+    }
+
+    private func runQuick(_ button: PadButton) {
+        Task {
+            do {
+                try await PadRunner.run(button, link: link)
+                status = button.title
+            } catch {
+                status = error.localizedDescription
             }
         }
     }
