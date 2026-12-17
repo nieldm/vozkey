@@ -1,0 +1,83 @@
+import Foundation
+import Testing
+@testable import VozKey
+
+struct PadTests {
+    @Test func appPageShowsFirstAndOnlyInItsApp() {
+        let global = PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: 0x28)]))
+        var wow = PadButton(title: "Montura", symbol: "star", action: .keys([KeyCombo(modifiers: 0, key: HIDKey.code("1"))]))
+        wow.app = "World of Warcraft"
+        #expect(PadStore.visible([global, wow], focus: "World of Warcraft: Forever").map(\.title) == ["Montura", "Enter"])
+        #expect(PadStore.visible([global, wow], focus: "Ghostty").map(\.title) == ["Enter"])
+    }
+
+    @Test func hostActionWireFormat() {
+        let data = VozKeyProtocol.hostAction(target: 0xFF, HostAction(kind: .openApp, argument: "Safari"))
+        #expect([UInt8](data) == [0x0E, 0xFF, 0x01] + Array("Safari".utf8))
+        let long = VozKeyProtocol.hostAction(target: 1, HostAction(kind: .runShortcut, argument: String(repeating: "á", count: 50)))
+        #expect(long.count == 3 + 64)
+    }
+
+    @Test func pagesSurviveSaveAndLoad() {
+        let defaults = UserDefaults(suiteName: "PadTests")!
+        defaults.removePersistentDomain(forName: "PadTests")
+        let store = PadStore(defaults: defaults, key: "pad")
+        store.pages.append(PadPage(name: "Juegos", buttons: [PadButton(title: "Salida", symbol: "headphones",
+                                                                     action: .host(HostAction(kind: .audioOutput, argument: "AirPods")))]))
+        #expect(PadStore(defaults: defaults, key: "pad").pages == store.pages)
+    }
+
+    @Test func oneListBecomesTheFirstPage() throws {
+        let defaults = UserDefaults(suiteName: "PadTestsLegacy")!
+        defaults.removePersistentDomain(forName: "PadTestsLegacy")
+        let old = [PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: 0x28)]))]
+        defaults.set(try JSONEncoder().encode(old), forKey: PadStore.legacyKey)
+        let store = PadStore(defaults: defaults, key: "pad")
+        #expect(store.pages.count == 1)
+        #expect(store.pages[0].buttons == old)
+    }
+
+    @Test func savedAppSwitchesToIt() {
+        let b = PadStore.appButton(ClientState.App(id: "com.mitchellh.ghostty", name: "Ghostty", active: true, windows: []))
+        #expect(b.title == "Ghostty")
+        #expect(b.action == .host(HostAction(kind: .activateApp, argument: "com.mitchellh.ghostty")))
+    }
+}
+
+struct DataAssemblerTests {
+    @Test func joinsChunksPerSlot() {
+        var a = DataAssembler()
+        #expect(a.feed(Data([1, 0x00]) + Data("{\"ap".utf8)) == nil)
+        #expect(a.feed(Data([0, 0x80]) + Data("x".utf8))! == (0, Data("x".utf8)))
+        let done = a.feed(Data([1, 0x81]) + Data("ps\":[]}".utf8))
+        #expect(done?.slot == 1)
+        #expect(try! JSONDecoder().decode(ClientState.self, from: done!.message) == ClientState(apps: []))
+    }
+
+    @Test func gapDropsTheMessage() {
+        var a = DataAssembler()
+        _ = a.feed(Data([0, 0x00, 1]))
+        #expect(a.feed(Data([0, 0x82, 3])) == nil)
+        #expect(a.feed(Data([0, 0x81, 2])) == nil)
+    }
+}
+
+struct QuickControlsTests {
+    @Test func defaultsAreArrowsEnterAndEsc() {
+        let q = QuickControls(defaults: UserDefaults(suiteName: "QuickDefaults")!, key: "none")
+        #expect(q.button(.a).action == .keys([KeyCombo(modifiers: 0, key: 0x28)]))
+        #expect(q.button(.b).action == .keys([KeyCombo(modifiers: 0, key: 0x29)]))
+        #expect(q.button(.up).action == .keys([KeyCombo(modifiers: 0, key: 0x52)]))
+    }
+
+    @Test func assignedButtonPersistsAndResets() {
+        let defaults = UserDefaults(suiteName: "QuickAssign")!
+        defaults.removePersistentDomain(forName: "QuickAssign")
+        let mute = PadButton(title: "Silenciar", symbol: "speaker.slash", action: .host(HostAction(kind: .mute)))
+        QuickControls(defaults: defaults, key: "q").assign(mute, to: .b)
+        let reloaded = QuickControls(defaults: defaults, key: "q")
+        #expect(reloaded.button(.b) == mute)
+        reloaded.assign(nil, to: .b)
+        #expect(reloaded.isDefault(.b))
+    }
+}

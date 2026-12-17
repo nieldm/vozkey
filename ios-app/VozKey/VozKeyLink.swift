@@ -18,6 +18,15 @@ final class VozKeyLink: NSObject {
     /// Last values the board notified. Never edited locally.
     private(set) var status: VozKeyProtocol.Status?
     private(set) var targets: [VozKeyProtocol.Target] = []
+    /// Open apps and windows per target, from its desktop client.
+    private(set) var clients: [UInt8: ClientState] = [:]
+    private var assembler = DataAssembler()
+
+    /// The app in front on a target: from its client's app list when it sends one (the Mac),
+    /// else from `focus` (the Deck), so the main card and Apps abiertas always agree.
+    func appInFront(slot: UInt8) -> String? {
+        clients[slot]?.apps.first(where: \.active)?.name ?? focus[slot]
+    }
     /// Raw `status` value on every notification (push-to-talk prototype).
     var onStatus: ((Data) -> Void)?
 
@@ -193,7 +202,8 @@ extension VozKeyLink: CBPeripheralDelegate {
             return
         }
         peripheral.discoverCharacteristics(
-            [VozKeyProtocol.command, VozKeyProtocol.status, VozKeyProtocol.targets, VozKeyProtocol.focus], for: service)
+            [VozKeyProtocol.command, VozKeyProtocol.status, VozKeyProtocol.targets, VozKeyProtocol.focus,
+             VozKeyProtocol.data], for: service)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
@@ -204,8 +214,8 @@ extension VozKeyLink: CBPeripheralDelegate {
             peripheral.setNotifyValue(true, for: c)
             peripheral.readValue(for: c)
         }
-        if let f = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.focus }) {
-            peripheral.setNotifyValue(true, for: f)
+        for c in service.characteristics ?? [] where c.uuid == VozKeyProtocol.focus || c.uuid == VozKeyProtocol.data {
+            peripheral.setNotifyValue(true, for: c)
         }
     }
 
@@ -220,7 +230,15 @@ extension VozKeyLink: CBPeripheralDelegate {
                 onStatus?(value)
             case VozKeyProtocol.targets: targets = try VozKeyProtocol.Target.list(value)
             case VozKeyProtocol.focus:
-                if let (slot, app) = VozKeyProtocol.parseFocus(value) { focus[slot] = app.isEmpty ? nil : app }
+                if let (slot, app) = VozKeyProtocol.parseFocus(value) {
+                    focus[slot] = app.isEmpty ? nil : app
+                    if app.isEmpty { clients[slot] = nil } // the target disconnected
+                }
+            case VozKeyProtocol.data:
+                if let (slot, json) = assembler.feed(value),
+                   let state = try? JSONDecoder().decode(ClientState.self, from: json) {
+                    clients[slot] = state
+                }
             default: break
             }
         } catch {

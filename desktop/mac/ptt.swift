@@ -29,14 +29,10 @@ final class Client: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         if let p = c.retrieveConnectedPeripherals(withServices: [serviceUUID]).first {
             use(p)
         } else {
-            log("VozKey no está conectado como teclado; buscando…")
-            c.scanForPeripherals(withServices: [serviceUUID])
+            // Never scan: that finds the phone's control advertiser and would take its place.
+            log("VozKey no está conectado como teclado de este Mac. Conéctalo en Ajustes > Bluetooth.")
+            exit(1)
         }
-    }
-
-    func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
-        c.stopScan()
-        use(p)
     }
 
     func use(_ p: CBPeripheral) {

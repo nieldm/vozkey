@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: Hashable { case settings, paste, history, targets }
+enum Screen: Hashable { case settings, paste, history, targets, pad }
 
 struct ContentView: View {
     @Environment(\.theme) private var theme
@@ -25,12 +25,14 @@ struct ContentView: View {
                     case .paste: PasteView(link: link)
                     case .history: HistoryView(link: link, store: HistoryStore.shared)
                     case .targets: TargetsView(link: link)
+                    case .pad: PadView(link: link, focus: activeFocus, store: PadStore.shared)
                     }
                 }
                 .toolbar {
                     // One menu on the left, so the target button on the right always fits.
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
+                            Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
                             Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
                             Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
                             Button("Ajustes", systemImage: "gearshape") { path.append(.settings) }
@@ -39,6 +41,10 @@ struct ContentView: View {
                         }
                         .accessibilityLabel("Menú")
                         .accessibilityIdentifier("menuButton")
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
+                            .accessibilityIdentifier("padButton")
                     }
                 }
         }
@@ -90,19 +96,29 @@ struct ContentView: View {
                 }
             }
 
-            ZStack {
+            // A game pad around the mic: the cross and A/B run buttons from the panel.
+            // While listening, B's place holds "close without sending".
+            HStack(alignment: .center) {
+                DPadView(controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
+                Spacer(minLength: 8)
                 VKMicButton(listening: dictation.phase == .listening, action: toggle)
-                .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
-                .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
-                .accessibilityIdentifier("micButton")
-
+                    .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
+                    .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
+                    .accessibilityIdentifier("micButton")
+                Spacer(minLength: 8)
                 if dictation.phase == .listening {
-                    HStack {
-                        Spacer()
-                        VKRoundButton(symbol: "xmark", action: cancel)
+                    VKRoundButton(symbol: "xmark", action: cancel)
                         .accessibilityLabel("Cerrar sin enviar")
                         .accessibilityIdentifier("cancelButton")
+                        .frame(width: 120)
+                } else {
+                    VStack(spacing: 8) {
+                        FaceButton(slot: .a, controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
+                            .offset(x: 18)
+                        FaceButton(slot: .b, controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
+                            .offset(x: -18)
                     }
+                    .frame(width: 120)
                 }
             }
         }
@@ -196,9 +212,9 @@ struct ContentView: View {
     private var activeFocus: String? {
         guard let active = link.status?.activeTarget else { return nil }
         if active == VozKeyProtocol.broadcastTarget {
-            return link.targets.lazy.compactMap { link.focus[$0.id] }.first
+            return link.targets.lazy.compactMap { link.appInFront(slot: $0.id) }.first
         }
-        return link.focus[active]
+        return link.appInFront(slot: active)
     }
 
     /// Auto chat: each slot whose client reports an app gets chat mode on for a chat app
@@ -292,6 +308,17 @@ struct ContentView: View {
                         try await link.send(command: VozKeyProtocol.keyCombo(target: slot, k))
                     }
                 }
+            }
+        }
+    }
+
+    private func runQuick(_ button: PadButton) {
+        Task {
+            do {
+                try await PadRunner.run(button, link: link)
+                status = button.title
+            } catch {
+                status = error.localizedDescription
             }
         }
     }
