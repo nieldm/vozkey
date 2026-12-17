@@ -70,22 +70,9 @@ struct ContentView: View {
             .accessibilityLabel("Destino: \(activeTarget.name). Cambiar destino")
             .accessibilityIdentifier("targetsButton")
 
-            ScrollView {
-                Group {
-                    if dictation.phase == .idle && runner.lastSent.isEmpty {
-                        Text(placeholder)
-                            .foregroundStyle(theme.palette.tertiaryText)
-                    } else {
-                        Text(dictation.phase == .idle ? AttributedString(runner.lastSent) : VoiceCommand.highlighted(dictation.transcript))
-                            .foregroundStyle(dictation.phase == .idle ? theme.palette.secondaryText : theme.palette.text)
-                    }
-                }
-                .font(theme.fonts.transcript)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 8)
-                .accessibilityIdentifier("transcript")
-            }
-            .frame(maxHeight: .infinity)
+            TranscriptView(idle: dictation.phase == .idle, transcript: dictation.transcript,
+                           lastSent: runner.lastSent, placeholder: placeholder)
+                .frame(maxHeight: .infinity)
 
             HStack {
                 Text(status)
@@ -105,31 +92,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            // A game pad around the mic: the cross and A/B run buttons from the panel.
-            // While listening, B's place holds "close without sending".
-            HStack(alignment: .center) {
-                DPadView(controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
-                Spacer(minLength: 8)
-                VKMicButton(listening: dictation.phase == .listening, action: toggle)
-                    .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
-                    .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
-                    .accessibilityIdentifier("micButton")
-                Spacer(minLength: 8)
-                if dictation.phase == .listening {
-                    VKRoundButton(symbol: "xmark", action: cancel)
-                        .accessibilityLabel("Cerrar sin enviar")
-                        .accessibilityIdentifier("cancelButton")
-                        .frame(width: 120)
-                } else {
-                    VStack(spacing: 8) {
-                        FaceButton(slot: .a, controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
-                            .offset(x: 18)
-                        FaceButton(slot: .b, controls: QuickControls.shared, pages: PadStore.shared.pages, run: runQuick)
-                            .offset(x: -18)
-                    }
-                    .frame(width: 120)
-                }
-            }
+            GamePadView(phase: dictation.phase, run: runQuick, toggle: toggle, cancel: cancel)
         }
         .padding()
         .themedScreen()
@@ -317,57 +280,8 @@ struct ContentView: View {
     }
 }
 
-/// What the toolbar and the Live Activity show for the board's active target.
-struct ActiveTargetDisplay: Equatable {
-    var icon: String
-    var name: String
-    var symbol: String
-
-    init(status: VozKeyProtocol.Status?, targets: [VozKeyProtocol.Target]) {
-        guard let active = status?.activeTarget else {
-            self.init(icon: "", name: "Sin destino", symbol: "keyboard")
-            return
-        }
-        if active == VozKeyProtocol.broadcastTarget {
-            self.init(icon: "", name: "Todos", symbol: "dot.radiowaves.left.and.right")
-        } else if let t = targets.first(where: { $0.id == active }) {
-            let base = t.name.isEmpty ? (t.isUSB ? "USB" : "Hueco \(t.id + 1)") : t.name
-            self.init(icon: t.icon, name: base, symbol: t.isUSB ? "cable.connector" : "keyboard")
-        } else {
-            self.init(icon: "", name: "Sin destino", symbol: "keyboard")
-        }
-    }
-
-    init(icon: String, name: String, symbol: String) {
-        self.icon = icon
-        self.name = name
-        self.symbol = symbol
-    }
-}
-
 extension ContentView {
     var activeTarget: ActiveTargetDisplay {
         ActiveTargetDisplay(status: link.status, targets: link.targets)
-    }
-
-}
-
-extension VoiceCommand {
-    /// `text` with abbreviations in yellow and the trailing command, if any, in the accent color.
-    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items)
-        -> AttributedString {
-        var out = AttributedString(text)
-        func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
-            out.characters.index(out.startIndex, offsetBy: span.lowerBound)
-                ..< out.characters.index(out.startIndex, offsetBy: span.upperBound)
-        }
-        for span in Abbreviation.spans(text, abbreviations) {
-            out[range(span)].foregroundColor = .yellow
-        }
-        if let span = parseChain(text)?.span {
-            out[range(span)].foregroundColor = .accentColor
-            out[range(span)].inlinePresentationIntent = .stronglyEmphasized
-        }
-        return out
     }
 }
