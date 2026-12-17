@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import SwiftUI
 
 /// Push to talk from a desktop client: the board sets `status` byte 4 bit 4 while the
 /// button (R4 on the Deck, a shortcut on the Mac) is held. Works with VozKey in foreground.
@@ -32,20 +31,5 @@ final class PushToTalk {
     func statusChanged(_ raw: Data) -> PTTTrigger.Action {
         defer { lastRaw = raw }
         return enabled ? PTTTrigger.action(old: lastRaw, new: raw) : .none
-    }
-}
-
-struct PushToTalkView: View {
-    @Bindable var ptt = PushToTalk.shared
-
-    var body: some View {
-        Form {
-            Section {
-                Toggle("Push to talk desde el Mac o la Deck", isOn: $ptt.enabled)
-            } footer: {
-                Text("Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPhone.")
-            }
-        }
-        .navigationTitle("Push to talk")
     }
 }
