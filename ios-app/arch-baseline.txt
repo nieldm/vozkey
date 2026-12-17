@@ -1,0 +1,3 @@
+board: VozKey/Protocol.swift uses HostAction
+board: VozKey/Protocol.swift uses KeyCombo
+board: VozKey/Protocol.swift uses Shortcut
