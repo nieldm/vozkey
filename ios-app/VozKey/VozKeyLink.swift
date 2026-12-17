@@ -21,6 +21,12 @@ final class VozKeyLink: NSObject {
     /// Open apps and windows per target, from its desktop client.
     private(set) var clients: [UInt8: ClientState] = [:]
     private var assembler = DataAssembler()
+
+    /// The app in front on a target: from its client's app list when it sends one (the Mac),
+    /// else from `focus` (the Deck), so the main card and Apps abiertas always agree.
+    func appInFront(slot: UInt8) -> String? {
+        clients[slot]?.apps.first(where: \.active)?.name ?? focus[slot]
+    }
     /// Raw `status` value on every notification (push-to-talk prototype).
     var onStatus: ((Data) -> Void)?
 

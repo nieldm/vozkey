@@ -212,9 +212,9 @@ struct ContentView: View {
     private var activeFocus: String? {
         guard let active = link.status?.activeTarget else { return nil }
         if active == VozKeyProtocol.broadcastTarget {
-            return link.targets.lazy.compactMap { link.focus[$0.id] }.first
+            return link.targets.lazy.compactMap { link.appInFront(slot: $0.id) }.first
         }
-        return link.focus[active]
+        return link.appInFront(slot: active)
     }
 
     /// Auto chat: each slot whose client reports an app gets chat mode on for a chat app

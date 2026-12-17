@@ -976,6 +976,23 @@ static void focus_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 	}
 }
 
+/* A burst of data chunks can use up the TX buffers for a moment: wait and try again
+ * instead of dropping the notification. Runs on the system workqueue; at most ~200 ms. */
+static int notify_retry(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *data,
+			uint16_t len)
+{
+	int err;
+
+	for (int i = 0; i < 20; i++) {
+		err = bt_gatt_notify(conn, attr, data, len);
+		if (err != -ENOMEM && err != -ENOBUFS) {
+			return err;
+		}
+		k_msleep(10);
+	}
+	return err;
+}
+
 BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 		       BT_GATT_CHARACTERISTIC(&vozkey_cmd.uuid, BT_GATT_CHRC_WRITE,
 					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_cmd, NULL),
@@ -1013,7 +1030,7 @@ static void data_fn(struct k_work *w)
 		}
 		k_mutex_unlock(&tg_lock);
 		if (ctrl) {
-			int err = bt_gatt_notify(ctrl, &vozkey.attrs[18], c.data, c.len);
+			int err = notify_retry(ctrl, &vozkey.attrs[18], c.data, c.len);
 			if (err) {
 				LOG_WRN("data from slot %u not sent: %d", c.data[0], err);
 			}
@@ -1094,7 +1111,9 @@ static void notify_fn(struct k_work *w)
 			memcpy(&fv[1], focus[i], focus_len[i]);
 			size_t n = 1 + focus_len[i];
 			k_mutex_unlock(&tg_lock);
-			bt_gatt_notify(ctrl, &vozkey.attrs[12], fv, n);
+			if (notify_retry(ctrl, &vozkey.attrs[12], fv, n) != 0) {
+				atomic_or(&focus_dirty, BIT(i)); /* sent with the next state change */
+			}
 		}
 	}
 	bt_conn_unref(ctrl);
