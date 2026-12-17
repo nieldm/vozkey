@@ -76,9 +76,11 @@ struct PadButtonEditor: View {
         let binding = Binding<HostAction> {
             if case .host(let a) = button.action { a } else { action }
         } set: { button.action = .host($0) }
+        // A kind the editor doesn't offer (an open-apps button) still shows as selected.
+        let kinds = HostAction.Kind.editable + (HostAction.Kind.editable.contains(action.kind) ? [] : [action.kind])
         Section("Acción") {
             Picker("Acción", selection: binding.kind) {
-                ForEach(HostAction.Kind.editable + (HostAction.Kind.editable.contains(action.kind) ? [] : [action.kind]), id: \.self) { Label($0.name, systemImage: $0.symbol).tag($0) }
+                ForEach(kinds, id: \.self) { Label($0.name, systemImage: $0.symbol).tag($0) }
             }
             if let arg = action.kind.argument {
                 TextField(arg.example, text: binding.argument)
