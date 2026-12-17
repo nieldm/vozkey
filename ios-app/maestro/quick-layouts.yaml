@@ -1,0 +1,21 @@
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Principal"
+- tapOn:
+    id: quickLayout
+- tapOn: "Nueva combinación"
+- inputText: "Juegos"
+- waitForAnimationToEnd
+- tapOn: "Guardar"
+- assertVisible:
+    id: quickLayout
+    text: ".*Juegos.*"
+- takeScreenshot: quick-layout-new
+- tapOn:
+    id: quickLayout
+- tapOn: "Principal"
+- assertVisible:
+    id: quickLayout
+    text: ".*Principal.*"

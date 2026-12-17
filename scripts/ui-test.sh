@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the iOS app for the booted simulator and runs the Maestro flows in ios-app/maestro.
-# Usage: scripts/ui-test.sh   (needs maestro and a JDK; Homebrew openjdk@17 is picked up)
+# Usage: scripts/ui-test.sh [flow.yaml]   (no flow: every flow; needs maestro and a JDK; Homebrew openjdk@17 is picked up)
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root/ios-app"
@@ -12,4 +12,4 @@ xcrun simctl install "$sim" build-sim/Build/Products/Debug-iphonesimulator/VozKe
 [ -d /opt/homebrew/opt/openjdk@17 ] && export JAVA_HOME=/opt/homebrew/opt/openjdk@17 PATH="/opt/homebrew/opt/openjdk@17/bin:$PATH"
 export MAESTRO_DISABLE_UPDATE_CHECK=true MAESTRO_CLI_NO_ANALYTICS=1
 # --device: otherwise Maestro may pick a connected physical iPhone.
-maestro --device "$sim" test maestro/
+maestro --device "$sim" test "${1:-maestro/}"
