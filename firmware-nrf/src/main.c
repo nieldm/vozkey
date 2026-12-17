@@ -45,6 +45,7 @@ enum cmd_type {
 	CMD_WAKE = 0x0B,
 	CMD_OPEN_PAIRING = 0x0C,
 	CMD_KEY_COMBO = 0x0D,
+	CMD_HOST_ACTION = 0x0E,
 };
 
 enum special_key {
@@ -79,6 +80,15 @@ static atomic_t ptt_slots;
 static char focus[SLOT_COUNT][FOCUS_MAX];
 static uint8_t focus_len[SLOT_COUNT];
 static atomic_t focus_dirty;
+
+/* Panel actions for desktop clients: [target, kind, argument], sent on as [kind, argument]. */
+#define HOST_ARG_MAX 64
+struct host_action {
+	uint8_t len;
+	uint8_t data[2 + HOST_ARG_MAX];
+};
+K_MSGQ_DEFINE(host_action_q, sizeof(struct host_action), 4, 1);
+static bool queue_host_action(const uint8_t *p, uint16_t len);
 
 static struct vk_addr addr_of(struct bt_conn *conn)
 {
@@ -780,6 +790,12 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		memcpy(job.data, &p[1], len - 1);
 		k_msgq_put(&typing_q, &job, K_NO_WAIT);
 		return len;
+	case CMD_HOST_ACTION: /* target, kind, argument: forwarded to the desktop client */
+		if (len < 3 || len > 3 + HOST_ARG_MAX || p[2] == 0 ||
+		    (!valid_slot(p[1]) && p[1] != TARGET_BROADCAST)) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		return queue_host_action(p, len) ? len : BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
 	default:
 		return BT_GATT_ERR(ATT_ERR_UNKNOWN_TYPE);
 	}
@@ -852,6 +868,8 @@ static struct bt_uuid_128 vozkey_host = BT_UUID_INIT_128(
 	BT_UUID_128_ENCODE(0x3f6b2c1e, 0x8d4a, 0x4b7e, 0x9c21, 0x5e0d7a4f91b3));
 static struct bt_uuid_128 vozkey_focus = BT_UUID_INIT_128(
 	BT_UUID_128_ENCODE(0x9a1d47c2, 0x6e3b, 0x4f08, 0xa5d6, 0x2b8c0e71f4a9));
+static struct bt_uuid_128 vozkey_action = BT_UUID_INIT_128(
+	BT_UUID_128_ENCODE(0xc4e8a0b2, 0x5d31, 0x4a7f, 0x8e19, 0x6b2f0d93a7c5));
 
 #define HOST_PTT 0x01
 #define HOST_FOCUS 0x02
@@ -944,7 +962,54 @@ BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_host, NULL),
 		       BT_GATT_CHARACTERISTIC(&vozkey_focus.uuid, BT_GATT_CHRC_NOTIFY,
 					      BT_GATT_PERM_NONE, NULL, NULL, NULL),
-		       BT_GATT_CCC(focus_ccc_changed, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT));
+		       BT_GATT_CCC(focus_ccc_changed, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT),
+		       BT_GATT_CHARACTERISTIC(&vozkey_action.uuid, BT_GATT_CHRC_NOTIFY,
+					      BT_GATT_PERM_NONE, NULL, NULL, NULL),
+		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT));
+
+/* Sends each queued panel action to the clients of its target (attrs[15] is `action`). */
+static void host_action_fn(struct k_work *w)
+{
+	struct host_action a;
+
+	while (k_msgq_get(&host_action_q, &a, K_NO_WAIT) == 0) {
+		struct bt_conn *conns[SLOT_COUNT];
+		int n = 0;
+
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		for (int i = 0; i < SLOT_COUNT; i++) {
+			bool wanted = a.data[0] == TARGET_BROADCAST ? targets_slot_gets_keys(&tg, i)
+								      : a.data[0] == i;
+			if (slot_conn[i] && wanted) {
+				conns[n++] = bt_conn_ref(slot_conn[i]);
+			}
+		}
+		k_mutex_unlock(&tg_lock);
+		if (n == 0) {
+			LOG_WRN("action %u: no connected client", a.data[1]);
+		}
+		for (int i = 0; i < n; i++) {
+			int err = bt_gatt_notify(conns[i], &vozkey.attrs[15], &a.data[1], a.len - 1);
+			if (err) {
+				LOG_WRN("action %u not sent: %d (client not subscribed?)", a.data[1], err);
+			}
+			bt_conn_unref(conns[i]);
+		}
+	}
+}
+static K_WORK_DEFINE(host_action_work, host_action_fn);
+
+static bool queue_host_action(const uint8_t *p, uint16_t len)
+{
+	struct host_action a = {.len = len - 1};
+
+	memcpy(a.data, &p[1], len - 1);
+	if (k_msgq_put(&host_action_q, &a, K_NO_WAIT) != 0) {
+		return false;
+	}
+	k_work_submit(&host_action_work);
+	return true;
+}
 
 /* Status and targets go only to the control link; notify runs on the system workqueue. */
 static void notify_fn(struct k_work *w)

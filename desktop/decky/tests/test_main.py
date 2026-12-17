@@ -38,3 +38,43 @@ class FocusFrame(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+ACTION = DEV + "/service0010/char0030"
+
+
+class Actions(unittest.TestCase):
+    def test_notification_from_bluetoothctl(self):
+        p = main.NotifyParser(ACTION)
+        lines = [
+            "\x1b[0;93m[CHG]\x1b[0m Attribute " + ACTION + " Value:\n",
+            "  01 53 61 66 61 72 69                             .Safari          \n",
+            "[VozKey]# \n",
+        ]
+        got = [v for v in map(p.feed, lines) if v]
+        self.assertEqual(got, [b"\x01Safari"])
+        self.assertEqual(main.parse_action(got[0]), (main.OPEN_APP, "Safari"))
+
+    def test_other_attribute_is_ignored(self):
+        p = main.NotifyParser(ACTION)
+        lines = ["[CHG] Attribute /x/char0099 Value:\n", "  01 02\n", "done\n"]
+        self.assertEqual([v for v in map(p.feed, lines) if v], [])
+
+    def test_unknown_kind(self):
+        self.assertIsNone(main.parse_action(b"\x00x"))
+        self.assertIsNone(main.parse_action(b""))
+
+    def test_audio_output_by_description(self):
+        sinks = "Sink #1\n\tName: alsa_output.pci.analog\n\tDescription: Altavoces\n" \
+                "Sink #2\n\tName: bluez_output.AA_BB.1\n\tDescription: AirPods de Niel\n"
+        self.assertEqual(main.action_commands(main.AUDIO_OUTPUT, "airpods", sinks),
+                         [["pactl", "set-default-sink", "bluez_output.AA_BB.1"]])
+        self.assertEqual(main.action_commands(main.AUDIO_OUTPUT, "HDMI", sinks), [])
+
+    def test_steam_game_by_id(self):
+        self.assertEqual(main.action_commands(main.OPEN_APP, "570"), [["steam", "steam://rungameid/570"]])
+
+    def test_volume(self):
+        self.assertEqual(main.action_commands(main.SET_VOLUME, "30"),
+                         [["pactl", "set-sink-volume", "@DEFAULT_SINK@", "30%"]])
+        self.assertEqual(main.action_commands(main.SET_VOLUME, "300"), [])

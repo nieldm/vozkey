@@ -5,6 +5,8 @@ Bluetooth keyboard link, through BlueZ on D-Bus with `busctl`, so it needs no Py
 """
 import asyncio
 import glob
+import re
+import subprocess
 import json
 import os
 import select
@@ -16,6 +18,10 @@ except ImportError:  # unit tests
     decky = None
 
 HOST_UUID = "3f6b2c1e-8d4a-4b7e-9c21-5e0d7a4f91b3"
+# Panel actions from the phone, forwarded by the board: [kind, argument UTF-8].
+ACTION_UUID = "c4e8a0b2-5d31-4a7f-8e19-6b2f0d93a7c5"
+(OPEN_APP, RUN_COMMAND, VOLUME_UP, VOLUME_DOWN, MUTE, SET_VOLUME, AUDIO_OUTPUT,
+ PLAY_PAUSE, NEXT, PREVIOUS, OPEN_URL) = range(1, 12)
 PTT, FOCUS = 0x01, 0x02
 FOCUS_MAX = 32
 # Steam Deck controller input report (hidraw, 64 bytes): 01 00 09 .., buttons as a
@@ -63,15 +69,15 @@ def log(msg):
         decky.logger.info(msg)
 
 
-def find_host_char(objects):
-    """Path of the `host` characteristic on a connected device, from GetManagedObjects JSON."""
+def find_host_char(objects, uuid=HOST_UUID):
+    """Path of a VozKey characteristic on a connected device, from GetManagedObjects JSON."""
     connected = {
         path for path, ifaces in objects.items()
         if ifaces.get("org.bluez.Device1", {}).get("Connected", {}).get("data")
     }
     for path, ifaces in objects.items():
         char = ifaces.get("org.bluez.GattCharacteristic1")
-        if not char or char.get("UUID", {}).get("data", "").lower() != HOST_UUID:
+        if not char or char.get("UUID", {}).get("data", "").lower() != uuid:
             continue
         if any(path.startswith(dev + "/") for dev in connected):
             return path
@@ -84,6 +90,93 @@ def focus_frame(name):
         name = name[:-1]
         data = name.encode("utf-8")
     return bytes([FOCUS]) + data
+
+
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\x01|\x02")
+HEX_LINE = re.compile(r"^\s+((?:[0-9a-f]{2} )+)", re.I)
+
+
+class NotifyParser:
+    """Values of one characteristic from `bluetoothctl` output, which prints a notification
+    as "[CHG] Attribute <path> Value:" and then hex dump lines of up to 16 bytes."""
+
+    def __init__(self, path):
+        self.path = path
+        self.value = None
+
+    def feed(self, line):
+        """Returns a finished value (bytes) when this line ends one, else None."""
+        line = ANSI.sub("", line).rstrip("\n")
+        m = HEX_LINE.match(line)
+        if self.value is not None and m:
+            self.value += bytes.fromhex(m.group(1))
+            return None
+        done, self.value = self.value, None
+        if f"Attribute {self.path} Value:" in line:
+            self.value = b""
+        return done or None
+
+
+def parse_action(value):
+    if not value or not 1 <= value[0] <= OPEN_URL:
+        return None
+    return value[0], value[1:].decode("utf-8", "replace").strip()
+
+
+def sink_named(listing, wanted):
+    """Sink name whose name or description contains `wanted`, from `pactl list sinks`."""
+    name = None
+    for line in listing.splitlines():
+        line = line.strip()
+        if line.startswith("Name:"):
+            name = line.split(":", 1)[1].strip()
+        elif line.startswith("Description:") and name:
+            desc = line.split(":", 1)[1].strip()
+            if wanted.lower() in desc.lower() or wanted.lower() in name.lower():
+                return name
+    return None
+
+
+def action_commands(kind, arg, sinks=""):
+    """Commands (argv lists, run as the desktop user) for one panel action."""
+    if kind == VOLUME_UP:
+        return [["pactl", "set-sink-volume", "@DEFAULT_SINK@", "+6%"]]
+    if kind == VOLUME_DOWN:
+        return [["pactl", "set-sink-volume", "@DEFAULT_SINK@", "-6%"]]
+    if kind == MUTE:
+        return [["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"]]
+    if kind == SET_VOLUME and arg.isdigit() and int(arg) <= 100:
+        return [["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{int(arg)}%"]]
+    if kind == AUDIO_OUTPUT:
+        sink = sink_named(sinks, arg)
+        return [["pactl", "set-default-sink", sink]] if sink else []
+    if kind in (PLAY_PAUSE, NEXT, PREVIOUS):
+        method = {PLAY_PAUSE: "PlayPause", NEXT: "Next", PREVIOUS: "Previous"}[kind]
+        return [["sh", "-c",
+                 "for p in $(busctl --user list --no-legend | awk '/^org.mpris.MediaPlayer2/ {print $1}'); "
+                 f"do busctl --user call $p /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player {method}; done"]]
+    if kind == OPEN_APP:
+        # A number is a Steam app id; anything else, a program to start.
+        return [["steam", f"steam://rungameid/{arg}"]] if arg.isdigit() else [["sh", "-c", arg]]
+    if kind == OPEN_URL:
+        return [["steam", arg]] if arg.startswith("steam://") else [["xdg-open", arg]]
+    if kind == RUN_COMMAND and arg:
+        return [["sh", "-c", arg]]
+    return []
+
+
+def as_user(argv):
+    """The plugin runs as root; audio, media and Steam live in the desktop user's session."""
+    user = getattr(decky, "DECKY_USER", "deck") if decky else "deck"
+    uid = 1000
+    try:
+        import pwd
+        uid = pwd.getpwnam(user).pw_uid
+    except (ImportError, KeyError):
+        pass
+    env = [f"XDG_RUNTIME_DIR=/run/user/{uid}", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus",
+           "DISPLAY=:0"]
+    return ["runuser", "-u", user, "--", "env", *env, *argv]
 
 
 async def run(*args):
@@ -101,6 +194,7 @@ class Plugin:
     loop = None
     learner = None  # future resolved with the next pressed button
     stop = None
+    notifier = None  # bluetoothctl process subscribed to `action`
 
     def _watch_buttons(self):
         """Reader thread: edges of the bound button become PTT writes."""
@@ -133,6 +227,51 @@ class Plugin:
                 log(f"controller read failed: {e}")
                 self.stop.wait(2)
 
+    def _watch_actions(self):
+        """Keeps `bluetoothctl` subscribed to `action` and runs each panel action it reports."""
+        while not self.stop.is_set():
+            path = None
+            try:
+                out = subprocess.run(["busctl", "--json=short", "call", "org.bluez", "/",
+                                      "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"],
+                                     capture_output=True, text=True, timeout=10).stdout
+                path = find_host_char(json.loads(out)["data"][0], ACTION_UUID)
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+                log(f"action lookup failed: {e}")
+            if not path:
+                self.stop.wait(5)
+                continue
+            proc = subprocess.Popen(["bluetoothctl"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            self.notifier = proc
+            proc.stdin.write(f"menu gatt\nselect-attribute {path}\nnotify on\n")
+            proc.stdin.flush()
+            log(f"listening for actions on {path}")
+            parser = NotifyParser(path)
+            for line in proc.stdout:
+                if self.stop.is_set():
+                    break
+                value = parser.feed(line)
+                action = parse_action(value)
+                if action:
+                    self._run_action(*action)
+            proc.kill()
+            self.notifier = None
+            self.stop.wait(2)
+
+    def _run_action(self, kind, arg):
+        sinks = ""
+        if kind == AUDIO_OUTPUT:
+            sinks = subprocess.run(as_user(["pactl", "list", "sinks"]), capture_output=True,
+                                   text=True).stdout
+        cmds = action_commands(kind, arg, sinks)
+        log(f"action {kind} {arg!r}: {cmds or 'nothing to do'}")
+        for argv in cmds:
+            try:
+                subprocess.Popen(as_user(argv), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError as e:
+                log(f"action failed: {e}")
+
     def _settings_path(self):
         return os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
 
@@ -147,10 +286,13 @@ class Plugin:
         self.loop = asyncio.get_running_loop()
         self.stop = threading.Event()
         threading.Thread(target=self._watch_buttons, daemon=True).start()
+        threading.Thread(target=self._watch_actions, daemon=True).start()
         log("VozKey plugin started")
 
     async def _unload(self):
         self.stop.set()
+        if self.notifier:
+            self.notifier.kill()
         await self.ptt(False)
 
     async def learn(self):

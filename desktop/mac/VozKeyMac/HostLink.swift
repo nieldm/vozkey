@@ -9,6 +9,8 @@ final class HostLink: NSObject {
 
     static let service = CBUUID(string: "59955853-3d47-4faa-be9a-2a65ec739a65")
     static let host = CBUUID(string: "3f6b2c1e-8d4a-4b7e-9c21-5e0d7a4f91b3")
+    /// Panel actions from the phone, forwarded by the board: [kind, argument].
+    static let action = CBUUID(string: "c4e8a0b2-5d31-4a7f-8e19-6b2f0d93a7c5")
 
     private(set) var state: State = .bluetoothOff
     private(set) var lastError: String?
@@ -17,6 +19,8 @@ final class HostLink: NSObject {
     private var hostChar: CBCharacteristic?
     /// Sent again once the link is (re)established.
     private var focus = ""
+    /// Called for each panel action the board forwards.
+    var onAction: ((HostAction) -> Void)?
 
     override init() {
         super.init()
@@ -96,7 +100,7 @@ extension HostLink: CBCentralManagerDelegate {
 extension HostLink: CBPeripheralDelegate {
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
         guard let s = p.services?.first(where: { $0.uuid == Self.service }) else { return }
-        p.discoverCharacteristics([Self.host], for: s)
+        p.discoverCharacteristics([Self.host, Self.action], for: s)
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
@@ -107,7 +111,15 @@ extension HostLink: CBPeripheralDelegate {
         }
         lastError = nil
         state = .ready
+        if let action = s.characteristics?.first(where: { $0.uuid == Self.action }) {
+            p.setNotifyValue(true, for: action)
+        }
         if !focus.isEmpty { write(HostFrame.focus(focus)) }
+    }
+
+    func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
+        guard c.uuid == Self.action, let data = c.value, let action = HostAction(data) else { return }
+        onAction?(action)
     }
 
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {

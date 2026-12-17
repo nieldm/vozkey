@@ -26,6 +26,8 @@ final class Model {
     let link = HostLink()
     private(set) var talking = false
     private(set) var focus = ""
+    /// The last panel action and its error, if any, for the menu.
+    private(set) var lastAction: String?
     private var hotkey: Hotkey?
 
     var choice: HotkeyChoice {
@@ -48,6 +50,10 @@ final class Model {
         mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .hold
         hotkey = Hotkey { [weak self] down in self?.key(down) }
         hotkey?.register(choice)
+        link.onAction = { [weak self] action in
+            let error = HostActions.run(action)
+            self?.lastAction = error ?? "\(action.kind) \(action.argument)"
+        }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.updateFocus() } }
@@ -99,6 +105,9 @@ struct MenuContent: View {
                 Text(error).font(.caption).foregroundStyle(.orange)
             }
             LabeledContent("En foco", value: model.focus.isEmpty ? "—" : model.focus)
+            if let action = model.lastAction {
+                LabeledContent("Última acción", value: action).font(.caption)
+            }
             Divider()
             Picker("Atajo", selection: $model.choice) {
                 ForEach(HotkeyChoice.presets) { Text($0.label).tag($0) }

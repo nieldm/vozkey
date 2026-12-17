@@ -29,3 +29,15 @@ struct PTTModeTests {
         #expect(PTTMode.next(mode: .toggle, talking: true, keyDown: false) == nil)
     }
 }
+
+struct HostActionTests {
+    @Test func parsesKindAndArgument() {
+        #expect(HostAction(Data([0x01]) + Data("Safari".utf8)) == HostAction(Data([1, 0x53, 0x61, 0x66, 0x61, 0x72, 0x69])))
+        let a = HostAction(Data([0x07]) + Data("AirPods".utf8))
+        #expect(a?.kind == .audioOutput)
+        #expect(a?.argument == "AirPods")
+        #expect(HostAction(Data([0x08]))?.kind == .playPause)
+        #expect(HostAction(Data([0x00])) == nil)
+        #expect(HostAction(Data()) == nil)
+    }
+}
