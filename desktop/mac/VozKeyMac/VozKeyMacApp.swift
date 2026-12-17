@@ -1,3 +1,4 @@
+import ApplicationServices
 import AppKit
 import Observation
 import ServiceManagement
@@ -53,6 +54,19 @@ final class Model {
         link.onAction = { [weak self] action in
             let error = HostActions.run(action)
             self?.lastAction = error ?? "\(action.kind) \(action.argument)"
+            self?.sendApps(force: action.kind == .refresh)
+        }
+        link.onReady = { [weak self] in self?.sendApps(force: true) }
+        // Window titles and window switching need Accessibility; ask once at launch.
+        AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.sendApps() }
+            }
+        }
+        // Window titles change without a notification: look every few seconds, send on change.
+        Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.sendApps() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -72,12 +86,24 @@ final class Model {
         link.setPTT(on)
     }
 
+    private var sentApps: ClientState?
+
+    /// Sends the open apps and windows when they changed (or always, when forced).
+    func sendApps(force: Bool = false) {
+        let state = OpenApps.snapshot()
+        guard force || state != sentApps, link.state == .ready,
+              let json = try? JSONEncoder().encode(state) else { return }
+        sentApps = state
+        link.send(message: json)
+    }
+
     private func updateFocus() {
         let app = NSWorkspace.shared.frontmostApplication
         let name = app?.localizedName ?? app?.bundleIdentifier ?? ""
         guard name != focus else { return }
         focus = name
         link.setFocus(name)
+        sendApps()
     }
 }
 

@@ -41,3 +41,21 @@ struct HostActionTests {
         #expect(HostAction(Data()) == nil)
     }
 }
+
+struct DataFrameTests {
+    @Test func chunksWithIndexAndLastBit() {
+        let frames = DataFrames.frames(Data(repeating: 7, count: 250))
+        #expect(frames.count == 3)
+        #expect(frames.map { $0[1] } == [0x00, 0x01, 0x82])
+        #expect(frames.map { $0.count } == [122, 122, 12])
+        #expect(frames.allSatisfy { $0[0] == 0x03 })
+    }
+
+    @Test func emptyMessageIsOneLastChunk() {
+        #expect(DataFrames.frames(Data()) == [Data([0x03, 0x80])])
+    }
+
+    @Test func tooLongIsDropped() {
+        #expect(DataFrames.frames(Data(count: 120 * 129)).isEmpty)
+    }
+}

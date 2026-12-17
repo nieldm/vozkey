@@ -1,15 +1,115 @@
 import SwiftUI
 
-/// A grid of buttons that run actions on the active target, like a Stream Deck.
-/// Buttons tied to an app show only while that app is in focus.
+/// The panel: swipeable pages of buttons that run actions on the targets, like a Stream Deck.
+/// The first page lists the apps and windows open on the target, as its client reports them.
 struct PadView: View {
     let link: VozKeyLink
     let focus: String?
     @Bindable var store: PadStore
     @Environment(\.theme) private var theme
+    @State private var page: String = PadView.appsPage
     @State private var editing = false
     @State private var status = ""
-    @State private var editingID: PadButton.ID?
+    @State private var editingButton: ButtonRef?
+    @State private var renaming = false
+    @State private var newName = ""
+
+    static let appsPage = "apps"
+
+    struct ButtonRef: Hashable { let page: PadPage.ID; let button: PadButton.ID }
+
+    private var pageIndex: Int? { store.pages.firstIndex { $0.id.uuidString == page } }
+
+    var body: some View {
+        TabView(selection: $page) {
+            OpenAppsPage(link: link, pages: store.pages, status: $status, add: add)
+                .tag(Self.appsPage)
+            ForEach($store.pages) { $p in
+                PadGrid(link: link, focus: focus, page: $p, editing: editing, status: $status) { id in
+                    editingButton = ButtonRef(page: p.id, button: id)
+                }
+                .tag(p.id.uuidString)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .always))
+        .indexViewStyle(.page(backgroundDisplayMode: .always))
+        .safeAreaInset(edge: .bottom) {
+            if !status.isEmpty {
+                Text(status)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .padding(.bottom, 36)
+                    .accessibilityIdentifier("padStatus")
+            }
+        }
+        .themedScreen()
+        .navigationTitle(pageIndex.map { store.pages[$0].name } ?? "Apps abiertas")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if pageIndex != nil {
+                Button(editing ? "Hecho" : "Editar") { editing.toggle() }
+                    .accessibilityIdentifier("padEdit")
+            }
+            Menu {
+                Button("Nueva página", systemImage: "plus.rectangle.on.rectangle") {
+                    let new = PadPage(name: "Página \(store.pages.count + 1)", buttons: [])
+                    store.pages.append(new)
+                    page = new.id.uuidString
+                    editing = true
+                }
+                if let i = pageIndex {
+                    Button("Renombrar página", systemImage: "pencil") {
+                        newName = store.pages[i].name
+                        renaming = true
+                    }
+                    Button("Borrar página", systemImage: "trash", role: .destructive) {
+                        store.pages.remove(at: i)
+                        page = Self.appsPage
+                    }
+                    .disabled(store.pages.count == 1)
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .accessibilityIdentifier("padMenu")
+        }
+        .alert("Nombre de la página", isPresented: $renaming) {
+            TextField("Nombre", text: $newName)
+            Button("Guardar") { if let i = pageIndex, !newName.isEmpty { store.pages[i].name = newName } }
+            Button("Cancelar", role: .cancel) {}
+        }
+        .navigationDestination(item: $editingButton) { ref in
+            if let p = store.pages.firstIndex(where: { $0.id == ref.page }),
+               let b = store.pages[p].buttons.firstIndex(where: { $0.id == ref.button }) {
+                PadButtonEditor(button: $store.pages[p].buttons[b]) {
+                    store.pages[p].buttons.remove(at: b)
+                    editingButton = nil
+                }
+            }
+        }
+        .onAppear {
+            // A desktop client answers with its open apps and windows.
+            Task { try? await link.send(command: VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget,
+                                                                          HostAction(kind: .refresh))) }
+        }
+    }
+
+    private func add(_ button: PadButton, to pageID: PadPage.ID) {
+        guard let i = store.pages.firstIndex(where: { $0.id == pageID }) else { return }
+        store.pages[i].buttons.append(button)
+        status = "«\(button.title)» añadido a \(store.pages[i].name)"
+    }
+}
+
+/// One page of buttons.
+private struct PadGrid: View {
+    let link: VozKeyLink
+    let focus: String?
+    @Binding var page: PadPage
+    let editing: Bool
+    @Binding var status: String
+    let edit: (PadButton.ID) -> Void
+    @Environment(\.theme) private var theme
 
     private let columns = [GridItem(.adaptive(minimum: 100), spacing: 12)]
 
@@ -22,61 +122,76 @@ struct PadView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(editing ? store.items : PadStore.visible(store.items, focus: focus)) { button in
-                    tile(button)
+                ForEach(editing ? page.buttons : PadStore.visible(page.buttons, focus: focus)) { button in
+                    Button {
+                        if editing { edit(button.id) } else { run(button) }
+                    } label: {
+                        PadTile(title: button.title, symbol: button.symbol,
+                                subtitle: button.isAppSpecific ? button.app : nil)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!editing && link.state != .ready)
+                    .accessibilityIdentifier("pad.\(button.title)")
                 }
                 if editing {
                     Button {
                         let new = PadButton(title: "Nuevo", symbol: "square",
                                             action: .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))]))
-                        store.items.append(new)
-                        editingID = new.id
+                        page.buttons.append(new)
+                        edit(new.id)
                     } label: {
-                        tileLabel(title: "Añadir", symbol: "plus", subtitle: nil, dashed: true)
+                        PadTile(title: "Añadir", symbol: "plus", subtitle: nil, dashed: true)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("padAdd")
                 }
             }
-            if !status.isEmpty {
-                Text(status)
-                    .font(theme.fonts.caption)
-                    .foregroundStyle(theme.palette.secondaryText)
-                    .accessibilityIdentifier("padStatus")
+            .padding(.bottom, 40)
+        }
+        .padding(.horizontal)
+        .overlay {
+            if page.buttons.isEmpty && !editing {
+                ContentUnavailableView("Página vacía", systemImage: "square.grid.2x2",
+                                       description: Text("Pulsa Editar para añadir botones, o guarda apps desde Apps abiertas."))
             }
         }
-        .padding()
-        .themedScreen()
-        .navigationTitle("Panel")
-        .toolbar {
-            Button(editing ? "Hecho" : "Editar") { editing.toggle() }
-                .accessibilityIdentifier("padEdit")
-        }
-        .navigationDestination(item: $editingID) { id in
-            if let i = store.items.firstIndex(where: { $0.id == id }) {
-                PadButtonEditor(button: $store.items[i]) {
-                    store.items.remove(at: i)
-                    editingID = nil
+    }
+
+    private func run(_ button: PadButton) {
+        Task {
+            do {
+                switch button.action {
+                case .keys(let steps):
+                    for segment in Shortcut.segments(steps) {
+                        switch segment {
+                        case .text: break
+                        case .fixed(let text):
+                            if !text.isEmpty { try await link.send(text: text) }
+                        case .keys(let keys):
+                            try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
+                        }
+                    }
+                case .host(let action):
+                    try await link.send(command: VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget, action))
                 }
+                status = button.title
+            } catch {
+                status = error.localizedDescription
             }
         }
     }
+}
 
-    private func tile(_ button: PadButton) -> some View {
-        Button {
-            if editing { editingID = button.id } else { run(button) }
-        } label: {
-            tileLabel(title: button.title, symbol: button.symbol,
-                      subtitle: button.isAppSpecific ? button.app : nil, dashed: false)
-        }
-        .buttonStyle(.plain)
-        .disabled(!editing && link.state != .ready)
-        .accessibilityIdentifier("pad.\(button.title)")
-    }
+struct PadTile: View {
+    let title: String
+    let symbol: String
+    let subtitle: String?
+    var dashed = false
+    @Environment(\.theme) private var theme
 
-    private func tileLabel(title: String, symbol: String, subtitle: String?, dashed: Bool) -> some View {
+    var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : 16)
-        return VStack(spacing: 6) {
+        VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.title)
                 .frame(height: 34)
@@ -101,25 +216,77 @@ struct PadView: View {
         }
         .contentShape(shape)
     }
+}
 
-    private func run(_ button: PadButton) {
+/// Apps and windows open on each target that has a client. Tap to switch; the menu saves
+/// an app as a button on one of the pages.
+private struct OpenAppsPage: View {
+    let link: VozKeyLink
+    let pages: [PadPage]
+    @Binding var status: String
+    let add: (PadButton, PadPage.ID) -> Void
+    @Environment(\.theme) private var theme
+
+    private var reporting: [VozKeyProtocol.Target] {
+        link.targets.filter { link.clients[$0.id] != nil }
+    }
+
+    var body: some View {
+        List {
+            ForEach(reporting, id: \.id) { target in
+                Section(target.label) {
+                    ForEach(link.clients[target.id]?.apps ?? []) { app in
+                        row(app, slot: target.id)
+                    }
+                }
+                .themedRow()
+            }
+        }
+        .padding(.bottom, 30)
+        .themedScreen()
+        .overlay {
+            if reporting.isEmpty {
+                ContentUnavailableView("Sin apps", systemImage: "macwindow",
+                                       description: Text("Abre la app de VozKey en el Mac para ver aquí sus apps y ventanas."))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ app: ClientState.App, slot: UInt8) -> some View {
+        Button {
+            send(slot, HostAction(kind: .activateApp, argument: app.id), app.name)
+        } label: {
+            HStack {
+                Label(app.name, systemImage: "macwindow")
+                    .font(theme.fonts.body.weight(app.active ? .semibold : .regular))
+                Spacer()
+                if app.active { Image(systemName: "circle.fill").font(.caption2).foregroundStyle(theme.palette.success) }
+            }
+        }
+        .contextMenu {
+            ForEach(pages) { page in
+                Button("Añadir a «\(page.name)»", systemImage: "plus") { add(PadStore.appButton(app), page.id) }
+            }
+        }
+        .accessibilityIdentifier("app.\(app.name)")
+        ForEach(Array(app.windows.enumerated()), id: \.offset) { i, title in
+            Button {
+                send(slot, HostAction(kind: .focusWindow, argument: "\(app.id)\t\(i)\t\(title)"), title)
+            } label: {
+                Label(title.isEmpty ? "Ventana sin título" : title, systemImage: "rectangle")
+                    .font(theme.fonts.caption)
+                    .padding(.leading, 24)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private func send(_ slot: UInt8, _ action: HostAction, _ label: String) {
         Task {
             do {
-                switch button.action {
-                case .keys(let steps):
-                    for segment in Shortcut.segments(steps) {
-                        switch segment {
-                        case .text: break
-                        case .fixed(let text):
-                            if !text.isEmpty { try await link.send(text: text) }
-                        case .keys(let keys):
-                            try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
-                        }
-                    }
-                case .host(let action):
-                    try await link.send(command: VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget, action))
-                }
-                status = button.title
+                try await link.send(command: VozKeyProtocol.hostAction(target: slot, action))
+                status = label
             } catch {
                 status = error.localizedDescription
             }
@@ -205,7 +372,7 @@ struct PadButtonEditor: View {
         } set: { button.action = .host($0) }
         Section("Acción") {
             Picker("Acción", selection: binding.kind) {
-                ForEach(HostAction.Kind.allCases, id: \.self) { Label($0.name, systemImage: $0.symbol).tag($0) }
+                ForEach(HostAction.Kind.editable + (HostAction.Kind.editable.contains(action.kind) ? [] : [action.kind]), id: \.self) { Label($0.name, systemImage: $0.symbol).tag($0) }
             }
             if let arg = action.kind.argument {
                 TextField(arg.example, text: binding.argument)

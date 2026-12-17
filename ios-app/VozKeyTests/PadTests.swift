@@ -18,11 +18,46 @@ struct PadTests {
         #expect(long.count == 3 + 64)
     }
 
-    @Test func buttonsSurviveSaveAndLoad() {
+    @Test func pagesSurviveSaveAndLoad() {
         let defaults = UserDefaults(suiteName: "PadTests")!
         defaults.removePersistentDomain(forName: "PadTests")
         let store = PadStore(defaults: defaults, key: "pad")
-        store.items = [PadButton(title: "Salida", symbol: "headphones", action: .host(HostAction(kind: .audioOutput, argument: "AirPods")))]
-        #expect(PadStore(defaults: defaults, key: "pad").items == store.items)
+        store.pages.append(PadPage(name: "Juegos", buttons: [PadButton(title: "Salida", symbol: "headphones",
+                                                                     action: .host(HostAction(kind: .audioOutput, argument: "AirPods")))]))
+        #expect(PadStore(defaults: defaults, key: "pad").pages == store.pages)
+    }
+
+    @Test func oneListBecomesTheFirstPage() throws {
+        let defaults = UserDefaults(suiteName: "PadTestsLegacy")!
+        defaults.removePersistentDomain(forName: "PadTestsLegacy")
+        let old = [PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: 0x28)]))]
+        defaults.set(try JSONEncoder().encode(old), forKey: PadStore.legacyKey)
+        let store = PadStore(defaults: defaults, key: "pad")
+        #expect(store.pages.count == 1)
+        #expect(store.pages[0].buttons == old)
+    }
+
+    @Test func savedAppSwitchesToIt() {
+        let b = PadStore.appButton(ClientState.App(id: "com.mitchellh.ghostty", name: "Ghostty", active: true, windows: []))
+        #expect(b.title == "Ghostty")
+        #expect(b.action == .host(HostAction(kind: .activateApp, argument: "com.mitchellh.ghostty")))
+    }
+}
+
+struct DataAssemblerTests {
+    @Test func joinsChunksPerSlot() {
+        var a = DataAssembler()
+        #expect(a.feed(Data([1, 0x00]) + Data("{\"ap".utf8)) == nil)
+        #expect(a.feed(Data([0, 0x80]) + Data("x".utf8))! == (0, Data("x".utf8)))
+        let done = a.feed(Data([1, 0x81]) + Data("ps\":[]}".utf8))
+        #expect(done?.slot == 1)
+        #expect(try! JSONDecoder().decode(ClientState.self, from: done!.message) == ClientState(apps: []))
+    }
+
+    @Test func gapDropsTheMessage() {
+        var a = DataAssembler()
+        _ = a.feed(Data([0, 0x00, 1]))
+        #expect(a.feed(Data([0, 0x82, 3])) == nil)
+        #expect(a.feed(Data([0, 0x81, 2])) == nil)
     }
 }

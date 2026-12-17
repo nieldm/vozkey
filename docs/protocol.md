@@ -24,6 +24,7 @@ Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
 | `host` | `3f6b2c1e-8d4a-4b7e-9c21-5e0d7a4f91b3` | Write (con respuesta), cifrado. Solo destinos |
 | `focus` | `9a1d47c2-6e3b-4f08-a5d6-2b8c0e71f4a9` | Notify, al iPhone |
 | `action` | `c4e8a0b2-5d31-4a7f-8e19-6b2f0d93a7c5` | Notify, a los clientes de escritorio |
+| `data` | `5b7d2e91-0c46-4f3a-9d82-71e4a6c3b0f8` | Notify, al iPhone |
 
 **`host`.** Lo escribe el cliente de escritorio (app del Mac, plugin de la Deck) sobre su propia conexión de teclado. La placa sabe el hueco por la conexión; una conexión que no es un destino recibe "write not permitted".
 
@@ -31,8 +32,11 @@ Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
 | --- | --- | --- |
 | 0x01 | PTT | 1 byte: 1 pulsado, 0 suelto. Se refleja en `status` byte 4 bit 4 |
 | 0x02 | FOCUS | nombre de la app en foco, UTF-8, hasta 32 bytes. Vacío = sin dato |
+| 0x03 | DATA | `seq` (1) y hasta 120 bytes de un mensaje para el iPhone. Bits 0–6 de `seq`: número de trozo (0–127); bit 7: último trozo |
 
 **`focus`.** `[hueco, nombre UTF-8]`, una notificación por destino cuando cambia. Al desconectarse un destino llega su hueco con nombre vacío.
+
+**`data`.** `[hueco, seq, trozo]`. La placa reenvía cada trozo DATA al iPhone en cuanto llega, sin juntarlos ni leerlos. El iPhone junta los trozos de cada hueco: el trozo 0 empieza un mensaje y un salto en la numeración lo descarta. Si la cola de la placa está llena, la escritura falla y el cliente reintenta. El mensaje es JSON: `{"apps":[{"id":"com.apple.Safari","name":"Safari","active":true,"windows":["Inicio"]}]}`. El cliente lo manda cuando cambia y cuando recibe la acción 14.
 
 **`action`.** `[acción, argumento UTF-8]`, reenviado desde HOST_ACTION a cada cliente de los destinos pedidos que esté suscrito. Las acciones están en la tabla de HOST_ACTION.
 
@@ -84,6 +88,9 @@ El primer byte es el tipo.
 | 7 | Salida de audio | parte del nombre | CoreAudio | `pactl set-default-sink` |
 | 8, 9, 10 | Play/pausa, siguiente, anterior | — | teclas multimedia (Accesibilidad) | MPRIS |
 | 11 | Abrir enlace | URL | NSWorkspace | `steam` o `xdg-open` |
+| 12 | Cambiar a app | identificador de la app | activar o abrir | — |
+| 13 | Cambiar a ventana | `id⇥índice⇥título` | Accesibilidad: la ventana con ese título, si no la del índice | — |
+| 14 | Actualizar | — | manda `data` con las apps abiertas | — |
 
 **TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
 

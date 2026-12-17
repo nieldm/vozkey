@@ -6,7 +6,11 @@ import Observation
 struct HostAction: Codable, Hashable, Sendable {
     enum Kind: UInt8, Codable, CaseIterable, Sendable {
         case openApp = 1, runShortcut, volumeUp, volumeDown, mute, setVolume, audioOutput,
-             playPause, next, previous, openURL
+             playPause, next, previous, openURL, activateApp, focusWindow, refresh
+
+        /// Kinds a user picks in the button editor; the rest come from the open-apps page.
+        static let editable: [Kind] = [.openApp, .runShortcut, .volumeUp, .volumeDown, .mute, .setVolume,
+                                       .audioOutput, .playPause, .next, .previous, .openURL]
 
         var name: String {
             switch self {
@@ -21,6 +25,9 @@ struct HostAction: Codable, Hashable, Sendable {
             case .next: "Siguiente"
             case .previous: "Anterior"
             case .openURL: "Abrir enlace"
+            case .activateApp: "Cambiar a app"
+            case .focusWindow: "Cambiar a ventana"
+            case .refresh: "Actualizar apps"
             }
         }
 
@@ -37,6 +44,9 @@ struct HostAction: Codable, Hashable, Sendable {
             case .next: "forward"
             case .previous: "backward"
             case .openURL: "link"
+            case .activateApp: "macwindow"
+            case .focusWindow: "macwindow.on.rectangle"
+            case .refresh: "arrow.clockwise"
             }
         }
 
@@ -48,6 +58,7 @@ struct HostAction: Codable, Hashable, Sendable {
             case .setVolume: ("Volumen 0–100", "30")
             case .audioOutput: ("Dispositivo", "AirPods")
             case .openURL: ("Enlace", "steam://rungameid/570")
+            case .activateApp: ("Identificador de la app", "com.apple.Safari")
             default: nil
             }
         }
@@ -89,34 +100,51 @@ struct PadButton: Codable, Hashable, Identifiable, Sendable {
     ]
 }
 
+/// One swipeable page of the panel.
+struct PadPage: Codable, Hashable, Identifiable, Sendable {
+    var id = UUID()
+    var name: String
+    var buttons: [PadButton]
+}
+
 @Observable
 final class PadStore {
     static let shared = PadStore()
     private let defaults: UserDefaults
     private let key: String
+    /// v1 stored one flat list of buttons; it becomes the first page.
+    static let legacyKey = "VozKeyPad.v1"
 
-    var items: [PadButton] {
+    var pages: [PadPage] {
         didSet { save() }
     }
 
-    init(defaults: UserDefaults = .standard, key: String = "VozKeyPad.v1") {
+    init(defaults: UserDefaults = .standard, key: String = "VozKeyPad.v2") {
         self.defaults = defaults
         self.key = key
         if let data = defaults.data(forKey: key),
-           let saved = try? JSONDecoder().decode([PadButton].self, from: data) {
-            items = saved
+           let saved = try? JSONDecoder().decode([PadPage].self, from: data) {
+            pages = saved
+        } else if let data = defaults.data(forKey: Self.legacyKey),
+                  let buttons = try? JSONDecoder().decode([PadButton].self, from: data) {
+            pages = [PadPage(name: "Panel", buttons: buttons)]
         } else {
-            items = PadButton.defaults
+            pages = [PadPage(name: "Panel", buttons: PadButton.defaults)]
         }
     }
 
-    /// The buttons for the app in focus: that app's own page first, then the general ones.
+    /// The buttons for the app in focus: that app's own buttons first, then the general ones.
     static func visible(_ items: [PadButton], focus: String?) -> [PadButton] {
         let usable = items.filter { $0.applies(focus: focus) }
         return usable.filter(\.isAppSpecific) + usable.filter { !$0.isAppSpecific }
     }
 
+    /// A button that switches to an app seen on the open-apps page.
+    static func appButton(_ app: ClientState.App) -> PadButton {
+        PadButton(title: app.name, symbol: "macwindow", action: .host(HostAction(kind: .activateApp, argument: app.id)))
+    }
+
     private func save() {
-        if let data = try? JSONEncoder().encode(items) { defaults.set(data, forKey: key) }
+        if let data = try? JSONEncoder().encode(pages) { defaults.set(data, forKey: key) }
     }
 }

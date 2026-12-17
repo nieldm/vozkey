@@ -88,6 +88,15 @@ struct host_action {
 	uint8_t data[2 + HOST_ARG_MAX];
 };
 K_MSGQ_DEFINE(host_action_q, sizeof(struct host_action), 4, 1);
+
+/* Client data for the phone (open apps, windows): [seq, payload] chunks relayed as they come,
+ * as [slot, seq, payload]. The board never reassembles or reads them. */
+#define DATA_CHUNK_MAX 120
+struct data_chunk {
+	uint8_t len;
+	uint8_t data[2 + DATA_CHUNK_MAX];
+};
+K_MSGQ_DEFINE(data_q, sizeof(struct data_chunk), 8, 1);
 static bool queue_host_action(const uint8_t *p, uint16_t len);
 
 static struct vk_addr addr_of(struct bt_conn *conn)
@@ -870,9 +879,12 @@ static struct bt_uuid_128 vozkey_focus = BT_UUID_INIT_128(
 	BT_UUID_128_ENCODE(0x9a1d47c2, 0x6e3b, 0x4f08, 0xa5d6, 0x2b8c0e71f4a9));
 static struct bt_uuid_128 vozkey_action = BT_UUID_INIT_128(
 	BT_UUID_128_ENCODE(0xc4e8a0b2, 0x5d31, 0x4a7f, 0x8e19, 0x6b2f0d93a7c5));
+static struct bt_uuid_128 vozkey_data = BT_UUID_INIT_128(
+	BT_UUID_128_ENCODE(0x5b7d2e91, 0x0c46, 0x4f3a, 0x9d82, 0x71e4a6c3b0f8));
 
 #define HOST_PTT 0x01
 #define HOST_FOCUS 0x02
+#define HOST_DATA 0x03
 
 static void set_ptt(int slot, bool on)
 {
@@ -897,6 +909,8 @@ static int slot_of(struct bt_conn *conn)
 	k_mutex_unlock(&tg_lock);
 	return slot;
 }
+
+static struct k_work data_work;
 
 /* Desktop clients (Mac app, Deck plugin) write here over their keyboard link. */
 static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
@@ -933,6 +947,21 @@ static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 			notify_state();
 		}
 		return len;
+	case HOST_DATA: {
+		if (len < 2 || len - 1 > 1 + DATA_CHUNK_MAX) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		struct data_chunk c = {.len = len};
+
+		c.data[0] = slot;
+		memcpy(&c.data[1], &p[1], len - 1);
+		/* Full: the client writes with response, so it sees the error and retries. */
+		if (k_msgq_put(&data_q, &c, K_NO_WAIT) != 0) {
+			return BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
+		}
+		k_work_submit(&data_work);
+		return len;
+	}
 	default:
 		return BT_GATT_ERR(ATT_ERR_UNKNOWN_TYPE);
 	}
@@ -965,7 +994,33 @@ BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
 		       BT_GATT_CCC(focus_ccc_changed, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT),
 		       BT_GATT_CHARACTERISTIC(&vozkey_action.uuid, BT_GATT_CHRC_NOTIFY,
 					      BT_GATT_PERM_NONE, NULL, NULL, NULL),
+		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT),
+		       BT_GATT_CHARACTERISTIC(&vozkey_data.uuid, BT_GATT_CHRC_NOTIFY,
+					      BT_GATT_PERM_NONE, NULL, NULL, NULL),
 		       BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE_ENCRYPT));
+
+/* Relays client data chunks to the phone (attrs[18] is `data`). */
+static void data_fn(struct k_work *w)
+{
+	struct data_chunk c;
+
+	while (k_msgq_get(&data_q, &c, K_NO_WAIT) == 0) {
+		struct bt_conn *ctrl = NULL;
+
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		if (control_conn) {
+			ctrl = bt_conn_ref(control_conn);
+		}
+		k_mutex_unlock(&tg_lock);
+		if (ctrl) {
+			int err = bt_gatt_notify(ctrl, &vozkey.attrs[18], c.data, c.len);
+			if (err) {
+				LOG_WRN("data from slot %u not sent: %d", c.data[0], err);
+			}
+			bt_conn_unref(ctrl);
+		}
+	}
+}
 
 /* Sends each queued panel action to the clients of its target (attrs[15] is `action`). */
 static void host_action_fn(struct k_work *w)
@@ -1228,6 +1283,8 @@ static void fatal(const char *what, int err)
 int main(void)
 {
 	int err;
+
+	k_work_init(&data_work, data_fn);
 
 	/* Give a console up to 5 s to open so boot logs are not lost. */
 	const struct device *con = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));

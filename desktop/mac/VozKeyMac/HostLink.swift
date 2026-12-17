@@ -29,6 +29,14 @@ final class HostLink: NSObject {
 
     func setPTT(_ on: Bool) { write(HostFrame.ptt(on)) }
 
+    /// Sends a message for the phone in DATA chunks, in order (writes with response queue up).
+    func send(message: Data) {
+        for frame in DataFrames.frames(message) { write(frame) }
+    }
+
+    /// Called once the link is ready, so the model can send its state.
+    var onReady: (() -> Void)?
+
     func setFocus(_ app: String) {
         focus = app
         write(HostFrame.focus(app))
@@ -112,6 +120,7 @@ extension HostLink: CBPeripheralDelegate {
         if let action = s.characteristics?.first(where: { $0.uuid == Self.action }) {
             p.setNotifyValue(true, for: action)
         }
+        onReady?()
         if !focus.isEmpty { write(HostFrame.focus(focus)) }
     }
 

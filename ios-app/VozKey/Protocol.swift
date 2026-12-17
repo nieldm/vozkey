@@ -9,6 +9,8 @@ enum VozKeyProtocol {
     static let targets = CBUUID(string: "7c12b60e-01bf-45d0-965f-1eabf6947bc7")
     /// [slot, app name UTF-8]: the app in focus on a target, from its desktop client.
     static let focus = CBUUID(string: "9a1d47c2-6e3b-4f08-a5d6-2b8c0e71f4a9")
+    /// [slot, seq, JSON chunk]: open apps and windows from a desktop client.
+    static let data = CBUUID(string: "5b7d2e91-0c46-4f3a-9d82-71e4a6c3b0f8")
 
     static func parseFocus(_ data: Data) -> (slot: UInt8, app: String)? {
         guard let slot = data.first else { return nil }

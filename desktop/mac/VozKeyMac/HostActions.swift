@@ -5,7 +5,7 @@ import CoreAudio
 struct HostAction: Equatable {
     enum Kind: UInt8 {
         case openApp = 1, runShortcut, volumeUp, volumeDown, mute, setVolume, audioOutput,
-             playPause, next, previous, openURL
+             playPause, next, previous, openURL, activateApp, focusWindow, refresh
     }
 
     let kind: Kind
@@ -48,6 +48,12 @@ enum HostActions {
             return mediaKey(17) // NX_KEYTYPE_NEXT
         case .previous:
             return mediaKey(18) // NX_KEYTYPE_PREVIOUS
+        case .activateApp:
+            return OpenApps.activate(arg)
+        case .focusWindow:
+            return OpenApps.focusWindow(action.argument)
+        case .refresh:
+            return nil // the model answers with the open apps
         }
     }
 
