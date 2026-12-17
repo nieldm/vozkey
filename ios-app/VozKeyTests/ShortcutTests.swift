@@ -110,7 +110,7 @@ struct FixedTextTests {
     }
 
     @Test func oldSavedStepsStillDecode() throws {
-        let old = #"{"modifiers":8,"key":20}"#.data(using: .utf8)!
+        let old = Data(#"{"modifiers":8,"key":20}"#.utf8)
         #expect(try JSONDecoder().decode(KeyCombo.self, from: old) == KeyCombo(modifiers: 8, key: 20))
     }
 }

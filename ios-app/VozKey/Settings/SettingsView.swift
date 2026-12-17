@@ -214,7 +214,8 @@ struct PushToTalkView: View {
             Section {
                 Toggle("Push to talk desde el Mac o la Deck", isOn: $ptt.enabled)
             } footer: {
-                Text("Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPhone.")
+                Text("Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. "
+                     + "Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPhone.")
             }
         }
         .navigationTitle("Push to talk")

@@ -239,21 +239,25 @@ extension VozKeyLink: CBPeripheralDelegate {
                 status = new
                 onStatus?(value)
             case VozKeyProtocol.targets: targets = try VozKeyProtocol.Target.list(value)
-            case VozKeyProtocol.focus:
-                if let (slot, app) = VozKeyProtocol.parseFocus(value) {
-                    focus[slot] = app.isEmpty ? nil : app
-                    if app.isEmpty { clients[slot] = nil } // the target disconnected
-                }
-            case VozKeyProtocol.data:
-                if let (slot, json) = assembler.feed(value),
-                   let state = try? JSONDecoder().decode(ClientState.self, from: json) {
-                    clients[slot] = state
-                }
+            case VozKeyProtocol.focus: receiveFocus(value)
+            case VozKeyProtocol.data: receiveData(value)
             default: break
             }
         } catch {
             lastError = "Respuesta no válida de la placa"
         }
+    }
+
+    private func receiveFocus(_ value: Data) {
+        guard let (slot, app) = VozKeyProtocol.parseFocus(value) else { return }
+        focus[slot] = app.isEmpty ? nil : app
+        if app.isEmpty { clients[slot] = nil } // the target disconnected
+    }
+
+    private func receiveData(_ value: Data) {
+        guard let (slot, json) = assembler.feed(value),
+              let state = try? JSONDecoder().decode(ClientState.self, from: json) else { return }
+        clients[slot] = state
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
