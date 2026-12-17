@@ -41,7 +41,7 @@ VozKey/
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandRunner*, PostProcessor,
                Abbreviations, History, HistoryView, CorrectionSheet
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
-  Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView,
+  Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*,
                PadButtonEditor*, QuickControls*, QuickControlsView
   Targets/     TargetsView, StatusCard, FocusProfiles
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
@@ -58,6 +58,7 @@ LiveActivity/  the extension
 | `Board/KeyCombo.swift` | `KeyCombo`, `HIDKey` in `Shortcuts.swift`; `Shortcut.maxSteps` becomes a `VozKeyProtocol` constant |
 | `QuickControls.swift` | `QuickSlot`, `QuickLayout`, `QuickControls` in `Pad.swift` |
 | `PadButtonEditor.swift` | `PadView.swift` |
+| `OpenAppsView.swift` | `OpenAppsPage` and `Monogram` in `PadView.swift` |
 | `SettingsView.swift`, `ShortcutEditor.swift` | `ShortcutsView.swift` (keeps the shortcuts list); `PushToTalkView` from `PushToTalk.swift` |
 
 ## Order of the migration
