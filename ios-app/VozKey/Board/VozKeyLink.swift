@@ -2,6 +2,14 @@ import CoreBluetooth
 import Foundation
 import Observation
 
+/// The writes a runner makes to the board. `VozKeyLink` sends them over Bluetooth; tests pass
+/// a fake that records them.
+protocol BoardSender: AnyObject {
+    func send(text: String) async throws
+    func send(key: VozKeyProtocol.SpecialKey) async throws
+    func send(command data: Data) async throws
+}
+
 /// The Bluetooth link to the board: find it, stay connected, send writes one at a time.
 @Observable
 final class VozKeyLink: NSObject {
@@ -158,6 +166,8 @@ final class VozKeyLink: NSObject {
         }
     }
 }
+
+extension VozKeyLink: BoardSender {}
 
 extension VozKeyLink: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {

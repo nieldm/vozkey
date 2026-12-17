@@ -1,0 +1,123 @@
+import Foundation
+import Observation
+
+/// Sends dictated text and spoken commands to the board. Holds no UI: the main screen shows
+/// `lastSent` and turns each command into its status text.
+@Observable
+final class CommandRunner {
+    /// The dictated text as last sent, after cleanup and abbreviations.
+    private(set) var lastSent = ""
+    /// The last thing typed was dictated text, so the next text needs a space before it.
+    var needsSpace = false
+
+    private let link: any BoardSender
+    private let board: () -> (active: UInt8?, targets: [VozKeyProtocol.Target])
+    private let stopDictation: () async -> String
+    private let history: HistoryStore
+    private let polish: (String) async -> String
+
+    init(link: any BoardSender,
+         board: @escaping () -> (active: UInt8?, targets: [VozKeyProtocol.Target]),
+         stopDictation: @escaping () async -> String,
+         history: HistoryStore = .shared,
+         polish: @escaping (String) async -> String = {
+             await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
+         }) {
+        self.link = link
+        self.board = board
+        self.stopDictation = stopDictation
+        self.history = history
+        self.polish = polish
+    }
+
+    convenience init(link: VozKeyLink, dictation: Dictation) {
+        self.init(link: link, board: { (link.status?.activeTarget, link.targets) }, stopDictation: { await dictation.stop() })
+    }
+
+    /// Chat mode wraps every message in Enter, so messages never run together there.
+    var chatMode: Bool {
+        let (active, targets) = board()
+        guard let active else { return false }
+        return targets.first { $0.id == active }?.chat ?? false
+    }
+
+    /// Runs a command other than a shortcut (see `press`). False when `switchTo` names no target.
+    func run(_ command: VoiceCommand) async throws -> Bool {
+        if command != .send { needsSpace = false } // a key, shortcut or switch breaks the run of text
+        switch command {
+        case .stop:
+            let rest = await stopDictation()
+            if !rest.isEmpty {
+                try await sendDictated(rest)
+            }
+        case .send, .clear, .shortcut:
+            break
+        case .key(let key):
+            try await link.send(key: key)
+        case .switchTo(let spoken):
+            guard let id = VoiceCommand.resolve(spoken, in: board().targets) else { return false }
+            try await link.send(command: VozKeyProtocol.setTarget(id))
+        }
+        return true
+    }
+
+    /// Dictated text goes out cleaned (if enabled) and with abbreviations expanded.
+    /// The raw dictation is saved to the history first, so a failure never loses it.
+    func sendDictated(_ text: String) async throws {
+        let entry = history.record(text)
+        do {
+            let expanded = await polish(text)
+            lastSent = expanded
+            try await link.send(text: (needsSpace && !chatMode ? " " : "") + expanded)
+            needsSpace = true
+            history.mark(entry, sent: true)
+        } catch {
+            history.mark(entry, sent: false, error: error.localizedDescription)
+            throw error
+        }
+    }
+
+    /// One target: its variant, following the active selection (so a sleeping target wakes).
+    /// Broadcast: each connected slot gets its own variant.
+    func press(_ shortcut: Shortcut, text: String) async throws {
+        let (status, targets) = board()
+        let active = status ?? VozKeyProtocol.broadcastTarget
+        let slots = targets.filter { !$0.isUSB && $0.connected }.map(\.id)
+        let plan = Shortcut.segments(shortcut.steps(for: active == VozKeyProtocol.broadcastTarget ? 0xFF : active))
+        for (i, segment) in plan.enumerated() {
+            switch segment {
+            case .text:
+                if !text.isEmpty { try await sendDictated(text) }
+            case .fixed(let fixed):
+                // Typed as written: no post-processing, abbreviations or automatic space.
+                if !fixed.isEmpty { try await link.send(text: fixed) }
+                needsSpace = false
+            case .keys(let keys):
+                needsSpace = false
+                guard active == VozKeyProtocol.broadcastTarget else {
+                    try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
+                    continue
+                }
+                // Broadcast: each slot gets the matching run of its own variant, when it has one.
+                for slot in slots {
+                    let own = Shortcut.segments(shortcut.steps(for: slot))
+                    let mine = own.count == plan.count ? own[i] : segment
+                    if case .keys(let k) = mine {
+                        try await link.send(command: VozKeyProtocol.keyCombo(target: slot, k))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Auto chat: each slot whose client reports an app gets chat mode on for a chat app
+    /// (WoW), off for any other. Slots with no report are left as the user set them.
+    func followChat(_ focus: [UInt8: String]) {
+        guard FocusProfiles.shared.autoChat else { return }
+        for (slot, app) in focus {
+            let want = FocusProfiles.shared.wantsChat(app)
+            guard let t = board().targets.first(where: { $0.id == slot }), t.chat != want else { continue }
+            Task { try? await link.send(command: VozKeyProtocol.setChatMode(slot: slot, want)) }
+        }
+    }
+}

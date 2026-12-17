@@ -95,8 +95,7 @@ struct PadView: View {
         }
         .onAppear {
             // A desktop client answers with its open apps and windows.
-            Task { try? await link.send(command: VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget,
-                                                                          HostAction(kind: .refresh))) }
+            Task { try? await PadRunner.host(HostAction(kind: .refresh), link: link) }
         }
     }
 
@@ -413,7 +412,7 @@ private struct OpenAppsPage: View {
     private func send(_ slot: UInt8, _ action: HostAction, _ label: String) {
         Task {
             do {
-                try await link.send(command: VozKeyProtocol.hostAction(target: slot, action))
+                try await PadRunner.host(action, target: slot, link: link)
                 status = label
             } catch {
                 status = error.localizedDescription

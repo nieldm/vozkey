@@ -82,7 +82,7 @@ final class PadStore {
 
 /// Runs a pad button on the active target: keys through the board, host actions via the client.
 enum PadRunner {
-    static func run(_ button: PadButton, link: VozKeyLink) async throws {
+    static func run(_ button: PadButton, link: any BoardSender) async throws {
         switch button.action {
         case .keys(let steps):
             for segment in Shortcut.segments(steps) {
@@ -95,7 +95,12 @@ enum PadRunner {
                 }
             }
         case .host(let action):
-            try await link.send(command: VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget, action))
+            try await host(action, link: link)
         }
+    }
+
+    /// A host action for one slot's client, or for each client in the active selection.
+    static func host(_ action: HostAction, target: UInt8 = VozKeyProtocol.broadcastTarget, link: any BoardSender) async throws {
+        try await link.send(command: VozKeyProtocol.hostAction(target: target, action))
     }
 }
