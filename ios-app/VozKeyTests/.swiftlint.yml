@@ -1,0 +1,2 @@
+disabled_rules:
+  - force_try  # a test may crash on a bad fixture
