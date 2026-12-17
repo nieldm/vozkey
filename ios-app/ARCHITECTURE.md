@@ -34,16 +34,16 @@ Design     Theme and the VK* components
 ```
 VozKey/
   Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
-  App/         VozKeyApp, ContentView, PasteView
+  App/         VozKeyApp, ContentView, GamePadView*, PasteView
   Board/       Protocol, VozKeyLink, ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction (the protocol carries them, so they are Board types)
   Design/      Theme
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandRunner*, PostProcessor,
-               Abbreviations, History, HistoryView, CorrectionSheet
+               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
-  Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView,
+  Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*,
                PadButtonEditor*, QuickControls*, QuickControlsView
-  Targets/     TargetsView, StatusCard, FocusProfiles
+  Targets/     TargetsView, StatusCard, ActiveTargetDisplay*, FocusProfiles
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension
@@ -58,6 +58,8 @@ LiveActivity/  the extension
 | `Board/KeyCombo.swift` | `KeyCombo`, `HIDKey` in `Shortcuts.swift`; `Shortcut.maxSteps` becomes a `VozKeyProtocol` constant |
 | `QuickControls.swift` | `QuickSlot`, `QuickLayout`, `QuickControls` in `Pad.swift` |
 | `PadButtonEditor.swift` | `PadView.swift` |
+| `OpenAppsView.swift` | `OpenAppsPage` and `Monogram` in `PadView.swift` |
+| `GamePadView.swift`, `TranscriptView.swift`, `ActiveTargetDisplay.swift` | `ContentView.swift`: the row around the mic, the transcript with `VoiceCommand.highlighted`, and `ActiveTargetDisplay` |
 | `SettingsView.swift`, `ShortcutEditor.swift` | `ShortcutsView.swift` (keeps the shortcuts list); `PushToTalkView` from `PushToTalk.swift` |
 
 ## Order of the migration
