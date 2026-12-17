@@ -13,5 +13,7 @@ appId: com.nieldm.vozkey
     id: shortcutSummary
 - tapOn: "Todas las apps"
 - inputText: "World of Warcraft"
+# The back swipe is ignored while the keyboard is still up.
+- pressKey: Enter
 - runFlow: back.yaml
 - assertVisible: "Solo en World of Warcraft"
