@@ -7,12 +7,16 @@ struct ContentView: View {
     let link: VozKeyLink
     let dictation: Dictation
     @State private var status = ""
-    @State private var lastSent = ""
+    @State private var runner: CommandRunner
     @State private var correcting = false
-    /// The last thing typed was dictated text, so the next text needs a space before it.
-    @State private var needsSpace = false
     @State private var activity = DictationActivity()
     @State private var path: [Screen] = []
+
+    init(link: VozKeyLink, dictation: Dictation) {
+        self.link = link
+        self.dictation = dictation
+        _runner = State(initialValue: CommandRunner(link: link, dictation: dictation))
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -58,7 +62,7 @@ struct ContentView: View {
                     link: linkLabel,
                     linked: link.state == .ready,
                     focus: activeFocus,
-                    chat: activeChatMode,
+                    chat: runner.chatMode,
                     status: link.status
                 )
             }
@@ -68,11 +72,11 @@ struct ContentView: View {
 
             ScrollView {
                 Group {
-                    if dictation.phase == .idle && lastSent.isEmpty {
+                    if dictation.phase == .idle && runner.lastSent.isEmpty {
                         Text(placeholder)
                             .foregroundStyle(theme.palette.tertiaryText)
                     } else {
-                        Text(dictation.phase == .idle ? AttributedString(lastSent) : VoiceCommand.highlighted(dictation.transcript))
+                        Text(dictation.phase == .idle ? AttributedString(runner.lastSent) : VoiceCommand.highlighted(dictation.transcript))
                             .foregroundStyle(dictation.phase == .idle ? theme.palette.secondaryText : theme.palette.text)
                     }
                 }
@@ -89,7 +93,7 @@ struct ContentView: View {
                     .foregroundStyle(theme.palette.secondaryText)
                     .accessibilityIdentifier("status")
                 Spacer()
-                if dictation.phase == .idle, !lastSent.isEmpty {
+                if dictation.phase == .idle, !runner.lastSent.isEmpty {
                     Button("Corregir", systemImage: "character.cursor.ibeam") { correcting = true }
                         .font(theme.fonts.caption)
                         .accessibilityIdentifier("correctButton")
@@ -152,12 +156,12 @@ struct ContentView: View {
         }
         .onChange(of: link.lastError) { _, error in if let error { status = error } }
         .onChange(of: activeFocus, initial: true) { _, app in FocusProfiles.shared.current = app }
-        .onChange(of: link.focus, initial: true) { _, focus in followChat(focus) }
+        .onChange(of: link.focus, initial: true) { _, focus in runner.followChat(focus) }
         .onChange(of: activeTarget) { _, t in
             activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol)
-            needsSpace = false
+            runner.needsSpace = false
         }
-        .sheet(isPresented: $correcting) { CorrectionSheet(text: lastSent) }
+        .sheet(isPresented: $correcting) { CorrectionSheet(text: runner.lastSent) }
     }
 
     private var placeholder: String {
@@ -190,18 +194,18 @@ struct ContentView: View {
                 // The text goes where the first shortcut puts it, or else before any command.
                 var pending = text
                 if !commands.contains(where: { if case .shortcut = $0 { true } else { false } }), !pending.isEmpty {
-                    try await sendDictated(pending)
+                    try await runner.sendDictated(pending)
                     pending = ""
                 }
                 for command in commands {
                     if case .shortcut(let shortcut) = command {
-                        try await press(shortcut, text: pending)
+                        try await runner.press(shortcut, text: pending)
                         pending = ""
                         status = shortcut.phrase
                         activity.command(shortcut.phrase, symbol: "command")
                     } else {
                         if !pending.isEmpty {
-                            try await sendDictated(pending)
+                            try await runner.sendDictated(pending)
                             pending = ""
                         }
                         try await run(command)
@@ -222,98 +226,27 @@ struct ContentView: View {
         return link.appInFront(slot: active)
     }
 
-    /// Auto chat: each slot whose client reports an app gets chat mode on for a chat app
-    /// (WoW), off for any other. Slots with no report are left as the user set them.
-    private func followChat(_ focus: [UInt8: String]) {
-        guard FocusProfiles.shared.autoChat else { return }
-        for (slot, app) in focus {
-            let want = FocusProfiles.shared.wantsChat(app)
-            guard let t = link.targets.first(where: { $0.id == slot }), t.chat != want else { continue }
-            Task { try? await link.send(command: VozKeyProtocol.setChatMode(slot: slot, want)) }
-        }
-    }
-
-    /// Chat mode wraps every message in Enter, so messages never run together there.
-    private var activeChatMode: Bool {
-        guard let id = link.status?.activeTarget else { return false }
-        return link.targets.first { $0.id == id }?.chat ?? false
-    }
-
     private func run(_ command: VoiceCommand) async throws {
-        if command != .send { needsSpace = false } // a key, shortcut or switch breaks the run of text
-                switch command {
-                case .stop:
-                    let rest = await dictation.stop()
-                    if !rest.isEmpty {
-                        try await sendDictated(rest)
-                    }
-                    status = "Terminado"
-                    activity.end(success: true, message: status)
-                case .send, .clear:
-                    status = "Enviado, sigo escuchando…"
-                    activity.command("Enviado", symbol: "paperplane.fill")
-                case .key(let key):
-                    try await link.send(key: key)
-                    status = key == .enter ? "Intro" : "Escape"
-                    activity.command(status, symbol: key == .enter ? "return" : "escape")
-                case .switchTo(let spoken):
-                    guard let id = VoiceCommand.resolve(spoken, in: link.targets) else {
-                        status = "No encuentro el destino «\(spoken)»"
-                        return
-                    }
-                    try await link.send(command: VozKeyProtocol.setTarget(id))
-                    status = "Destino: \(spoken)"
-                    activity.command(spoken, symbol: "arrow.left.arrow.right")
-                case .shortcut:
-                    break // handled with its text in handle()
-                }
-    }
-
-    /// Dictated text goes out cleaned (if enabled) and with abbreviations expanded.
-    /// The raw dictation is saved to the history first, so a failure never loses it.
-    private func sendDictated(_ text: String) async throws {
-        let entry = HistoryStore.shared.record(text)
-        do {
-            let expanded = await PostProcessor.shared.process(text, abbreviations: AbbreviationStore.shared.items)
-            lastSent = expanded
-            try await link.send(text: (needsSpace && !activeChatMode ? " " : "") + expanded)
-            needsSpace = true
-            HistoryStore.shared.mark(entry, sent: true)
-        } catch {
-            HistoryStore.shared.mark(entry, sent: false, error: error.localizedDescription)
-            throw error
-        }
-    }
-
-    /// One target: its variant, following the active selection (so a sleeping target wakes).
-    /// Broadcast: each connected slot gets its own variant.
-    private func press(_ shortcut: Shortcut, text: String) async throws {
-        let active = link.status?.activeTarget ?? VozKeyProtocol.broadcastTarget
-        let slots = link.targets.filter { !$0.isUSB && $0.connected }.map(\.id)
-        let plan = Shortcut.segments(shortcut.steps(for: active == VozKeyProtocol.broadcastTarget ? 0xFF : active))
-        for (i, segment) in plan.enumerated() {
-            switch segment {
-            case .text:
-                if !text.isEmpty { try await sendDictated(text) }
-            case .fixed(let fixed):
-                // Typed as written: no post-processing, abbreviations or automatic space.
-                if !fixed.isEmpty { try await link.send(text: fixed) }
-                needsSpace = false
-            case .keys(let keys):
-                needsSpace = false
-                guard active == VozKeyProtocol.broadcastTarget else {
-                    try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
-                    continue
-                }
-                // Broadcast: each slot gets the matching run of its own variant, when it has one.
-                for slot in slots {
-                    let own = Shortcut.segments(shortcut.steps(for: slot))
-                    let mine = own.count == plan.count ? own[i] : segment
-                    if case .keys(let k) = mine {
-                        try await link.send(command: VozKeyProtocol.keyCombo(target: slot, k))
-                    }
-                }
+        let done = try await runner.run(command)
+        switch command {
+        case .stop:
+            status = "Terminado"
+            activity.end(success: true, message: status)
+        case .send, .clear:
+            status = "Enviado, sigo escuchando…"
+            activity.command("Enviado", symbol: "paperplane.fill")
+        case .key(let key):
+            status = key == .enter ? "Intro" : "Escape"
+            activity.command(status, symbol: key == .enter ? "return" : "escape")
+        case .switchTo(let spoken):
+            guard done else {
+                status = "No encuentro el destino «\(spoken)»"
+                return
             }
+            status = "Destino: \(spoken)"
+            activity.command(spoken, symbol: "arrow.left.arrow.right")
+        case .shortcut:
+            break // handled with its text in handle()
         }
     }
 
@@ -370,7 +303,7 @@ struct ContentView: View {
                 }
                 activity.sending(text)
                 do {
-                    try await sendDictated(text)
+                    try await runner.sendDictated(text)
                     status = "Enviado"
                     activity.end(success: true, message: status)
                 } catch {
@@ -417,4 +350,24 @@ extension ContentView {
         ActiveTargetDisplay(status: link.status, targets: link.targets)
     }
 
+}
+
+extension VoiceCommand {
+    /// `text` with abbreviations in yellow and the trailing command, if any, in the accent color.
+    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items)
+        -> AttributedString {
+        var out = AttributedString(text)
+        func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
+            out.characters.index(out.startIndex, offsetBy: span.lowerBound)
+                ..< out.characters.index(out.startIndex, offsetBy: span.upperBound)
+        }
+        for span in Abbreviation.spans(text, abbreviations) {
+            out[range(span)].foregroundColor = .yellow
+        }
+        if let span = parseChain(text)?.span {
+            out[range(span)].foregroundColor = .accentColor
+            out[range(span)].inlinePresentationIntent = .stronglyEmphasized
+        }
+        return out
+    }
 }

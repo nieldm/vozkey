@@ -40,11 +40,11 @@ VozKey/
   Design/      Theme
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandRunner*, PostProcessor,
                Abbreviations, History, HistoryView, CorrectionSheet
-  Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutEditor*
+  Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView,
                PadButtonEditor*, QuickControls*, QuickControlsView
   Targets/     TargetsView, StatusCard, FocusProfiles
-  Settings/    SettingsView*, and the settings screens for abbreviations, cleanup and focus
+  Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension
 ```
@@ -53,12 +53,12 @@ LiveActivity/  the extension
 
 | New file | Comes from |
 |---|---|
-| `CommandRunner.swift` | `run`, `sendDictated`, `press` and `needsSpace` in `ContentView` |
+| `CommandRunner.swift` | `run`, `sendDictated`, `press`, `needsSpace` and `followChat` in `ContentView` |
 | `Board/HostAction.swift` | `HostAction` in `Pad.swift` |
 | `Board/KeyCombo.swift` | `KeyCombo`, `HIDKey` in `Shortcuts.swift`; `Shortcut.maxSteps` becomes a `VozKeyProtocol` constant |
 | `QuickControls.swift` | `QuickSlot`, `QuickLayout`, `QuickControls` in `Pad.swift` |
 | `PadButtonEditor.swift` | `PadView.swift` |
-| `SettingsView.swift`, `ShortcutEditor.swift` | `ShortcutsView.swift` |
+| `SettingsView.swift`, `ShortcutEditor.swift` | `ShortcutsView.swift` (keeps the shortcuts list); `PushToTalkView` from `PushToTalk.swift` |
 
 ## Order of the migration
 
@@ -74,7 +74,7 @@ Each step builds, passes `xcodebuild test` and `scripts/ui-test.sh`, and is its 
 `scripts/lint.sh` runs both checks. It fails on a SwiftLint error or a new layer violation, and lists warnings as debt.
 
 - **SwiftLint** (`.swiftlint.yml`). Size limits warn at the sizes in the rules above and fail at about twice that. Two custom rules encode this file:
-  - `view_sends_board_message`: a `*View`, `*Sheet` or `*Card` file calls a `VozKeyProtocol` builder.
+  - `view_sends_board_message`: a `*View`, `*Sheet`, `*Card` or `*Editor` file calls a `VozKeyProtocol` builder.
   - `swiftui_in_model`: a model file imports SwiftUI.
-  Both are warnings until the code meets them. Then raise them to `error`.
+  Both are errors.
 - **Layers** (`scripts/arch-check.sh`). `layers.txt` lists the files or folders of each bottom layer. A file there may not use a type declared anywhere else in `VozKey/`. `arch-baseline.txt` holds the known violations. A new one fails, and a fixed one asks to be removed. When files move, update the paths in `layers.txt`.

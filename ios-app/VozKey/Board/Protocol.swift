@@ -20,6 +20,8 @@ enum VozKeyProtocol {
     static let usbTarget: UInt8 = 0xFE
     static let broadcastTarget: UInt8 = 0xFF
     static let slotCount = 4
+    /// The most key steps one KEY_COMBO carries.
+    static let maxSteps = 8
 
     enum Layout: UInt8, CaseIterable, Sendable {
         case us = 0, es = 1, usMac = 2
@@ -123,7 +125,7 @@ enum VozKeyProtocol {
     static func openPairing() -> Data { Data([0x0C]) }
     /// `target`: a slot 0-3 (only that slot, never woken) or `broadcastTarget` (the active selection).
     static func keyCombo(target: UInt8, _ steps: [KeyCombo]) -> Data {
-        Data([0x0D, target] + steps.prefix(Shortcut.maxSteps).flatMap { [$0.modifiers, $0.key] })
+        Data([0x0D, target] + steps.prefix(maxSteps).flatMap { [$0.modifiers, $0.key] })
     }
     /// HOST_ACTION: the board forwards [kind, argument] to the desktop client of `target`
     /// (a slot, or `broadcastTarget` for each client in the active selection).

@@ -1,4 +1,4 @@
 # Bottom layers of ARCHITECTURE.md: files (or folders) per layer. A file here may use types
 # declared in its own layer and in the system frameworks, never types declared elsewhere in VozKey/.
-board: VozKey/Protocol.swift VozKey/VozKeyLink.swift VozKey/ClientData.swift
-design: VozKey/Theme.swift
+board: VozKey/Board/
+design: VozKey/Design/

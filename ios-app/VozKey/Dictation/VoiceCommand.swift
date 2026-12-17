@@ -1,5 +1,4 @@
 import Foundation
-import SwiftUI
 
 /// Spoken commands recognized at the end of a finalized dictation segment.
 enum VoiceCommand: Equatable {
@@ -123,23 +122,5 @@ enum VoiceCommand: Equatable {
     private static func clean<S: StringProtocol>(_ s: S) -> String {
         s.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: #"[\s,;:¿¡«(\"]+$"#, with: "", options: .regularExpression)
-    }
-
-    /// `text` with abbreviations in yellow and the trailing command, if any, in the accent color.
-    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items)
-        -> AttributedString {
-        var out = AttributedString(text)
-        func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
-            out.characters.index(out.startIndex, offsetBy: span.lowerBound)
-                ..< out.characters.index(out.startIndex, offsetBy: span.upperBound)
-        }
-        for span in Abbreviation.spans(text, abbreviations) {
-            out[range(span)].foregroundColor = .yellow
-        }
-        if let span = parseChain(text)?.span {
-            out[range(span)].foregroundColor = .accentColor
-            out[range(span)].inlinePresentationIntent = .stronglyEmphasized
-        }
-        return out
     }
 }

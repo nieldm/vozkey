@@ -1,0 +1,77 @@
+import Foundation
+import Testing
+@testable import VozKey
+
+/// Records what a runner sends, in order.
+final class FakeBoard: BoardSender {
+    enum Sent: Equatable {
+        case text(String), key(VozKeyProtocol.SpecialKey), command(Data)
+    }
+
+    var sent: [Sent] = []
+
+    func send(text: String) async throws { sent.append(.text(text)) }
+    func send(key: VozKeyProtocol.SpecialKey) async throws { sent.append(.key(key)) }
+    func send(command data: Data) async throws { sent.append(.command(data)) }
+}
+
+struct CommandRunnerTests {
+    let board = FakeBoard()
+    let enter = KeyCombo(modifiers: 0, key: 0x28)
+    let cmdQ = KeyCombo(modifiers: KeyCombo.gui, key: 0x14)
+    let altF4 = KeyCombo(modifiers: KeyCombo.alt, key: 0x3D)
+
+    static func target(_ id: UInt8, connected: Bool = true, chat: Bool = false, name: String = "") throws -> VozKeyProtocol.Target {
+        var b = [UInt8](repeating: 0, count: 28)
+        b[0] = id
+        b[1] = 0x01 | (connected ? 0x02 : 0) | (chat ? 0x04 : 0)
+        b.replaceSubrange(11..<(11 + name.utf8.count), with: Array(name.utf8))
+        return try VozKeyProtocol.Target(Data(b))
+    }
+
+    func runner(active: UInt8?, _ targets: [VozKeyProtocol.Target]) -> CommandRunner {
+        CommandRunner(link: board, board: { (active, targets) }, stopDictation: { "" },
+                      history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                      polish: { $0 })
+    }
+
+    @Test func dictatedTextGetsASpaceUntilACommandBreaksTheRun() async throws {
+        let r = runner(active: 0, [try Self.target(0)])
+        try await r.sendDictated("hola")
+        try await r.sendDictated("qué tal")
+        #expect(try await r.run(.key(.enter)))
+        try await r.sendDictated("adiós")
+        #expect(board.sent == [.text("hola"), .text(" qué tal"), .key(.enter), .text("adiós")])
+        #expect(r.lastSent == "adiós")
+    }
+
+    @Test func chatModeTargetGetsNoSpace() async throws {
+        let r = runner(active: 0, [try Self.target(0, chat: true)])
+        try await r.sendDictated("hola")
+        try await r.sendDictated("otra")
+        #expect(board.sent == [.text("hola"), .text("otra")])
+    }
+
+    @Test func shortcutTypesTheTextAtItsDictatedStep() async throws {
+        let r = runner(active: 0, [try Self.target(0)])
+        try await r.press(Shortcut(phrase: "decir", steps: [enter, .dictatedText, enter]), text: "hola")
+        let key = VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, [enter])
+        #expect(board.sent == [.command(key), .text("hola"), .command(key)])
+    }
+
+    @Test func broadcastSendsEachConnectedSlotItsOwnVariant() async throws {
+        let targets = [try Self.target(0), try Self.target(1), try Self.target(2, connected: false)]
+        let r = runner(active: VozKeyProtocol.broadcastTarget, targets)
+        try await r.press(Shortcut(phrase: "cerrar app", steps: [cmdQ], variants: [1: [altF4]]), text: "")
+        #expect(board.sent == [.command(VozKeyProtocol.keyCombo(target: 0, [cmdQ])),
+                               .command(VozKeyProtocol.keyCombo(target: 1, [altF4]))])
+    }
+
+    @Test func switchToUnknownTargetSendsNothing() async throws {
+        let r = runner(active: 0, [try Self.target(0, name: "Mac")])
+        #expect(try await r.run(.switchTo("tele")) == false)
+        #expect(board.sent.isEmpty)
+        #expect(try await r.run(.switchTo("mac")))
+        #expect(board.sent == [.command(VozKeyProtocol.setTarget(0))])
+    }
+}
