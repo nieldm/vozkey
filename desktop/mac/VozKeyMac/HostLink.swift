@@ -39,17 +39,19 @@ final class HostLink: NSObject {
         peripheral.writeValue(data, for: hostChar, type: .withResponse)
     }
 
+    /// Only the board's keyboard link to this Mac. Never scan: a scan finds the board's
+    /// control advertiser (the phone's), and connecting there makes the Mac the control link.
     private func find() {
+        guard central.state == .poweredOn, peripheral == nil else { return }
         if let p = central.retrieveConnectedPeripherals(withServices: [Self.service]).first {
             use(p)
         } else {
             state = .searching
-            central.scanForPeripherals(withServices: [Self.service])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.find() }
         }
     }
 
     private func use(_ p: CBPeripheral) {
-        central.stopScan()
         peripheral = p
         p.delegate = self
         state = .connecting
@@ -76,24 +78,20 @@ extension HostLink: CBCentralManagerDelegate {
         if c.state == .poweredOn { find() } else { state = .bluetoothOff }
     }
 
-    func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
-                        advertisementData: [String: Any], rssi: NSNumber) {
-        use(p)
-    }
-
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
         p.discoverServices([Self.service])
     }
 
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
         lastError = error?.localizedDescription
+        peripheral = nil
         find()
     }
 
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
         hostChar = nil
-        state = .connecting
-        c.connect(p) // pending: completes when the board is back
+        peripheral = nil
+        find() // waits for macOS to bring the keyboard link back
     }
 }
 
