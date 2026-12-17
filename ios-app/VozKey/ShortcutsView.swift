@@ -260,9 +260,11 @@ private struct ShortcutEditor: View {
 }
 
 /// The steps of one sequence, pressed in order. A step with no modifiers is a single key.
-private struct StepsSection: View {
+struct StepsSection: View {
     let title: String
     @Binding var steps: [KeyCombo]
+    /// Pad buttons have no dictated text to type.
+    var allowsDictatedText = true
 
     var body: some View {
         Section {
@@ -293,10 +295,12 @@ private struct StepsSection: View {
                     Button("Texto fijo", systemImage: "character.textbox") {
                         steps.append(.fixed(""))
                     }
-                    Button("Texto dictado", systemImage: "text.bubble") {
-                        steps.append(.dictatedText)
+                    if allowsDictatedText {
+                        Button("Texto dictado", systemImage: "text.bubble") {
+                            steps.append(.dictatedText)
+                        }
+                        .disabled(steps.contains(where: \.isDictatedText))
                     }
-                    .disabled(steps.contains(where: \.isDictatedText))
                 } label: {
                     Label("Añadir paso", systemImage: "plus")
                 }

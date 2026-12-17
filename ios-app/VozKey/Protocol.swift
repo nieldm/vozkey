@@ -123,6 +123,11 @@ enum VozKeyProtocol {
     static func keyCombo(target: UInt8, _ steps: [KeyCombo]) -> Data {
         Data([0x0D, target] + steps.prefix(Shortcut.maxSteps).flatMap { [$0.modifiers, $0.key] })
     }
+    /// HOST_ACTION: the board forwards [kind, argument] to the desktop client of `target`
+    /// (a slot, or `broadcastTarget` for each client in the active selection).
+    static func hostAction(target: UInt8, _ action: HostAction) -> Data {
+        Data([0x0E, target, action.kind.rawValue]) + truncatedUTF8(action.argument, maxBytes: HostAction.maxArgumentBytes)
+    }
     static func setName(slot: UInt8, _ name: String) -> Data {
         Data([0x08, slot]) + truncatedUTF8(name, maxBytes: Target.nameLength)
     }

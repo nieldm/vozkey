@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: Hashable { case settings, paste, history, targets }
+enum Screen: Hashable { case settings, paste, history, targets, pad }
 
 struct ContentView: View {
     @Environment(\.theme) private var theme
@@ -25,12 +25,14 @@ struct ContentView: View {
                     case .paste: PasteView(link: link)
                     case .history: HistoryView(link: link, store: HistoryStore.shared)
                     case .targets: TargetsView(link: link)
+                    case .pad: PadView(link: link, focus: activeFocus, store: PadStore.shared)
                     }
                 }
                 .toolbar {
                     // One menu on the left, so the target button on the right always fits.
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
+                            Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
                             Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
                             Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
                             Button("Ajustes", systemImage: "gearshape") { path.append(.settings) }
@@ -39,6 +41,10 @@ struct ContentView: View {
                         }
                         .accessibilityLabel("Menú")
                         .accessibilityIdentifier("menuButton")
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
+                            .accessibilityIdentifier("padButton")
                     }
                 }
         }
