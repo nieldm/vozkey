@@ -142,14 +142,17 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
 @Observable
 final class ShortcutStore {
     static let shared = ShortcutStore()
-    private static let key = "VozKeyShortcuts.v2" // v2: a sequence of steps per shortcut
+    private let defaults: UserDefaults
+    private let key: String
 
     var items: [Shortcut] {
         didSet { save() }
     }
 
-    init(defaults: UserDefaults = .standard) {
-        if let data = defaults.data(forKey: Self.key),
+    init(defaults: UserDefaults = .standard, key: String = "VozKeyShortcuts.v2") { // v2: a sequence of steps per shortcut
+        self.defaults = defaults
+        self.key = key
+        if let data = defaults.data(forKey: key),
            let saved = try? JSONDecoder().decode([Shortcut].self, from: data) {
             items = saved
         } else {
@@ -168,7 +171,7 @@ final class ShortcutStore {
 
     private func save() {
         if let data = try? JSONEncoder().encode(items) {
-            UserDefaults.standard.set(data, forKey: Self.key)
+            defaults.set(data, forKey: key)
         }
     }
 }
