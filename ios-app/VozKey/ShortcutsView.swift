@@ -8,6 +8,7 @@ struct SettingsView: View {
     let targets: [VozKeyProtocol.Target]
     @Bindable var profiles = FocusProfiles.shared
     @Bindable var ptt = PushToTalk.shared
+    @AppStorage("theme") private var themeID = Theme.ID.system
 
     var body: some View {
         List {
@@ -31,6 +32,7 @@ struct SettingsView: View {
             } header: {
                 Text("Dictado")
             }
+            .themedRow()
             Section {
                 NavigationLink {
                     FocusSettingsView()
@@ -46,7 +48,20 @@ struct SettingsView: View {
             } header: {
                 Text("Mac y Deck")
             }
+            .themedRow()
+            Section {
+                Picker(selection: $themeID) {
+                    ForEach(Theme.ID.allCases) { Text($0.name).tag($0) }
+                } label: {
+                    Label("Tema", systemImage: "paintpalette")
+                }
+                .accessibilityIdentifier("themePicker")
+            } header: {
+                Text("Apariencia")
+            }
+            .themedRow()
         }
+        .themedScreen()
         .navigationTitle("Ajustes")
     }
 }

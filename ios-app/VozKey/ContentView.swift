@@ -3,6 +3,7 @@ import SwiftUI
 enum Screen: Hashable { case settings, paste, history, targets }
 
 struct ContentView: View {
+    @Environment(\.theme) private var theme
     let link: VozKeyLink
     let dictation: Dictation
     @State private var status = ""
@@ -63,13 +64,13 @@ struct ContentView: View {
                 Group {
                     if dictation.phase == .idle && lastSent.isEmpty {
                         Text(placeholder)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(theme.palette.tertiaryText)
                     } else {
                         Text(dictation.phase == .idle ? AttributedString(lastSent) : VoiceCommand.highlighted(dictation.transcript))
-                            .foregroundStyle(dictation.phase == .idle ? .secondary : .primary)
+                            .foregroundStyle(dictation.phase == .idle ? theme.palette.secondaryText : theme.palette.text)
                     }
                 }
-                .font(.title2)
+                .font(theme.fonts.transcript)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 8)
                 .accessibilityIdentifier("transcript")
@@ -78,25 +79,19 @@ struct ContentView: View {
 
             HStack {
                 Text(status)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
                     .accessibilityIdentifier("status")
                 Spacer()
                 if dictation.phase == .idle, !lastSent.isEmpty {
                     Button("Corregir", systemImage: "character.cursor.ibeam") { correcting = true }
-                        .font(.footnote)
+                        .font(theme.fonts.caption)
                         .accessibilityIdentifier("correctButton")
                 }
             }
 
             ZStack {
-                Button(action: toggle) {
-                    Image(systemName: dictation.phase == .listening ? "stop.fill" : "mic.fill")
-                        .font(.system(size: 40, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 96, height: 96)
-                        .background(Circle().fill(dictation.phase == .listening ? Color.red : Color.accentColor))
-                }
+                VKMicButton(listening: dictation.phase == .listening, action: toggle)
                 .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
                 .accessibilityLabel(dictation.phase == .listening ? "Parar y enviar" : "Dictar")
                 .accessibilityIdentifier("micButton")
@@ -104,12 +99,7 @@ struct ContentView: View {
                 if dictation.phase == .listening {
                     HStack {
                         Spacer()
-                        Button(role: .destructive, action: cancel) {
-                            Image(systemName: "xmark")
-                                .font(.title3.weight(.semibold))
-                                .frame(width: 52, height: 52)
-                                .background(Circle().fill(.quaternary))
-                        }
+                        VKRoundButton(symbol: "xmark", action: cancel)
                         .accessibilityLabel("Cerrar sin enviar")
                         .accessibilityIdentifier("cancelButton")
                     }
@@ -117,6 +107,7 @@ struct ContentView: View {
             }
         }
         .padding()
+        .themedScreen()
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
         .onAppear {
             dictation.onCommand = handle
