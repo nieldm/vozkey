@@ -1,0 +1,68 @@
+# VozKey iOS: architecture
+
+The phone turns voice into keystrokes and actions on a computer. It sends them to the VozKey board over Bluetooth, and the board types them as a USB/BLE keyboard or forwards them to a desktop client. This file defines how the app is layered and where each file goes.
+
+## Layers
+
+Dependencies point down only.
+
+```
+App        VozKeyApp, ContentView (the main screen), intents
+  ↓
+Features   Dictation, Shortcuts, Pad, Targets, Settings: models, stores, runners, views
+  ↓
+Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data from desktop clients)
+Design     Theme and the VK* components
+```
+
+- **Board** knows nothing about features. Features reach the board only through `VozKeyLink` and the message builders in `VozKeyProtocol`.
+- **Design** knows nothing about features or the board.
+- **A view never builds or sends a board message itself.** It calls a runner (`PadRunner`, `CommandRunner`) that does. Runners hold no UI and are testable with a fake link.
+
+## Rules for a feature
+
+1. **Model file** `<Feature>.swift`. Value types (`Codable`, `Hashable`, `Sendable`) and the feature's store. No `import SwiftUI`.
+2. **Store.** `@Observable final class <Feature>Store` with `static let shared`. `init(defaults: UserDefaults = .standard, key: String = "…")`, and it uses that same `defaults` and `key` to load and to save. A changed format gets a new key (`.v2`) and migrates the old one in `init`.
+3. **View file(s)** `<Feature>View.swift`, plus `<Thing>Editor.swift` once an editor passes ~200 lines. Views read stores and call runners.
+4. **One file, one concern.** Split a file when it passes ~300 lines or holds two features.
+5. **Tests** go in `VozKeyTests/<Feature>Tests.swift` and test models, stores and runners through their public API.
+
+## Folders
+
+`project.yml` lists `VozKey` as a source folder, and XcodeGen includes subfolders, so moving files needs only `xcodegen generate`.
+
+```
+VozKey/
+  Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
+  App/         VozKeyApp, ContentView, PasteView
+  Board/       Protocol, VozKeyLink, ClientData, PushToTalk (the trigger, not its settings view)
+  Design/      Theme
+  Dictation/   Dictation, DictationActivity, VoiceCommand, CommandRunner*, PostProcessor,
+               Abbreviations, History, HistoryView, CorrectionSheet
+  Shortcuts/   Shortcuts (KeyCombo, HIDKey, Shortcut, ShortcutStore), ShortcutEditor*
+  Pad/         HostAction*, Pad (PadButton, PadPage, PadStore, PadRunner), PadView,
+               PadButtonEditor*, QuickControls*, QuickControlsView
+  Targets/     TargetsView, StatusCard, FocusProfiles
+  Settings/    SettingsView*, and the settings screens for abbreviations, cleanup and focus
+Shared/        what the Live Activity extension also compiles
+LiveActivity/  the extension
+```
+
+`*` = a new file, split out of an existing one:
+
+| New file | Comes from |
+|---|---|
+| `CommandRunner.swift` | `run`, `sendDictated`, `press` and `needsSpace` in `ContentView` |
+| `HostAction.swift` | `Pad.swift` |
+| `QuickControls.swift` | `QuickSlot`, `QuickLayout`, `QuickControls` in `Pad.swift` |
+| `PadButtonEditor.swift` | `PadView.swift` |
+| `SettingsView.swift`, `ShortcutEditor.swift` | `ShortcutsView.swift` |
+
+## Order of the migration
+
+Each step builds, passes `xcodebuild test` and `scripts/ui-test.sh`, and is its own commit.
+
+1. Fix `ShortcutStore` to save to the `defaults` it loaded from (rule 2).
+2. Move files into folders with `git mv`. No code changes.
+3. Split `Pad.swift`, `PadView.swift` and `ShortcutsView.swift` as in the table. No code changes.
+4. Extract `CommandRunner` from `ContentView`, with tests for what each target receives.
