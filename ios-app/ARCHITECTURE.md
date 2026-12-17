@@ -53,7 +53,7 @@ LiveActivity/  the extension
 
 | New file | Comes from |
 |---|---|
-| `CommandRunner.swift` | `run`, `sendDictated`, `press` and `needsSpace` in `ContentView` |
+| `CommandRunner.swift` | `run`, `sendDictated`, `press`, `needsSpace` and `followChat` in `ContentView` |
 | `Board/HostAction.swift` | `HostAction` in `Pad.swift` |
 | `Board/KeyCombo.swift` | `KeyCombo`, `HIDKey` in `Shortcuts.swift`; `Shortcut.maxSteps` becomes a `VozKeyProtocol` constant |
 | `QuickControls.swift` | `QuickSlot`, `QuickLayout`, `QuickControls` in `Pad.swift` |
@@ -76,5 +76,5 @@ Each step builds, passes `xcodebuild test` and `scripts/ui-test.sh`, and is its 
 - **SwiftLint** (`.swiftlint.yml`). Size limits warn at the sizes in the rules above and fail at about twice that. Two custom rules encode this file:
   - `view_sends_board_message`: a `*View`, `*Sheet`, `*Card` or `*Editor` file calls a `VozKeyProtocol` builder.
   - `swiftui_in_model`: a model file imports SwiftUI.
-  Both are warnings until the code meets them. Then raise them to `error`.
+  Both are errors.
 - **Layers** (`scripts/arch-check.sh`). `layers.txt` lists the files or folders of each bottom layer. A file there may not use a type declared anywhere else in `VozKey/`. `arch-baseline.txt` holds the known violations. A new one fails, and a fixed one asks to be removed. When files move, update the paths in `layers.txt`.

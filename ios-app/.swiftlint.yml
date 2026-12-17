@@ -14,17 +14,17 @@ file_length: { warning: 300, error: 600, ignore_comment_only_lines: true }
 type_body_length: { warning: 250, error: 400 }
 function_body_length: { warning: 50, error: 100 }
 
-# ARCHITECTURE.md as checks. Raise to error once the code meets the rule.
+# ARCHITECTURE.md as checks.
 custom_rules:
   view_sends_board_message:
     name: "View builds a board message"
     regex: 'VozKeyProtocol\.[a-z][A-Za-z]*\('
     included: '.*(View|Sheet|Card|Editor)\.swift$'
     message: "Views call a runner (PadRunner, CommandRunner); only runners build VozKeyProtocol messages."
-    severity: warning
+    severity: error
   swiftui_in_model:
     name: "SwiftUI in a model file"
     regex: '^import SwiftUI'
     included: '^.*/VozKey/(?!.*(View|Sheet|Card|Editor|App|Theme)\.swift$).*\.swift$'
     message: "Model files hold no UI. Move the view into <Feature>View.swift."
-    severity: warning
+    severity: error
