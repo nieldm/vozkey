@@ -52,6 +52,12 @@ Los comandos salen resaltados en la transcripción.
 - **Modo chat según la app**: el destino pasa a modo chat cuando una app de la lista está en foco (por defecto, WoW) y lo quita con las demás. En modo chat el texto se parte en líneas de 255 caracteres, una por mensaje.
 - **Atajos por app**: un atajo puede valer solo en una app. Si hay dos con la misma frase, gana el de la app en foco.
 
+**Panel** (tipo Stream Deck)
+- Páginas de botones que se cambian con swipe y se pueden ordenar. La primera es automática, "Apps abiertas", con las apps y ventanas del Mac.
+- Cruceta y A/B alrededor del micrófono, asignables a cualquier botón del panel.
+- Acciones en el equipo: el Mac abre apps, ejecuta Atajos, cambia volumen y salida de audio, manda teclas multimedia y abre enlaces. La Deck usa `pactl`, MPRIS, Steam y comandos. Las teclas multimedia y la lista de ventanas del Mac necesitan el permiso de Accesibilidad.
+- Todo pasa por la placa (frame `DATA`), así que funciona sin Wi-Fi.
+
 Los clientes usan la conexión Bluetooth que el equipo ya tiene con la placa y escriben en la característica `host`. No hace falta emparejar nada más.
 
 ## Hardware
@@ -79,6 +85,20 @@ Los clientes usan la conexión Bluetooth que el equipo ya tiene con la placa y e
 
 ## Estado
 
-Funciona y está probado en uso real con un Mac y una Steam Deck, incluidos push to talk con R4 y la app en foco desde la Deck. Falta: medir la latencia en la Deck, la batería, el destino USB con la Pico y una caja.
+Funciona y está probado en uso real con un Mac y una Steam Deck, incluidos push to talk con R4, la app en foco desde la Deck y la lista de apps del Mac en el Panel.
+
+**Falta, con hardware**
+- Prueba de WoW en la Deck y medida de latencia ([#31](https://github.com/nieldm/vozkey/issues/31)).
+- Batería ([#32](https://github.com/nieldm/vozkey/issues/32)).
+- Destino USB y teclado físico con la Pico ([#33](https://github.com/nieldm/vozkey/issues/33), borrador en #8).
+- Caja ([#34](https://github.com/nieldm/vozkey/issues/34)).
+
+**Por confirmar en vivo**
+- Cada acción del Panel en el Mac y en la Deck, y que la tarjeta principal coincida con "Apps abiertas" ([#35](https://github.com/nieldm/vozkey/issues/35)).
+
+**Siguiente**
+- Información de los juegos de la Deck por el canal `DATA` ([#36](https://github.com/nieldm/vozkey/issues/36)).
+- Tema Retro en la hoja "Organizar páginas" ([#37](https://github.com/nieldm/vozkey/issues/37)).
+- Teclas multimedia como informe HID en el firmware ([#38](https://github.com/nieldm/vozkey/issues/38)).
 
 Licencia MIT.
