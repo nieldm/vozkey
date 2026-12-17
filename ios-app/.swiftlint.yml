@@ -19,12 +19,12 @@ custom_rules:
   view_sends_board_message:
     name: "View builds a board message"
     regex: 'VozKeyProtocol\.[a-z][A-Za-z]*\('
-    included: '.*(View|Sheet|Card)\.swift$'
+    included: '.*(View|Sheet|Card|Editor)\.swift$'
     message: "Views call a runner (PadRunner, CommandRunner); only runners build VozKeyProtocol messages."
     severity: warning
   swiftui_in_model:
     name: "SwiftUI in a model file"
     regex: '^import SwiftUI'
-    included: '^.*/VozKey/(?!.*(View|Sheet|Card|App|Theme)\.swift$).*\.swift$'
+    included: '^.*/VozKey/(?!.*(View|Sheet|Card|Editor|App|Theme)\.swift$).*\.swift$'
     message: "Model files hold no UI. Move the view into <Feature>View.swift."
     severity: warning
