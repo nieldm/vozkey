@@ -80,6 +80,7 @@ struct ContentView: View {
                     .foregroundStyle(theme.palette.secondaryText)
                     .accessibilityIdentifier("status")
                 Spacer()
+                if dictation.phase == .idle { LatencyLabel(latency: dictation.lastLatency) }
                 if dictation.phase == .idle, !runner.lastSent.isEmpty {
                     Button("Corregir", systemImage: "character.cursor.ibeam") { correcting = true }
                         .font(theme.fonts.caption)
@@ -87,7 +88,9 @@ struct ContentView: View {
                 }
             }
 
-            if dictation.phase != .listening {
+            if dictation.phase == .listening {
+                VKWaveform(levels: dictation.levels)
+            } else {
                 QuickLayoutMenu(controls: QuickControls.shared)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -113,6 +116,7 @@ struct ContentView: View {
         .onChange(of: dictation.transcript) { _, text in activity.update(transcript: text) }
         .onChange(of: dictation.phase) { old, new in
             // Start failed (permissions, model): close the activity with the error.
+            if new == .listening { status = "Escuchando…" }
             if old == .preparing, new == .idle {
                 activity.end(success: false, message: dictation.lastError ?? "Error")
             }
@@ -224,6 +228,9 @@ struct ContentView: View {
         }
     }
 
+}
+
+extension ContentView {
     /// Push to talk: the board's PTT bit starts dictation on press and sends on release.
     private func pushToTalk(_ raw: Data) {
         switch (PushToTalk.shared.statusChanged(raw), dictation.phase) {
@@ -252,11 +259,17 @@ struct ContentView: View {
         Task {
             switch dictation.phase {
             case .idle:
-                status = "Escuchando…"
+                let model = DictationSettings.shared.model
+                status = model == .apple ? "Preparando…" : "Cargando \(model.name)…"
                 let target = activeTarget
                 activity.start(icon: target.icon, name: target.name, symbol: target.symbol)
                 PostProcessor.shared.prewarm()
                 await dictation.start()
+                // onChange misses an error equal to the last one, so show a failed start here.
+                if dictation.phase == .idle, let error = dictation.lastError {
+                    status = error
+                    activity.end(success: false, message: error)
+                }
             case .listening:
                 let text = await dictation.stop()
                 guard !text.isEmpty else {
@@ -278,9 +291,7 @@ struct ContentView: View {
             }
         }
     }
-}
 
-extension ContentView {
     var activeTarget: ActiveTargetDisplay {
         ActiveTargetDisplay(status: link.status, targets: link.targets)
     }

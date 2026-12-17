@@ -15,6 +15,8 @@ struct VoiceCommandTests {
 
     @Test func clear() {
         #expect(VoiceCommand.parse("esto no vale borrar")?.command == .clear)
+        #expect(VoiceCommand.parse("me equivoqué cancelar")?.command == .clear)
+        #expect(VoiceCommand.parse("otra vez, cancela.")?.command == .clear)
     }
 
     @Test func commandAlone() {

@@ -3,7 +3,7 @@ import Foundation
 import Observation
 import Speech
 
-/// On-device dictation with SpeechAnalyzer. Text never leaves the phone except to the board.
+/// On-device dictation with SpeechAnalyzer or a local model. Text never leaves the phone except to the board.
 @Observable
 final class Dictation {
     enum Phase: Equatable {
@@ -18,6 +18,10 @@ final class Dictation {
     private(set) var finalized = ""
     private(set) var volatile = ""
     private(set) var lastError: String?
+    /// Recent mic levels, oldest first, each 0 (silence) to 1 (loud), for the waveform.
+    private(set) var levels: [Float] = []
+    /// Time from releasing the mic to the final text, for the last dictation.
+    private(set) var lastLatency: (model: SpeechModel, duration: Duration)?
 
     var locale = Locale(identifier: "es-ES")
 
@@ -25,6 +29,10 @@ final class Dictation {
     private var analyzer: SpeechAnalyzer?
     private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
+    /// Model in use for this dictation, and the mic audio for a local one.
+    private var model = SpeechModel.apple
+    private var samplesContinuation: AsyncStream<[Float]>.Continuation?
+    private var samplesTask: Task<Void, Never>?
 
     var transcript: String { finalized + volatile }
 
@@ -42,47 +50,12 @@ final class Dictation {
             guard await AVAudioApplication.requestRecordPermission() else {
                 throw DictationError.noMicrophone
             }
-            let transcriber = DictationTranscriber(locale: locale, preset: .progressiveShortDictation)
-            if let install = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
-                try await install.downloadAndInstall()
+            model = DictationSettings.shared.model
+            if model == .apple {
+                try await startApple()
+            } else {
+                try await startLocal(model)
             }
-            guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-                throw DictationError.unsupportedLocale
-            }
-
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement)
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
-
-            let (inputs, continuation) = AsyncStream<AnalyzerInput>.makeStream()
-            inputContinuation = continuation
-            let converter = AnalyzerInputConverter(analyzerFormat: format)
-            let input = engine.inputNode
-            Self.installTap(on: input, converter: converter, continuation: continuation)
-
-            let analyzer = SpeechAnalyzer(modules: [transcriber])
-            self.analyzer = analyzer
-            resultsTask = Task { [weak self] in
-                do {
-                    for try await result in transcriber.results {
-                        let text = String(result.text.characters)
-                        if result.isFinal {
-                            self?.finalized += text
-                            self?.volatile = ""
-                            self?.handleCommand()
-                        } else {
-                            self?.volatile = text
-                        }
-                    }
-                } catch {
-                    self?.lastError = error.localizedDescription
-                }
-            }
-
-            engine.prepare()
-            try engine.start()
-            try await analyzer.start(inputSequence: inputs)
-            phase = .listening
         } catch {
             lastError = error.localizedDescription
             await teardown()
@@ -93,18 +66,122 @@ final class Dictation {
     func stop() async -> String {
         guard phase == .listening else { return transcript }
         phase = .finishing
+        let clock = ContinuousClock()
+        let started = clock.now
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         inputContinuation?.finish()
+        samplesContinuation?.finish()
         do {
-            try await analyzer?.finalizeAndFinishThroughEndOfInput()
+            if let samplesTask {
+                await samplesTask.value
+            } else {
+                try await analyzer?.finalizeAndFinishThroughEndOfInput()
+            }
         } catch {
             lastError = error.localizedDescription
         }
         await resultsTask?.value
+        lastLatency = (model, clock.now - started)
         let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         await teardown()
         return text
+    }
+
+    /// Streams the mic to SpeechAnalyzer, which shows volatile text while you speak.
+    private func startApple() async throws {
+        let transcriber = DictationTranscriber(locale: locale, preset: .progressiveShortDictation)
+        if let install = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            try await install.downloadAndInstall()
+        }
+        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
+            throw DictationError.unsupportedLocale
+        }
+
+        try activateSession()
+
+        let (inputs, continuation) = AsyncStream<AnalyzerInput>.makeStream()
+        inputContinuation = continuation
+        let converter = AnalyzerInputConverter(analyzerFormat: format)
+        let input = engine.inputNode
+        Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
+
+        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        self.analyzer = analyzer
+        resultsTask = Task { [weak self] in
+            do {
+                for try await result in transcriber.results {
+                    let text = String(result.text.characters)
+                    if result.isFinal {
+                        self?.finalized += text
+                        self?.volatile = ""
+                        self?.handleCommand()
+                    } else {
+                        self?.volatile = text
+                    }
+                }
+            } catch {
+                self?.lastError = error.localizedDescription
+            }
+        }
+
+        engine.prepare()
+        try engine.start()
+        try await analyzer.start(inputSequence: inputs)
+        phase = .listening
+    }
+
+    /// Cuts the mic into phrases at pauses and transcribes each one while listening continues,
+    /// so commands at the end of a phrase run right away, as they do with SpeechAnalyzer.
+    private func startLocal(_ model: SpeechModel) async throws {
+        guard let folder = ModelLibrary.shared.folder(for: model) else { throw DictationError.modelMissing(model) }
+        let transcriber = try await LocalModels.shared.transcriber(for: model, at: folder)
+        try activateSession()
+        let input = engine.inputNode
+        guard let converter = SampleConverter(from: input.outputFormat(forBus: 0)) else {
+            throw DictationError.noAudioFormat
+        }
+        let overNoise = DictationSettings.shared.overNoise
+        let (chunks, continuation) = AsyncStream<[Float]>.makeStream()
+        samplesContinuation = continuation
+        samplesTask = Task { [weak self] in
+            var segmenter = PauseSegmenter(overNoise: overNoise)
+            for await chunk in chunks {
+                if let phrase = segmenter.append(chunk) { await self?.transcribe(phrase, with: transcriber) }
+            }
+            if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber) }
+        }
+        Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
+        engine.prepare()
+        try engine.start()
+        phase = .listening
+    }
+
+    /// Hands each tap buffer's level to the main actor.
+    private var levelSink: @Sendable (Float) -> Void {
+        { [weak self] level in Task { @MainActor in self?.push(level) } }
+    }
+
+    private func push(_ level: Float) {
+        levels.append(level)
+        if levels.count > 40 { levels.removeFirst(levels.count - 40) }
+    }
+
+    private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber) async {
+        do {
+            let text = try await transcriber.transcribe(phrase).trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty else { return }
+            finalized += (finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ") + text
+            handleCommand()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    private func activateSession() throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.record, mode: .measurement)
+        try session.setActive(true, options: .notifyOthersOnDeactivation)
     }
 
     private func handleCommand() {
@@ -122,27 +199,54 @@ final class Dictation {
         inputContinuation = nil
         analyzer = nil
         resultsTask = nil
+        samplesContinuation?.finish()
+        samplesContinuation = nil
+        samplesTask = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         phase = .idle
+        levels = []
     }
 
     enum DictationError: LocalizedError {
-        case noMicrophone, unsupportedLocale
+        case noMicrophone, unsupportedLocale, noAudioFormat
+        case modelMissing(SpeechModel)
         var errorDescription: String? {
             switch self {
             case .noMicrophone: "Sin permiso de micrófono"
             case .unsupportedLocale: "Este iPhone no tiene dictado local en este idioma"
+            case .noAudioFormat: "No se pudo convertir el audio del micrófono"
+            case .modelMissing(let model): "Descarga \(model.name) en Ajustes > Modelo de voz"
             }
         }
     }
 
     // nonisolated so the tap closure is not MainActor-isolated: AVAudio calls it on its own realtime queue.
     nonisolated private static func installTap(on input: AVAudioInputNode, converter: AnalyzerInputConverter,
-                                               continuation: AsyncStream<AnalyzerInput>.Continuation) {
+                                               continuation: AsyncStream<AnalyzerInput>.Continuation,
+                                               level: @escaping @Sendable (Float) -> Void) {
         input.installTap(onBus: 0, bufferSize: 4096, format: input.outputFormat(forBus: 0)) { buffer, time in
+            level(loudness(buffer))
             if let converted = try? converter.convert(buffer, at: time) {
                 converted.forEach { continuation.yield($0) }
             }
         }
+    }
+
+    nonisolated private static func installTap(on input: AVAudioInputNode, converter: SampleConverter,
+                                               continuation: AsyncStream<[Float]>.Continuation,
+                                               level: @escaping @Sendable (Float) -> Void) {
+        input.installTap(onBus: 0, bufferSize: 4096, format: input.outputFormat(forBus: 0)) { buffer, _ in
+            level(loudness(buffer))
+            continuation.yield(converter.convert(buffer))
+        }
+    }
+
+    /// RMS of the first channel on a decibel scale: -60 dB or less is 0, -10 dB or more is 1.
+    nonisolated static func loudness(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let data = buffer.floatChannelData, buffer.frameLength > 0 else { return 0 }
+        let samples = UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))
+        let rms = (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
+        let db = 20 * log10(max(rms, 1e-7))
+        return min(max((db + 60) / 50, 0), 1)
     }
 }

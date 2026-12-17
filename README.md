@@ -14,7 +14,7 @@ El reconocimiento de voz se hace en el iPhone, sin conexión. La placa recibe el
 ## Qué hace
 
 **Dictado y envío**
-- Dictado en español con SpeechAnalyzer, en el propio iPhone.
+- Dictado en español en el propio iPhone, con el modelo de Apple (SpeechAnalyzer) o con Parakeet v3 o Whisper large-v3 turbo. Los dos últimos se descargan desde Ajustes > Modelo de voz (unos 600 MB cada uno) y escriben cada frase al detectar una pausa, con una sensibilidad ajustable. La pantalla principal muestra cuánto tardó el texto final; se puede ocultar.
 - Live Activity en la Dynamic Island. Muestra el destino activo y anima cada comando, y permite seguir dictando con el teléfono bloqueado.
 - **Pegar texto**: una caja para enviar texto copiado tal cual.
 - **Historial**: cada dictado se guarda antes de enviarse, con su estado (enviado, fallido, cancelado). Desde ahí se copia o se reenvía. Un error nunca pierde el texto.
@@ -27,9 +27,11 @@ El reconocimiento de voz se hace en el iPhone, sin conexión. La placa recibe el
 | --- | --- |
 | enviar | Envía lo oído y sigue escuchando |
 | intro, escape | Envía lo oído y pulsa esa tecla |
-| borrar | Descarta lo oído |
+| borrar, cancelar | Descarta lo oído y sigue escuchando |
 | cambiar a *destino* | Cambia de destino por nombre, "hueco 2", "todos" o "usb" |
-| parar, dejar de escuchar | Envía lo oído y termina |
+| parar, terminar, dejar de escuchar | Envía lo oído y termina |
+
+Las frases de cada comando se cambian en Ajustes > Comandos de voz. Ahí también se pueden añadir variantes de varias palabras, como "olvida eso", o desactivar un comando dejándolo sin frases.
 
 Los comandos salen resaltados en la transcripción.
 
