@@ -9,6 +9,10 @@ final class CommandRunner {
     private(set) var lastSent = ""
     /// The last thing typed was dictated text, so the next text needs a space before it.
     var needsSpace = false
+    /// A text is waiting for the polish model.
+    private(set) var polishing = false
+    /// The last queued job; each new one waits for it.
+    private var tail: Task<Void, Never>?
 
     private let link: any BoardSender
     private let board: () -> (active: UInt8?, targets: [VozKeyProtocol.Target])
@@ -61,12 +65,26 @@ final class CommandRunner {
         return true
     }
 
+    /// Runs `work` after everything queued before it, so texts and commands said in a row reach
+    /// the computer in that order even when polishing one text takes longer than the next.
+    func inOrder(_ work: @escaping () async throws -> Void) async throws {
+        let previous = tail
+        let job = Task {
+            await previous?.value
+            try await work()
+        }
+        tail = Task { _ = try? await job.value }
+        try await job.value
+    }
+
     /// Dictated text goes out cleaned (if enabled) and with abbreviations expanded.
     /// The raw dictation is saved to the history first, so a failure never loses it.
     func sendDictated(_ text: String) async throws {
         let entry = history.record(text)
         do {
+            polishing = true
             let expanded = await polish(text)
+            polishing = false
             lastSent = expanded
             try await link.send(text: (needsSpace && !chatMode ? " " : "") + expanded)
             needsSpace = true

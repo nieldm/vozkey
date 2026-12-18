@@ -13,7 +13,7 @@ struct ModelLibraryTests {
     }
 
     @Test func appleIsAlwaysReadyAndLocalModelsStartMissing() {
-        let library = ModelLibrary(root: root)
+        let library = ModelLibrary<SpeechModel>(root: root)
         #expect(library.state(of: .apple) == .ready)
         #expect(library.state(of: .parakeet) == .missing)
         #expect(library.folder(for: .whisper) == nil)
@@ -22,7 +22,7 @@ struct ModelLibraryTests {
     @Test func onlyAFinishedDownloadCountsAsReady() throws {
         try fakeDownload(.parakeet, finished: true)
         try fakeDownload(.whisper, finished: false)
-        let library = ModelLibrary(root: root)
+        let library = ModelLibrary<SpeechModel>(root: root)
         #expect(library.state(of: .parakeet) == .ready)
         #expect(library.folder(for: .parakeet)?.lastPathComponent == "weights")
         #expect(library.sizes[.parakeet] != nil)
@@ -32,20 +32,20 @@ struct ModelLibraryTests {
 
     @Test func deleteRemovesTheModel() async throws {
         try fakeDownload(.parakeet, finished: true)
-        let library = ModelLibrary(root: root)
+        let library = ModelLibrary<SpeechModel>(root: root)
         await library.delete(.parakeet)
         #expect(library.state(of: .parakeet) == .missing)
         #expect(library.sizes[.parakeet] == nil)
-        #expect(ModelLibrary(root: root).state(of: .parakeet) == .missing)
+        #expect(ModelLibrary<SpeechModel>(root: root).state(of: .parakeet) == .missing)
     }
 
     /// Parakeet returns a folder that does not exist (it loads from the parent), under a path with a space.
     @Test func aDownloadedModelStaysReadyAfterRelaunch() throws {
-        let library = ModelLibrary(root: root)
+        let library = ModelLibrary<SpeechModel>(root: root)
         let base = root.appending(path: "parakeet")
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         try library.markReady(.parakeet, folder: base.appending(path: "parakeet-v3"))
-        let reopened = ModelLibrary(root: root)
+        let reopened = ModelLibrary<SpeechModel>(root: root)
         #expect(reopened.state(of: .parakeet) == .ready)
         #expect(reopened.folder(for: .parakeet)?.lastPathComponent == "parakeet-v3")
     }

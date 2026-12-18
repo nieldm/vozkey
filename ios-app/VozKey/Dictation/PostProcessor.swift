@@ -10,6 +10,9 @@ final class PostProcessor {
     static let shared = PostProcessor()
     private static let enabledKey = "VozKeyPostprocess"
     private static let vocabularyKey = "VozKeyVocabulary"
+    private static let modelKey = "VozKeyPolishModel"
+    private static let promptKey = "VozKeyPolishPrompt"
+    private static let filterKey = "VozKeyPolishFilter"
 
     var enabled: Bool {
         didSet { UserDefaults.standard.set(enabled, forKey: Self.enabledKey) }
@@ -21,19 +24,41 @@ final class PostProcessor {
             ready = nil // its instructions carry the old vocabulary
         }
     }
-    /// How long the last run took, for the status line.
-    private(set) var lastDuration: Duration?
-
-    static let timeout: Duration = .seconds(3)
+    var model: PolishModel {
+        didSet {
+            UserDefaults.standard.set(model.rawValue, forKey: Self.modelKey)
+            ready = nil
+        }
+    }
+    /// What the model is told to do. The vocabulary is added after it.
+    var prompt: String {
+        didSet {
+            UserDefaults.standard.set(prompt, forKey: Self.promptKey)
+            ready = nil
+        }
+    }
+    /// Rejects replies that change the words (see `plausible`). Off for prompts that rewrite.
+    var filter: Bool {
+        didSet { UserDefaults.standard.set(filter, forKey: Self.filterKey) }
+    }
+    /// Which model polished the last text and how long it took, for the latency label.
+    private(set) var lastRun: (model: PolishModel, duration: Duration)?
 
     init() {
-        enabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
-        vocabulary = UserDefaults.standard.stringArray(forKey: Self.vocabularyKey) ?? []
+        let defaults = UserDefaults.standard
+        enabled = defaults.bool(forKey: Self.enabledKey)
+        vocabulary = defaults.stringArray(forKey: Self.vocabularyKey) ?? []
+        model = defaults.string(forKey: Self.modelKey).flatMap(PolishModel.init) ?? .apple
+        prompt = defaults.string(forKey: Self.promptKey) ?? Self.defaultPrompt
+        filter = defaults.object(forKey: Self.filterKey) as? Bool ?? true
     }
 
     /// Why the model cannot run, or nil when it can.
     var unavailableReason: String? {
-        switch SystemLanguageModel.default.availability {
+        guard model == .apple else {
+            return Libraries.polish.folder(for: model) == nil ? "Descarga \(model.name) más abajo" : nil
+        }
+        return switch SystemLanguageModel.default.availability {
         case .available: nil
         case .unavailable(.deviceNotEligible): "Este iPhone no tiene Apple Intelligence"
         case .unavailable(.appleIntelligenceNotEnabled): "Activa Apple Intelligence en Ajustes"
@@ -50,11 +75,11 @@ final class PostProcessor {
         let ruled = Self.collapseRepeats(protected.text)
         var result = ruled
         if unavailableReason == nil, let polished = await polish(ruled) {
-            if Self.plausible(polished, from: ruled, placeholders: protected.count) {
+            if filter ? Self.plausible(polished, from: ruled, placeholders: protected.count) : !polished.isEmpty {
                 result = polished
             }
         }
-        lastDuration = ContinuousClock.now - start
+        lastRun = (model, ContinuousClock.now - start)
         return protected.restore(result)
     }
 
@@ -92,8 +117,7 @@ final class PostProcessor {
 
     // MARK: Model
 
-    private var instructions: String {
-        var s = """
+    static let defaultPrompt = """
         Corriges texto dictado por voz en español antes de que se escriba en un ordenador.
         Quita muletillas (eh, este, o sea, bueno al principio) y palabras repetidas, y arregla \
         la puntuación, las tildes y las mayúsculas.
@@ -114,11 +138,14 @@ final class PostProcessor {
         Entrada: este necesito que revises el código antes de subirlo
         Salida: Necesito que revises el código antes de subirlo.
         """
+
+    private var instructions: String {
+        var s = prompt
         let words = vocabulary.filter { !$0.isEmpty }
         if !words.isEmpty {
             s += "\nSi aparece una palabra parecida a una de estas, escríbela así: " + words.joined(separator: ", ") + "."
         }
-        return s
+        return s + model.instructionSuffix
     }
 
     /// A fresh session per message (no history), created and prewarmed ahead of time so the
@@ -128,9 +155,25 @@ final class PostProcessor {
     /// Call when dictation starts.
     func prewarm() {
         guard enabled, unavailableReason == nil, ready == nil else { return }
-        let session = LanguageModelSession(instructions: instructions)
+        let session = makeSession()
         session.prewarm()
         ready = session
+    }
+
+    /// Loads the chosen local model in the background, so the first polish does not wait for it.
+    func preload() {
+        guard enabled, model != .apple, let folder = Libraries.polish.folder(for: model) else { return }
+        let model = model
+        Task { await PolishModels.shared.preload(model, at: folder) }
+    }
+
+    private func makeSession() -> LanguageModelSession {
+        let instructions = Instructions(instructions)
+        guard model != .apple, let folder = Libraries.polish.folder(for: model) else {
+            return LanguageModelSession(instructions: instructions)
+        }
+        nonisolated(unsafe) let language = PolishModels.shared.language(for: model, at: folder)
+        return LanguageModelSession(model: language, instructions: instructions)
     }
 
     private func takeSession() -> LanguageModelSession {
@@ -138,25 +181,35 @@ final class PostProcessor {
             ready = nil
             prewarm()
         }
-        return ready ?? LanguageModelSession(instructions: instructions)
+        return ready ?? makeSession()
     }
 
     private func polish(_ text: String) async -> String? {
         nonisolated(unsafe) let session = takeSession()
+        let timeout = model.timeout
         return await withTaskGroup(of: String?.self) { group in
             group.addTask {
                 let options = GenerationOptions(samplingMode: .greedy)
                 let reply = try? await session.respond(to: text, options: options)
-                return reply?.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                return reply.map { Self.dropThinking($0.content) }
             }
             group.addTask {
-                try? await Task.sleep(for: Self.timeout)
+                try? await Task.sleep(for: timeout)
                 return nil
             }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first
         }
+    }
+}
+
+extension PostProcessor {
+    /// Without any `<think>…</think>` block a reasoning model may still write first.
+    nonisolated static func dropThinking(_ reply: String) -> String {
+        var text = reply
+        if let end = text.range(of: "</think>") { text = String(text[end.upperBound...]) }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

@@ -9,6 +9,11 @@ struct PostProcessorTests {
         #expect(PostProcessor.collapseRepeats("1 1 2") == "1 2")
     }
 
+    @Test func dropsAThinkingBlockBeforeTheText() {
+        #expect(PostProcessor.dropThinking("<think>\nhmm\n</think>\n\n¿Qué tal?") == "¿Qué tal?")
+        #expect(PostProcessor.dropThinking(" Hola. ") == "Hola.")
+    }
+
     @Test func placeholdersRoundTrip() {
         let email = Abbreviation(phrases: ["mi email"], text: "yo@example.com")
         let p = Placeholders.protect("manda a mi email y a mi email", [email])

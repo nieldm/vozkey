@@ -11,8 +11,12 @@ struct VozKeyApp: App {
             ContentView(link: link, dictation: dictation)
                 .modifier(Themed())
                 .task(id: DictationSettings.shared.model) { dictation.preload() }
+                .task(id: PostProcessor.shared.model) { PostProcessor.shared.preload() }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
-                    Task { await LocalModels.shared.unloadAll() }
+                    Task {
+                        await LocalModels.shared.unloadAll()
+                        await PolishModels.shared.unloadAll()
+                    }
                 }
         }
     }
