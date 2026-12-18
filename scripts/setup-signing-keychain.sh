@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time setup: a keychain of its own for signing builds for the phone. The login keychain needs a GUI
+# One-time setup (see docs/device-signing.md): a keychain of its own for signing builds for the phone. The login keychain needs a GUI
 # session, which Herdr.app panes lack (launchd Background session); this keychain is unlocked with a
 # password kept in ~/.config/vozkey, so device-run.sh can sign from any shell.
 # Usage, from Terminal.app: scripts/setup-signing-keychain.sh ~/Desktop/vozkey-signing.p12
