@@ -59,3 +59,27 @@ struct DataFrameTests {
         #expect(DataFrames.frames(Data(count: 120 * 129)).isEmpty)
     }
 }
+
+struct FocusWindowTests {
+    @Test func theTitleWinsOverAShiftedIndex() {
+        #expect(OpenApps.pick(["A", "B", "C"], index: 0, title: "C", cut: false) == 2)
+    }
+
+    @Test func aRepeatedTitleKeepsTheIndex() {
+        #expect(OpenApps.pick(["zsh", "zsh", "zsh"], index: 2, title: "zsh", cut: false) == 2)
+    }
+
+    @Test func aSavedButtonMatchesByTitleOnly() {
+        #expect(OpenApps.pick(["A", "B"], index: -1, title: "B", cut: false) == 1)
+        #expect(OpenApps.pick(["A", "B"], index: -1, title: "Gone", cut: false) == nil)
+    }
+
+    @Test func theIndexHoldsWhenTheTitleChanged() {
+        #expect(OpenApps.pick(["A", "B"], index: 1, title: "Renamed", cut: false) == 1)
+    }
+
+    @Test func aCutTitleMatchesItsStart() {
+        #expect(OpenApps.pick(["Short", "A long window title"], index: -1, title: "A long", cut: true) == 1)
+        #expect(OpenApps.pick(["A long window title"], index: -1, title: "A long", cut: false) == nil)
+    }
+}
