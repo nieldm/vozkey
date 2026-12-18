@@ -101,6 +101,16 @@ enum VoiceCommand: Equatable {
         return nil
     }
 
+    /// What the status line says once the command ran.
+    var doneMessage: String {
+        switch self {
+        case .clear: "Borrado"
+        case .shortcut(let shortcut): shortcut.phrase
+        case .switchTo: "Destino cambiado"
+        case .send, .key, .stop: "Enviado"
+        }
+    }
+
     /// The target id a spoken name refers to: "todos", a slot's name, "hueco N", or "usb".
     static func resolve(_ spoken: String, in targets: [VozKeyProtocol.Target]) -> UInt8? {
         let s = fold(spoken).replacingOccurrences(of: #"^(el|la|los|las)\s+"#, with: "", options: .regularExpression)

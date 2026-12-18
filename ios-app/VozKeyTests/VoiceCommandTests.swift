@@ -82,4 +82,11 @@ struct VoiceCommandHighlightTests {
         #expect(VoiceCommand.parseChain("hola borrar enviar", shortcuts: [])?.commands == [.send])
         #expect(VoiceCommand.parseChain("hola intro escape", shortcuts: [])?.commands == [.key(.enter), .key(.escape)])
     }
+
+    /// After stopping, a command that took the whole text reports what it did, not "No se oyó nada".
+    @Test func doneMessageSaysWhatTheCommandDid() {
+        #expect(VoiceCommand.send.doneMessage == "Enviado")
+        #expect(VoiceCommand.clear.doneMessage == "Borrado")
+        #expect(VoiceCommand.key(.enter).doneMessage == "Enviado")
+    }
 }

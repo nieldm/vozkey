@@ -18,6 +18,8 @@ final class Dictation {
     private(set) var finalized = ""
     private(set) var volatile = ""
     private(set) var lastError: String?
+    /// The last command run in this dictation. It took the text, so an empty stop is not silence.
+    private(set) var lastCommand: VoiceCommand?
     /// Recent mic levels, oldest first, each 0 (silence) to 1 (loud), for the waveform.
     private(set) var levels: [Float] = []
     /// Time from releasing the mic to the final text, for the last dictation.
@@ -46,6 +48,7 @@ final class Dictation {
         finalized = ""
         volatile = ""
         lastError = nil
+        lastCommand = nil
         do {
             guard await AVAudioApplication.requestRecordPermission() else {
                 throw DictationError.noMicrophone
@@ -194,6 +197,7 @@ final class Dictation {
     private func handleCommand() {
         guard let (commands, before, _) = VoiceCommand.parseChain(finalized) else { return }
         finalized = ""
+        lastCommand = commands.last
         onCommand?(commands, before)
     }
 

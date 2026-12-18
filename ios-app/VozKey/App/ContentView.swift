@@ -116,7 +116,7 @@ struct ContentView: View {
         .onChange(of: dictation.transcript) { _, text in activity.update(transcript: text) }
         .onChange(of: dictation.phase) { old, new in
             // Start failed (permissions, model): close the activity with the error.
-            if new == .listening { status = "Escuchando…" }
+            if new == .listening { status = Self.listening }
             if old == .preparing, new == .idle {
                 activity.end(success: false, message: dictation.lastError ?? "Error")
             }
@@ -231,6 +231,8 @@ struct ContentView: View {
 }
 
 extension ContentView {
+    static let listening = "Escuchando…"
+
     /// Push to talk: the board's PTT bit starts dictation on press and sends on release.
     private func pushToTalk(_ raw: Data) {
         switch (PushToTalk.shared.statusChanged(raw), dictation.phase) {
@@ -273,6 +275,13 @@ extension ContentView {
             case .listening:
                 let text = await dictation.stop()
                 guard !text.isEmpty else {
+                    // A command already took the text. Keep the status it set (an error, a missing target),
+                    // unless it has not set one yet.
+                    if let command = dictation.lastCommand {
+                        if status == Self.listening { status = command.doneMessage }
+                        activity.end(success: true, message: command.doneMessage)
+                        return
+                    }
                     status = "No se oyó nada"
                     activity.end(success: false, message: status)
                     return
