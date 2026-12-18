@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var correcting = false
     @State private var activity = DictationActivity()
     @State private var path: [Screen] = []
+    @State private var showingMando = false
 
     init(link: VozKeyLink, dictation: Dictation) {
         self.link = link
@@ -38,6 +39,7 @@ struct ContentView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
                             Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
+                            Button("Mando", systemImage: "gamecontroller") { showingMando = true }
                             Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
                             Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
                             Button("Ajustes", systemImage: "gearshape") { path.append(.settings) }
@@ -128,12 +130,13 @@ struct ContentView: View {
         .onChange(of: activeTarget) { _, t in
             activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol)
             runner.needsSpace = false
-            Task { await MandoRunner.shared.releaseAll(link: link) }
+            MandoRunner.shared.releaseAll(link: link)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { Task { await MandoRunner.shared.releaseAll(link: link) } }
+            if phase != .active { MandoRunner.shared.releaseAll(link: link) }
         }
         .sheet(isPresented: $correcting) { CorrectionSheet(text: runner.lastSent) }
+        .fullScreenCover(isPresented: $showingMando) { MandoView(link: link) }
     }
 
     private var placeholder: String {

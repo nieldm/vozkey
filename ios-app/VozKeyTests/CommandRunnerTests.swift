@@ -13,6 +13,7 @@ final class FakeBoard: BoardSender {
     func send(text: String) async throws { sent.append(.text(text)) }
     func send(key: VozKeyProtocol.SpecialKey) async throws { sent.append(.key(key)) }
     func send(command data: Data) async throws { sent.append(.command(data)) }
+    func sendLatest(command data: Data) { sent.append(.command(data)) }
 }
 
 struct CommandRunnerTests {

@@ -43,7 +43,7 @@ VozKey/
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*,
                PadButtonEditor*, QuickControls*, QuickControlsView,
-               MandoRunner, MandoHoldView (holding Botones de mando)
+               MandoRunner, MandoHoldView (holding Botones de mando), MandoView (the whole Mando on screen)
   Targets/     TargetsView, StatusCard, ActiveTargetDisplay*, FocusProfiles
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
 Shared/        what the Live Activity extension also compiles

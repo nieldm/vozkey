@@ -8,6 +8,9 @@ protocol BoardSender: AnyObject {
     func send(text: String) async throws
     func send(key: VozKeyProtocol.SpecialKey) async throws
     func send(command data: Data) async throws
+    /// A write that only matters as the latest of its kind (MANDO): sent without response,
+    /// and a newer one replaces any still waiting. Dropped when not connected.
+    func sendLatest(command data: Data)
 }
 
 /// The Bluetooth link to the board: find it, stay connected, send writes one at a time.
@@ -43,6 +46,7 @@ final class VozKeyLink: NSObject {
     private var command: CBCharacteristic?
     private var pending: [Data] = []
     private var sendCompletion: ((Error?) -> Void)?
+    private var latest: Data?
 
     private static let savedPeripheralKey = "VozKeyControlPeripheral" // the board's control identity (firmware v3)
 
@@ -96,6 +100,18 @@ final class VozKeyLink: NSObject {
     func send(command data: Data) async throws {
         guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
         try await write([data], to: command, on: peripheral)
+    }
+
+    func sendLatest(command data: Data) {
+        latest = data
+        flushLatest()
+    }
+
+    private func flushLatest() {
+        guard let data = latest, let peripheral, let command, state == .ready else { return }
+        guard peripheral.canSendWriteWithoutResponse else { return } // peripheralIsReady sends it
+        latest = nil
+        peripheral.writeValue(data, for: command, type: .withoutResponse)
     }
 
     private func write(_ chunks: [Data], to characteristic: CBCharacteristic, on peripheral: CBPeripheral) async throws {
@@ -258,6 +274,10 @@ extension VozKeyLink: CBPeripheralDelegate {
         guard let (slot, json) = assembler.feed(value),
               let state = try? JSONDecoder().decode(ClientState.self, from: json) else { return }
         clients[slot] = state
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        flushLatest()
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {

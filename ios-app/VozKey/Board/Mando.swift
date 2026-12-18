@@ -49,15 +49,46 @@ enum MandoButton: String, Codable, CaseIterable, Hashable, Sendable {
     }
 }
 
+/// Everything the Mando reports at once. Sticks go from -1 to 1 (y grows downward),
+/// triggers from 0 (released) to 1.
+struct MandoState: Hashable, Sendable {
+    struct Stick: Hashable, Sendable {
+        var x: Double = 0
+        var y: Double = 0
+    }
+
+    var held: Set<MandoButton> = []
+    var left = Stick()
+    var right = Stick()
+    var leftTrigger: Double = 0
+    var rightTrigger: Double = 0
+
+    var isNeutral: Bool { self == MandoState() }
+}
+
 extension VozKeyProtocol {
     static let mandoHatCentered: UInt8 = 8
     static let mandoAxisCenter: UInt8 = 0x80
 
-    /// MANDO: the whole Mando state for one slot. Sticks centred and triggers released.
+    /// MANDO with only buttons: sticks centred and triggers released.
     static func mando(slot: UInt8, held: Set<MandoButton>) -> Data {
-        let buttons = held.compactMap(\.bit).reduce(UInt16(0)) { $0 | 1 << $1 }
-        let c = mandoAxisCenter
-        return Data([0x0F, slot, UInt8(buttons & 0xFF), UInt8(buttons >> 8), hat(held), c, c, c, c, 0, 0])
+        mando(slot: slot, state: MandoState(held: held))
+    }
+
+    /// MANDO: the whole Mando state for one slot.
+    static func mando(slot: UInt8, state: MandoState) -> Data {
+        let buttons = state.held.compactMap(\.bit).reduce(UInt16(0)) { $0 | 1 << $1 }
+        return Data([0x0F, slot, UInt8(buttons & 0xFF), UInt8(buttons >> 8), hat(state.held),
+                     axis(state.left.x), axis(state.left.y), axis(state.right.x), axis(state.right.y),
+                     trigger(state.leftTrigger), trigger(state.rightTrigger)])
+    }
+
+    private static func axis(_ v: Double) -> UInt8 {
+        UInt8(clamping: Int(((min(max(v, -1), 1) + 1) * 127.5 + 0.5).rounded(.down)))
+    }
+
+    private static func trigger(_ v: Double) -> UInt8 {
+        UInt8(clamping: Int((min(max(v, 0), 1) * 255 + 0.5).rounded(.down)))
     }
 
     /// 0 up, then clockwise in 45° steps to 7; opposite arms cancel.

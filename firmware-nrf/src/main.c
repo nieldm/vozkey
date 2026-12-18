@@ -1107,7 +1107,8 @@ static int notify_retry(struct bt_conn *conn, const struct bt_gatt_attr *attr, c
 }
 
 BT_GATT_SERVICE_DEFINE(vozkey, BT_GATT_PRIMARY_SERVICE(&vozkey_svc),
-		       BT_GATT_CHARACTERISTIC(&vozkey_cmd.uuid, BT_GATT_CHRC_WRITE,
+		       BT_GATT_CHARACTERISTIC(&vozkey_cmd.uuid,
+					      BT_GATT_CHRC_WRITE | BT_GATT_CHRC_WRITE_WITHOUT_RESP,
 					      BT_GATT_PERM_WRITE_ENCRYPT, NULL, write_cmd, NULL),
 		       BT_GATT_CHARACTERISTIC(&vozkey_status.uuid,
 					      BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,

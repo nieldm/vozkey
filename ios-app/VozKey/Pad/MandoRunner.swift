@@ -1,12 +1,13 @@
 import Foundation
 
-/// Holds Mando buttons down on one slot. While anything is held it repeats the state, because
-/// the board releases everything after 500 ms without MANDO (docs/protocol.md).
+/// Drives the Mando on one slot: buttons held under fingers, sticks and triggers. Every change
+/// goes out as the whole state, and while anything is off neutral the state repeats, because the
+/// board releases everything after 500 ms without MANDO (docs/protocol.md).
 @MainActor
 final class MandoRunner {
     static let shared = MandoRunner()
 
-    private(set) var held: Set<MandoButton> = []
+    private(set) var state = MandoState()
     private var slot: UInt8 = 0
     private var link: (any BoardSender)?
     private var repeating: Task<Void, Never>?
@@ -16,32 +17,40 @@ final class MandoRunner {
         self.repeatInterval = repeatInterval
     }
 
-    func press(_ button: MandoButton, slot: UInt8, link: any BoardSender) async {
-        if slot != self.slot { held = [] } // the board releases the old slot itself
+    var held: Set<MandoButton> { state.held }
+
+    func press(_ button: MandoButton, slot: UInt8, link: any BoardSender) {
+        update(slot: slot, link: link) { $0.held.insert(button) }
+    }
+
+    func release(_ button: MandoButton, link: any BoardSender) {
+        guard state.held.contains(button) else { return }
+        update(slot: slot, link: link) { $0.held.remove(button) }
+    }
+
+    /// Changes sticks or triggers, or anything else in the state, on `slot`.
+    func update(slot: UInt8, link: any BoardSender, _ change: (inout MandoState) -> Void) {
+        if slot != self.slot { state = MandoState() } // the board releases the old slot itself
         self.slot = slot
         self.link = link
-        held.insert(button)
-        await send()
-        startRepeating()
+        var next = state
+        change(&next)
+        guard next != state else { return }
+        state = next
+        send()
+        if state.isNeutral { stopRepeating() } else { startRepeating() }
     }
 
-    func release(_ button: MandoButton, link: any BoardSender) async {
-        guard held.remove(button) != nil else { return }
-        self.link = link
-        await send()
-        if held.isEmpty { stopRepeating() }
-    }
-
-    func releaseAll(link: any BoardSender) async {
+    func releaseAll(link: any BoardSender) {
         stopRepeating()
-        guard !held.isEmpty else { return }
-        held = []
+        guard !state.isNeutral else { return }
+        state = MandoState()
         self.link = link
-        await send()
+        send()
     }
 
-    private func send() async {
-        try? await link?.send(command: VozKeyProtocol.mando(slot: slot, held: held))
+    private func send() {
+        link?.sendLatest(command: VozKeyProtocol.mando(slot: slot, state: state))
     }
 
     private func startRepeating() {
@@ -49,8 +58,8 @@ final class MandoRunner {
         repeating = Task { [weak self, repeatInterval] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: repeatInterval)
-                guard let self, !Task.isCancelled, !held.isEmpty else { return }
-                await send()
+                guard let self, !Task.isCancelled, !state.isNeutral else { return }
+                send()
             }
         }
     }

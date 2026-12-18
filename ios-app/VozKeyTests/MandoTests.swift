@@ -28,13 +28,37 @@ struct MandoTests {
         #expect(button.isMando)
     }
 
+    @Test func sticksAndTriggersFillTheAxes() {
+        var state = MandoState()
+        state.left = .init(x: -1, y: 1)
+        state.right = .init(x: 0.5, y: 0)
+        state.leftTrigger = 1
+        state.rightTrigger = 0.5
+        let data = [UInt8](VozKeyProtocol.mando(slot: 0, state: state))
+        #expect(Array(data[5...]) == [0, 255, 191, 128, 255, 128])
+        state.left = .init(x: 3, y: -3) // past the edge is the edge
+        #expect(Array([UInt8](VozKeyProtocol.mando(slot: 0, state: state))[5...6]) == [255, 0])
+    }
+
+    @MainActor @Test func movingAStickSendsAndCentringStopsRepeating() async throws {
+        let board = FakeBoard()
+        let runner = MandoRunner(repeatInterval: .milliseconds(20))
+        runner.update(slot: 2, link: board) { $0.left = .init(x: 1, y: 0) }
+        runner.update(slot: 2, link: board) { $0.left = .init(x: 1, y: 0) } // unchanged: nothing sent
+        runner.update(slot: 2, link: board) { $0.left = .init() }
+        let count = board.sent.count
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(board.sent.count == count)
+        #expect(board.sent.last == .command(VozKeyProtocol.mando(slot: 2, held: [])))
+    }
+
     @MainActor @Test func runnerSendsPressAndRelease() async {
         let board = FakeBoard()
         let runner = MandoRunner(repeatInterval: .seconds(60))
-        await runner.press(.a, slot: 1, link: board)
-        await runner.press(.up, slot: 1, link: board)
-        await runner.release(.a, link: board)
-        await runner.releaseAll(link: board)
+        runner.press(.a, slot: 1, link: board)
+        runner.press(.up, slot: 1, link: board)
+        runner.release(.a, link: board)
+        runner.releaseAll(link: board)
         #expect(board.sent == [
             .command(VozKeyProtocol.mando(slot: 1, held: [.a])),
             .command(VozKeyProtocol.mando(slot: 1, held: [.a, .up])),
@@ -47,9 +71,9 @@ struct MandoTests {
     @MainActor @Test func runnerRepeatsWhileHeld() async throws {
         let board = FakeBoard()
         let runner = MandoRunner(repeatInterval: .milliseconds(20))
-        await runner.press(.b, slot: 0, link: board)
+        runner.press(.b, slot: 0, link: board)
         try await Task.sleep(for: .milliseconds(120))
-        await runner.releaseAll(link: board)
+        runner.releaseAll(link: board)
         let count = board.sent.count
         #expect(count >= 3)
         try await Task.sleep(for: .milliseconds(80))
@@ -58,7 +82,7 @@ struct MandoTests {
 
     @MainActor @Test func releaseAllWithNothingHeldSendsNothing() async {
         let board = FakeBoard()
-        await MandoRunner(repeatInterval: .seconds(60)).releaseAll(link: board)
+        MandoRunner(repeatInterval: .seconds(60)).releaseAll(link: board)
         #expect(board.sent.isEmpty)
     }
 }
