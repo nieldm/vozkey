@@ -1,11 +1,12 @@
 import Foundation
 import Observation
 
-/// What a pad button does: keys and fixed text through the board's keyboard, or an action
-/// run by the target's desktop client.
+/// What a pad button does: keys and fixed text through the board's keyboard, an action
+/// run by the target's desktop client, or a Mando button held down while touched.
 enum PadAction: Codable, Hashable, Sendable {
     case keys([KeyCombo])
     case host(HostAction)
+    case mando(MandoButton)
 }
 
 struct PadButton: Codable, Hashable, Identifiable, Sendable {
@@ -16,6 +17,8 @@ struct PadButton: Codable, Hashable, Identifiable, Sendable {
     /// Only shown while this app is in focus (a profile, like a Stream Deck page); nil = always.
     var app: String?
 
+    /// A Botón de mando: held through `MandoRunner` while touched, never run as a tap.
+    var isMando: Bool { if case .mando = action { true } else { false } }
     var isAppSpecific: Bool { !(app ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
     func applies(focus: String?) -> Bool { !isAppSpecific || FocusProfiles.matches(focus, app ?? "") }
 
@@ -103,6 +106,8 @@ enum PadRunner {
             }
         case .host(let action):
             try await host(action, link: link)
+        case .mando:
+            break // held through MandoRunner while touched
         }
     }
 

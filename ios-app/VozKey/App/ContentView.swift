@@ -4,6 +4,7 @@ enum Screen: Hashable { case settings, paste, history, targets, pad }
 
 struct ContentView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
     let link: VozKeyLink
     let dictation: Dictation
     @State private var status = ""
@@ -95,7 +96,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            GamePadView(phase: dictation.phase, processing: runner.polishing, run: runQuick, toggle: toggle, cancel: cancel)
+            MicPadView(phase: dictation.phase, link: link, processing: runner.polishing, run: runQuick, toggle: toggle, cancel: cancel)
         }
         .padding()
         .themedScreen()
@@ -127,6 +128,10 @@ struct ContentView: View {
         .onChange(of: activeTarget) { _, t in
             activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol)
             runner.needsSpace = false
+            Task { await MandoRunner.shared.releaseAll(link: link) }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { Task { await MandoRunner.shared.releaseAll(link: link) } }
         }
         .sheet(isPresented: $correcting) { CorrectionSheet(text: runner.lastSent) }
     }

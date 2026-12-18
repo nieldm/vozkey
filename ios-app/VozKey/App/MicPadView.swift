@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// A game pad around the mic: the cross and A/B run buttons from the panel.
+/// The quick controls around the mic: the cross and A/B run buttons from the panel.
 /// While listening, B's place holds "close without sending".
-struct GamePadView: View {
+struct MicPadView: View {
     let phase: Dictation.Phase
+    let link: VozKeyLink
     var processing = false
     let run: (PadButton) -> Void
     let toggle: () -> Void
@@ -11,7 +12,7 @@ struct GamePadView: View {
 
     var body: some View {
         HStack(alignment: .center) {
-            DPadView(controls: QuickControls.shared, pages: PadStore.shared.pages, run: run)
+            DPadView(controls: QuickControls.shared, pages: PadStore.shared.pages, link: link, run: run)
             Spacer(minLength: 8)
             VKMicButton(listening: phase == .listening, preparing: phase == .preparing, processing: processing, action: toggle)
                 .disabled(phase == .preparing || phase == .finishing)
@@ -25,9 +26,9 @@ struct GamePadView: View {
                     .frame(width: 120)
             } else {
                 VStack(spacing: 8) {
-                    FaceButton(slot: .a, controls: QuickControls.shared, pages: PadStore.shared.pages, run: run)
+                    FaceButton(slot: .a, controls: QuickControls.shared, pages: PadStore.shared.pages, link: link, run: run)
                         .offset(x: 18)
-                    FaceButton(slot: .b, controls: QuickControls.shared, pages: PadStore.shared.pages, run: run)
+                    FaceButton(slot: .b, controls: QuickControls.shared, pages: PadStore.shared.pages, link: link, run: run)
                         .offset(x: -18)
                 }
                 .frame(width: 120)
