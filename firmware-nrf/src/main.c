@@ -223,8 +223,10 @@ static struct mode mode_now(void)
 #define CTRL_ID 1
 #define TURN_S 5 /* several hosts to reconnect: each gets the directed advertising this long */
 
+/* Not discoverable: computers list only discoverable devices, so they pair with the keyboard
+ * identity only. The phone finds the board by its service UUID. */
 static const struct bt_data ctrl_ad[] = {
-	BT_DATA_BYTES(BT_DATA_FLAGS, (BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR)),
+	BT_DATA_BYTES(BT_DATA_FLAGS, BT_LE_AD_NO_BREDR),
 	BT_DATA_BYTES(BT_DATA_UUID128_ALL, VOZKEY_SVC_UUID),
 };
 
