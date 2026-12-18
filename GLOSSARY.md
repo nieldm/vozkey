@@ -19,3 +19,13 @@ _Avoid_: atajo de app
 **Botón de ventana**:
 Un botón del pad que pone delante una Ventana concreta, reconocida por su app y su título exacto.
 _Avoid_: atajo de ventana
+
+**Atajo de push to talk**:
+La combinación que, en un ordenador, empieza y para el dictado del iPhone. Es una Tecla con modificadores o un Modificador solo.
+_Avoid_: hotkey, shortcut
+
+**Tecla con modificadores**:
+Un Atajo de push to talk formado por una tecla normal y cero o más modificadores, como ⌃⌥Espacio o F13.
+
+**Modificador solo**:
+Un Atajo de push to talk formado por un único modificador de un lado concreto, como el ⌥ derecho, pulsado sin otra tecla.
