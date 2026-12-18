@@ -15,7 +15,12 @@ O todo en uno, cerrando la app abierta y reemplazándola en /Applications: `scri
 
 La primera vez pide permiso de Bluetooth. El icono del micrófono en la barra de menús abre el panel:
 
-- Atajo global de push to talk: ⌃⌥Espacio, F13, ⌥F5 o ⌥º. No necesita permisos de accesibilidad.
+- Atajo global de push to talk, ⌃⌥Espacio de inicio. Pulsa el botón del atajo y luego el que quieras:
+  - una tecla con ⌘, ⌃ o ⌥ (F1–F20, Inicio, Fin y las flechas valen solas). No necesita permisos.
+  - un modificador solo, como el ⌥ derecho: púlsalo y suéltalo sin otra tecla. Necesita el permiso
+    de Accesibilidad. Mantener pulsado empieza tras 200 ms; si pulsas otra tecla con él, no dicta
+    (o para, si ya dictaba). En modo pulsar, cuenta al soltarlo.
+  - Esc cancela; Restablecer vuelve a ⌃⌥Espacio.
 - Modo: mantener pulsado, o pulsar para empezar y otra vez para parar.
 - App en foco, que se manda cada vez que cambias de app.
 - Abrir al iniciar sesión.
