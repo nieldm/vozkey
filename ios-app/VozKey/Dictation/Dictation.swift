@@ -25,8 +25,6 @@ final class Dictation {
     /// Time from releasing the mic to the final text, for the last dictation.
     private(set) var lastLatency: (model: SpeechModel, duration: Duration)?
 
-    var locale = Locale(identifier: "es-ES")
-
     private let engine = AVAudioEngine()
     private var analyzer: SpeechAnalyzer?
     private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
@@ -93,7 +91,7 @@ final class Dictation {
 
     /// Streams the mic to SpeechAnalyzer, which shows volatile text while you speak.
     private func startApple() async throws {
-        let transcriber = DictationTranscriber(locale: locale, preset: .progressiveShortDictation)
+        let transcriber = DictationTranscriber(locale: DictationSettings.shared.language.locale, preset: .progressiveShortDictation)
         if let install = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             try await install.downloadAndInstall()
         }
@@ -152,14 +150,15 @@ final class Dictation {
             throw DictationError.noAudioFormat
         }
         let overNoise = DictationSettings.shared.overNoise
+        let language = DictationSettings.shared.language.code
         let (chunks, continuation) = AsyncStream<[Float]>.makeStream()
         samplesContinuation = continuation
         samplesTask = Task { [weak self] in
             var segmenter = PauseSegmenter(overNoise: overNoise)
             for await chunk in chunks {
-                if let phrase = segmenter.append(chunk) { await self?.transcribe(phrase, with: transcriber) }
+                if let phrase = segmenter.append(chunk) { await self?.transcribe(phrase, with: transcriber, language: language) }
             }
-            if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber) }
+            if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber, language: language) }
         }
         Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
         engine.prepare()
@@ -177,9 +176,9 @@ final class Dictation {
         if levels.count > 40 { levels.removeFirst(levels.count - 40) }
     }
 
-    private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber) async {
+    private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber, language: String?) async {
         do {
-            let text = try await transcriber.transcribe(phrase).trimmingCharacters(in: .whitespaces)
+            let text = try await transcriber.transcribe(phrase, language: language).trimmingCharacters(in: .whitespaces)
             guard !text.isEmpty else { return }
             finalized += (finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ") + text
             handleCommand()

@@ -7,6 +7,15 @@ struct SpeechModelSettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Picker("Idioma principal", selection: $settings.language) {
+                    ForEach(SpeechLanguage.allCases) { Text($0.name).tag($0) }
+                }
+                .accessibilityIdentifier("languagePicker")
+            } footer: {
+                Text("Puedes mezclar palabras en inglés: al pulir se dejan tal cual. "
+                     + "En Automático, Parakeet y Whisper detectan el idioma de cada frase y Apple usa el del iPhone.")
+            }
             ForEach(SpeechModel.Family.allCases) { family in
                 Section {
                     ForEach(SpeechModel.allCases.filter { $0.family == family }) { model in

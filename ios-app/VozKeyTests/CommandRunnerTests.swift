@@ -49,6 +49,26 @@ struct CommandRunnerTests {
         #expect(board.sent == [.text("lento"), .text(" rápido")])
     }
 
+    @Test func procesaSendsTheAnswerOrTheBareQuestion() async throws {
+        func runner(_ reply: String?) -> CommandRunner {
+            CommandRunner(link: board, board: { (0, []) }, stopDictation: { "" },
+                          history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                          polish: { $0 }, answer: { _ in reply })
+        }
+        try await runner("4").sendDictated("procesa suma dos más dos")
+        try await runner(nil).sendDictated("procesa suma dos más dos")
+        try await runner("4").sendDictated("procesa")
+        #expect(board.sent == [.text("4"), .text("suma dos más dos")])
+    }
+
+    @Test func pararSendsNothingHeardAfterIt() async throws {
+        let r = CommandRunner(link: board, board: { (0, []) }, stopDictation: { "Uh" },
+                              history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                              polish: { $0 })
+        _ = try await r.run(.stop)
+        #expect(board.sent.isEmpty)
+    }
+
     @Test func dictatedTextGetsASpaceUntilACommandBreaksTheRun() async throws {
         let r = runner(active: 0, [try Self.target(0)])
         try await r.sendDictated("hola")

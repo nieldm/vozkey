@@ -89,6 +89,8 @@ final class DictationSettings {
     var showLatency: Bool { didSet { defaults.set(showLatency, forKey: key + ".showLatency") } }
     /// How easily Parakeet and Whisper take sound as speech, 0 (only clear speech) to 1 (almost anything).
     var sensitivity: Double { didSet { defaults.set(sensitivity, forKey: key + ".sensitivity") } }
+    /// The main language: speech models listen for it and the polish prompts name it.
+    var language: SpeechLanguage { didSet { defaults.set(language.rawValue, forKey: key + ".language") } }
 
     /// How many times louder than the background noise speech must be: 6 at 0, 3 at 0.5, 1.5 at 1.
     var overNoise: Float { Float(6 * pow(0.25, sensitivity)) }
@@ -102,12 +104,14 @@ final class DictationSettings {
         model = defaults.string(forKey: key + ".model").flatMap(SpeechModel.init) ?? .apple
         showLatency = defaults.object(forKey: key + ".showLatency") as? Bool ?? true
         sensitivity = defaults.object(forKey: key + ".sensitivity") as? Double ?? 0.5
+        language = defaults.string(forKey: key + ".language").flatMap(SpeechLanguage.init) ?? .spanish
     }
 }
 
 /// A model that transcribes a whole recording at once: 16 kHz mono samples in, text out.
 nonisolated protocol BatchTranscriber: Sendable {
-    func transcribe(_ samples: [Float]) async throws -> String
+    /// `language` is an ISO code, or nil to detect it.
+    func transcribe(_ samples: [Float], language: String?) async throws -> String
 }
 
 /// Keeps one model loaded, since loading takes seconds. Only one: each holds hundreds of MB.
@@ -166,9 +170,9 @@ nonisolated private struct ParakeetTranscriber: BatchTranscriber {
         return Self(asr: asr)
     }
 
-    func transcribe(_ samples: [Float]) async throws -> String {
+    func transcribe(_ samples: [Float], language: String?) async throws -> String {
         var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
-        return try await asr.transcribe(samples, decoderState: &state, language: .spanish).text
+        return try await asr.transcribe(samples, decoderState: &state, language: language.flatMap(Language.init)).text
     }
 }
 
@@ -179,8 +183,8 @@ nonisolated private struct WhisperTranscriber: BatchTranscriber, @unchecked Send
         Self(pipe: try await WhisperKit(WhisperKitConfig(modelFolder: folder.path(percentEncoded: false), download: false)))
     }
 
-    func transcribe(_ samples: [Float]) async throws -> String {
-        let options = DecodingOptions(task: .transcribe, language: "es")
+    func transcribe(_ samples: [Float], language: String?) async throws -> String {
+        let options = DecodingOptions(task: .transcribe, language: language, detectLanguage: language == nil)
         let results = try await pipe.transcribe(audioArray: samples, decodeOptions: options)
         return results.map(\.text).joined(separator: " ")
     }

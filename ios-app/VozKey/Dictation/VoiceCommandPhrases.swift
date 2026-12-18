@@ -3,12 +3,14 @@ import Observation
 
 /// The commands the app brings, whose spoken phrases the user can edit.
 enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
-    case send, clear, enter, escape, stop
+    case send, clear, enter, escape, stop, ask
 
     var id: Self { self }
 
-    var command: VoiceCommand {
+    /// What it does at the end of a phrase. "procesa" has none: it goes first (see `VoiceCommand.question`).
+    var command: VoiceCommand? {
         switch self {
+        case .ask: nil
         case .send: .send
         case .clear: .clear
         case .enter: .key(.enter)
@@ -24,6 +26,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .enter: "Intro"
         case .escape: "Escape"
         case .stop: "Parar"
+        case .ask: "Procesar"
         }
     }
 
@@ -34,6 +37,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .enter: "Envía lo oído y pulsa Intro."
         case .escape: "Envía lo oído y pulsa Escape."
         case .stop: "Envía lo oído y deja de escuchar."
+        case .ask: "Al principio de la frase: el modelo de Pulir lo procesa y se envía solo su respuesta."
         }
     }
 
@@ -44,6 +48,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .enter: "return"
         case .escape: "escape"
         case .stop: "stop.circle"
+        case .ask: "sparkles"
         }
     }
 
@@ -53,6 +58,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .clear: ["borrar", "borra", "cancelar", "cancela"]
         case .enter: ["intro", "enter"]
         case .escape: ["escape"]
+        case .ask: ["procesa", "procesar"]
         case .stop: ["parar", "terminar", "dejar de escuchar", "deja de escuchar", "parar de escuchar", "para de escuchar"]
         }
     }

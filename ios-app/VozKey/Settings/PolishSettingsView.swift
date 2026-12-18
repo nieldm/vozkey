@@ -33,9 +33,16 @@ struct PolishSettingsView: View {
             if postProcessor.enabled {
                 Section {
                     NavigationLink {
-                        PromptEditor(prompt: $postProcessor.prompt)
+                        PromptEditor(title: "Prompt", prompt: $postProcessor.prompt, original: PostProcessor.defaultPrompt)
                     } label: {
                         LabeledContent("Prompt", value: postProcessor.prompt == PostProcessor.defaultPrompt ? "Original" : "Editado")
+                    }
+                    NavigationLink {
+                        PromptEditor(title: "Prompt de respuesta", prompt: $postProcessor.answerPrompt,
+                                     original: PostProcessor.defaultAnswerPrompt)
+                    } label: {
+                        LabeledContent("Prompt de respuesta",
+                                       value: postProcessor.answerPrompt == PostProcessor.defaultAnswerPrompt ? "Original" : "Editado")
                     }
                     NavigationLink {
                         VocabularyEditor(words: $postProcessor.vocabulary)
@@ -46,7 +53,9 @@ struct PolishSettingsView: View {
                         .accessibilityIdentifier("polishFilterToggle")
                 } footer: {
                     Text("El filtro descarta la respuesta si el modelo cambia o quita palabras, y entonces se envía tu texto tal cual. "
-                         + "Apágalo si tu prompt pide reescribir, resumir o traducir.")
+                         + "Apágalo si tu prompt pide reescribir, resumir o traducir. "
+                         + "En los prompts, {idioma} se cambia por el idioma principal de Modelo de voz. "
+                         + "Empieza con «procesa» para que responda en vez de corregir: «procesa suma dos más dos» escribe 4.")
                 }
             }
         }
@@ -59,9 +68,11 @@ struct PolishSettingsView: View {
     }
 }
 
-/// The instructions every polish model gets. Your vocabulary is added after them.
+/// The instructions the model gets, with a button back to the original text.
 private struct PromptEditor: View {
+    let title: String
     @Binding var prompt: String
+    let original: String
 
     var body: some View {
         TextEditor(text: $prompt)
@@ -69,10 +80,10 @@ private struct PromptEditor: View {
             .autocorrectionDisabled()
             .padding(.horizontal)
             .accessibilityIdentifier("promptEditor")
-            .navigationTitle("Prompt")
+            .navigationTitle(title)
             .toolbar {
-                Button("Restaurar") { prompt = PostProcessor.defaultPrompt }
-                    .disabled(prompt == PostProcessor.defaultPrompt)
+                Button("Restaurar") { prompt = original }
+                    .disabled(prompt == original)
             }
     }
 }

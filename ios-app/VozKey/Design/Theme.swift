@@ -231,6 +231,8 @@ struct VKMicButton: View {
     @Environment(\.theme) private var theme
     let listening: Bool
     var preparing = false
+    /// A model is working on the text: the button takes the warning color and its icon pulses.
+    var processing = false
     let action: () -> Void
 
     var body: some View {
@@ -249,11 +251,14 @@ struct VKMicButton: View {
                     .interpolation(.none)
                     .frame(width: 112, height: 112)
             } else {
-                Image(systemName: listening ? "stop.fill" : "mic.fill")
+                Image(systemName: listening ? "stop.fill" : processing ? "sparkles" : "mic.fill")
                     .font(.system(size: 40, weight: .semibold))
                     .foregroundStyle(theme.palette.onAccent)
+                    .symbolEffect(.breathe, isActive: processing)
                     .frame(width: 96, height: 96)
-                    .background(Circle().fill(listening ? theme.palette.recording : theme.palette.accent))
+                    .background(Circle().fill(processing ? theme.palette.warning
+                                              : listening ? theme.palette.recording : theme.palette.accent))
+                    .animation(.easeInOut(duration: 0.3), value: processing)
             }
     }
 }

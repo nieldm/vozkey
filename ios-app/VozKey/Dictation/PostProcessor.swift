@@ -13,6 +13,7 @@ final class PostProcessor {
     private static let modelKey = "VozKeyPolishModel"
     private static let promptKey = "VozKeyPolishPrompt"
     private static let filterKey = "VozKeyPolishFilter"
+    private static let answerPromptKey = "VozKeyAnswerPrompt"
 
     var enabled: Bool {
         didSet { UserDefaults.standard.set(enabled, forKey: Self.enabledKey) }
@@ -37,12 +38,16 @@ final class PostProcessor {
             ready = nil
         }
     }
+    /// What the model is told when you say "procesa" first. See `answer`.
+    var answerPrompt: String {
+        didSet { UserDefaults.standard.set(answerPrompt, forKey: Self.answerPromptKey) }
+    }
     /// Rejects replies that change the words (see `plausible`). Off for prompts that rewrite.
     var filter: Bool {
         didSet { UserDefaults.standard.set(filter, forKey: Self.filterKey) }
     }
     /// Which model polished the last text and how long it took, for the latency label.
-    private(set) var lastRun: (model: PolishModel, duration: Duration)?
+    var lastRun: (model: PolishModel, duration: Duration)?
 
     init() {
         let defaults = UserDefaults.standard
@@ -51,6 +56,7 @@ final class PostProcessor {
         model = defaults.string(forKey: Self.modelKey).flatMap(PolishModel.init) ?? .apple
         prompt = defaults.string(forKey: Self.promptKey) ?? Self.defaultPrompt
         filter = defaults.object(forKey: Self.filterKey) as? Bool ?? true
+        answerPrompt = defaults.string(forKey: Self.answerPromptKey) ?? Self.defaultAnswerPrompt
     }
 
     /// Why the model cannot run, or nil when it can.
@@ -118,7 +124,7 @@ final class PostProcessor {
     // MARK: Model
 
     static let defaultPrompt = """
-        Corriges texto dictado por voz en español antes de que se escriba en un ordenador.
+        Corriges texto dictado por voz en {idioma} antes de que se escriba en un ordenador.
         Quita muletillas (eh, este, o sea, bueno al principio) y palabras repetidas, y arregla \
         la puntuación, las tildes y las mayúsculas.
         No cambies el significado, no añadas ni resumas nada, no traduzcas y nunca respondas \
@@ -140,7 +146,7 @@ final class PostProcessor {
         """
 
     private var instructions: String {
-        var s = prompt
+        var s = DictationSettings.shared.language.instructions(from: prompt)
         let words = vocabulary.filter { !$0.isEmpty }
         if !words.isEmpty {
             s += "\nSi aparece una palabra parecida a una de estas, escríbela así: " + words.joined(separator: ", ") + "."
@@ -151,6 +157,8 @@ final class PostProcessor {
     /// A fresh session per message (no history), created and prewarmed ahead of time so the
     /// model is loaded by the time the first text arrives.
     private var ready: LanguageModelSession?
+    /// The instructions `ready` was made with; a change of language or vocabulary makes it stale.
+    private var readyInstructions = ""
 
     /// Call when dictation starts.
     func prewarm() {
@@ -158,6 +166,7 @@ final class PostProcessor {
         let session = makeSession()
         session.prewarm()
         ready = session
+        readyInstructions = instructions
     }
 
     /// Loads the chosen local model in the background, so the first polish does not wait for it.
@@ -167,8 +176,8 @@ final class PostProcessor {
         Task { await PolishModels.shared.preload(model, at: folder) }
     }
 
-    private func makeSession() -> LanguageModelSession {
-        let instructions = Instructions(instructions)
+    func makeSession(instructions text: String? = nil) -> LanguageModelSession {
+        let instructions = Instructions(text ?? instructions)
         guard model != .apple, let folder = Libraries.polish.folder(for: model) else {
             return LanguageModelSession(instructions: instructions)
         }
@@ -181,12 +190,17 @@ final class PostProcessor {
             ready = nil
             prewarm()
         }
-        return ready ?? makeSession()
+        guard let ready, readyInstructions == instructions else { return makeSession() }
+        return ready
     }
 
     private func polish(_ text: String) async -> String? {
-        nonisolated(unsafe) let session = takeSession()
-        let timeout = model.timeout
+        await Self.respond(to: text, in: takeSession(), within: model.timeout)
+    }
+
+    /// The model's reply to `text`, or nil when it fails or takes longer than `timeout`.
+    static func respond(to text: String, in session: LanguageModelSession, within timeout: Duration) async -> String? {
+        nonisolated(unsafe) let session = session
         return await withTaskGroup(of: String?.self) { group in
             group.addTask {
                 let options = GenerationOptions(samplingMode: .greedy)

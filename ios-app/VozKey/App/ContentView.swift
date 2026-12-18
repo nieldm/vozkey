@@ -95,7 +95,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            GamePadView(phase: dictation.phase, run: runQuick, toggle: toggle, cancel: cancel)
+            GamePadView(phase: dictation.phase, processing: runner.polishing, run: runQuick, toggle: toggle, cancel: cancel)
         }
         .padding()
         .themedScreen()
@@ -144,7 +144,7 @@ struct ContentView: View {
         case .bluetoothOff: "Bluetooth apagado"
         case .searching: "Buscando VozKey…"
         case .connecting: "Conectando…"
-        case .ready: runner.polishing ? "Puliendo…" : link.sending ? "Enviando…" : "VozKey conectado"
+        case .ready: runner.polishing ? "Procesando…" : link.sending ? "Enviando…" : "VozKey conectado"
         }
     }
 

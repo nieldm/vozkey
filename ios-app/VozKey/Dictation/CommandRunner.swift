@@ -19,6 +19,7 @@ final class CommandRunner {
     private let stopDictation: () async -> String
     private let history: HistoryStore
     private let polish: (String) async -> String
+    private let answer: (String) async -> String?
 
     init(link: any BoardSender,
          board: @escaping () -> (active: UInt8?, targets: [VozKeyProtocol.Target]),
@@ -26,12 +27,14 @@ final class CommandRunner {
          history: HistoryStore = .shared,
          polish: @escaping (String) async -> String = {
              await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
-         }) {
+         },
+         answer: @escaping (String) async -> String? = { await PostProcessor.shared.answer($0) }) {
         self.link = link
         self.board = board
         self.stopDictation = stopDictation
         self.history = history
         self.polish = polish
+        self.answer = answer
     }
 
     convenience init(link: VozKeyLink, dictation: Dictation) {
@@ -50,10 +53,9 @@ final class CommandRunner {
         if command != .send { needsSpace = false } // a key, shortcut or switch breaks the run of text
         switch command {
         case .stop:
-            let rest = await stopDictation()
-            if !rest.isEmpty {
-                try await sendDictated(rest)
-            }
+            // The text before "parar" was already sent. What the mic caught after it is a breath or
+            // noise that a local model turns into "Uh", so it is dropped.
+            _ = await stopDictation()
         case .send, .clear, .shortcut:
             break
         case .key(let key):
@@ -77,13 +79,20 @@ final class CommandRunner {
         try await job.value
     }
 
-    /// Dictated text goes out cleaned (if enabled) and with abbreviations expanded.
+    /// Dictated text goes out cleaned (if enabled) and with abbreviations expanded. Text that starts
+    /// with "procesa" goes out as the model's answer, or as the bare question if there is none.
     /// The raw dictation is saved to the history first, so a failure never loses it.
     func sendDictated(_ text: String) async throws {
+        if VoiceCommand.question(in: text) == "" { return } // "procesa" alone: nothing to process
         let entry = history.record(text)
         do {
             polishing = true
-            let expanded = await polish(text)
+            let expanded: String
+            if let question = VoiceCommand.question(in: text) {
+                expanded = await answer(question) ?? question
+            } else {
+                expanded = await polish(text)
+            }
             polishing = false
             lastSent = expanded
             try await link.send(text: (needsSpace && !chatMode ? " " : "") + expanded)
