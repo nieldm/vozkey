@@ -19,12 +19,10 @@ struct PadButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed && button?.isMando == true ? 0.6 : 1)
             .onChange(of: configuration.isPressed) { _, pressed in
                 guard case .mando(let mando) = button?.action else { return }
-                Task { @MainActor in
-                    if pressed, let slot = link.mandoSlot {
-                        await MandoRunner.shared.press(mando, slot: slot, link: link)
-                    } else if !pressed {
-                        await MandoRunner.shared.release(mando, link: link)
-                    }
+                if pressed, let slot = link.mandoSlot {
+                    MandoRunner.shared.press(mando, slot: slot, link: link)
+                } else if !pressed {
+                    MandoRunner.shared.release(mando, link: link)
                 }
             }
     }

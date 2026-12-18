@@ -1,0 +1,18 @@
+# The ☰ menu opens the Mando sideways; without a board it asks for a computer.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: menuButton
+- tapOn: "Mando"
+- assertVisible: "Elige un ordenador"
+- assertVisible:
+    id: mando.a
+- assertVisible:
+    id: mando.leftStickPad
+- takeScreenshot: mando
+- tapOn:
+    id: mandoClose
+- assertVisible:
+    id: micButton

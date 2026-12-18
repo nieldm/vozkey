@@ -9,7 +9,7 @@ struct ShortcutEditor: View {
     var body: some View {
         Form {
             Section {
-                Text(Shortcut.display(shortcut.steps))
+                Text(shortcut.summary)
                     .font(.title.monospaced().weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -34,13 +34,33 @@ struct ShortcutEditor: View {
             } footer: {
                 Text("Vacío: en cualquier app. Con una app, el atajo solo funciona cuando está en foco y gana a uno general con la misma frase.")
             }
-            StepsSection(title: "Todos los destinos", steps: $shortcut.steps)
-            ForEach(slots, id: \.id) { t in
-                Section {
-                    Toggle("Variante propia para \(t.label)", isOn: variantEnabled(t.id))
+            Section {
+                Picker("Hace", selection: Binding { shortcut.mando != nil } set: { shortcut.mando = $0 ? .a : nil }) {
+                    Text("Teclas").tag(false)
+                    Text("Mando").tag(true)
                 }
-                if let binding = variant(t.id) {
-                    StepsSection(title: t.label, steps: binding)
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("shortcutKind")
+            } footer: {
+                if shortcut.mando != nil {
+                    Text("Pulsa y suelta un botón del Mando en el ordenador elegido. No funciona con todos a la vez.")
+                }
+            }
+            if let mando = shortcut.mando {
+                Section("Botón de mando") {
+                    Picker("Botón", selection: Binding { mando } set: { shortcut.mando = $0 }) {
+                        ForEach(MandoButton.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                }
+            } else {
+                StepsSection(title: "Todos los destinos", steps: $shortcut.steps)
+                ForEach(slots, id: \.id) { t in
+                    Section {
+                        Toggle("Variante propia para \(t.label)", isOn: variantEnabled(t.id))
+                    }
+                    if let binding = variant(t.id) {
+                        StepsSection(title: t.label, steps: binding)
+                    }
                 }
             }
         }

@@ -1,0 +1,230 @@
+import SwiftUI
+
+/// The whole Mando on screen, turned sideways: sticks, cross, face buttons, bumpers and
+/// triggers, all held through `MandoRunner` while touched. The app stays portrait, so the
+/// content is rotated rather than the window.
+struct MandoView: View {
+    let link: VozKeyLink
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        GeometryReader { geo in
+            pad
+                .frame(width: geo.size.height, height: geo.size.width)
+                .rotationEffect(.degrees(90))
+                .position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }
+        .ignoresSafeArea()
+        .background(theme.palette.background.ignoresSafeArea())
+        .statusBarHidden()
+        .onDisappear { MandoRunner.shared.releaseAll(link: link) }
+    }
+
+    private var slot: UInt8? { link.mandoSlot }
+
+    private var pad: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                MandoTrigger(button: .lt, link: link, slot: slot)
+                MandoKey(button: .lb, label: "LB", link: link, slot: slot, width: 72)
+                Spacer()
+                Text(slotLabel)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
+                Spacer()
+                MandoKey(button: .rb, label: "RB", link: link, slot: slot, width: 72)
+                MandoTrigger(button: .rt, link: link, slot: slot)
+            }
+            .disabled(slot == nil)
+            HStack(alignment: .center) {
+                VStack(spacing: 16) {
+                    cross
+                    MandoStick(side: .left, link: link, slot: slot)
+                }
+                .disabled(slot == nil)
+                Spacer()
+                VStack(spacing: 14) {
+                    HStack(spacing: 10) {
+                        MandoKey(button: .back, symbol: "rectangle.on.rectangle", link: link, slot: slot, width: 44)
+                        MandoKey(button: .guide, symbol: "xbox.logo", link: link, slot: slot, width: 52)
+                        MandoKey(button: .start, symbol: "line.3.horizontal", link: link, slot: slot, width: 44)
+                    }
+                    .disabled(slot == nil)
+                    HStack(spacing: 10) {
+                        MandoKey(button: .leftStick, label: "L3", link: link, slot: slot, width: 44)
+                        MandoKey(button: .rightStick, label: "R3", link: link, slot: slot, width: 44)
+                    }
+                    .disabled(slot == nil)
+                    Button("Cerrar", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .accessibilityIdentifier("mandoClose")
+                }
+                Spacer()
+                VStack(spacing: 16) {
+                    faces
+                    MandoStick(side: .right, link: link, slot: slot)
+                }
+                .disabled(slot == nil)
+            }
+        }
+        .padding(.horizontal, 44)
+        .padding(.vertical, 16)
+    }
+
+    private var slotLabel: String {
+        guard let slot else { return "Elige un ordenador" }
+        return link.targets.first { $0.id == slot }?.label ?? "Hueco \(slot + 1)"
+    }
+
+    private var cross: some View {
+        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+            GridRow { Color.clear.frame(width: 44, height: 44); key(.up, "chevron.up"); Color.clear.frame(width: 44, height: 44) }
+            GridRow { key(.left, "chevron.left"); Color.clear.frame(width: 44, height: 44); key(.right, "chevron.right") }
+            GridRow { Color.clear.frame(width: 44, height: 44); key(.down, "chevron.down"); Color.clear.frame(width: 44, height: 44) }
+        }
+    }
+
+    private func key(_ button: MandoButton, _ symbol: String) -> some View {
+        MandoKey(button: button, symbol: symbol, link: link, slot: slot, width: 44)
+    }
+
+    private var faces: some View {
+        Grid(horizontalSpacing: 6, verticalSpacing: 2) {
+            GridRow { Color.clear.frame(width: 48, height: 48); face(.y); Color.clear.frame(width: 48, height: 48) }
+            GridRow { face(.x); Color.clear.frame(width: 48, height: 48); face(.b) }
+            GridRow { Color.clear.frame(width: 48, height: 48); face(.a); Color.clear.frame(width: 48, height: 48) }
+        }
+    }
+
+    private func face(_ button: MandoButton) -> some View {
+        MandoKey(button: button, label: button.name, link: link, slot: slot, width: 48, round: true)
+    }
+}
+
+/// One Mando button, held while a finger is on it. Several can be held at once.
+private struct MandoKey: View {
+    let button: MandoButton
+    var label: String?
+    var symbol: String?
+    let link: VozKeyLink
+    let slot: UInt8?
+    var width: CGFloat
+    var round = false
+    @State private var down = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Group {
+            if let symbol { Image(systemName: symbol) } else { Text(label ?? button.name) }
+        }
+        .font(.system(.headline, design: .rounded))
+        .foregroundStyle(theme.palette.text)
+        .frame(width: width, height: round ? width : 44)
+        .background(shape.fill(down ? theme.palette.border : theme.palette.surface))
+        .contentShape(shape)
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard !down, let slot else { return }
+                down = true
+                MandoRunner.shared.press(button, slot: slot, link: link)
+            }
+            .onEnded { _ in
+                down = false
+                MandoRunner.shared.release(button, link: link)
+            })
+        .accessibilityLabel(button.name)
+        .accessibilityIdentifier("mando.\(button.rawValue)")
+    }
+
+    private var shape: AnyShape {
+        round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : 10))
+    }
+}
+
+/// LT or RT: how far down the finger sits sets the pull, from the top (released) to the bottom.
+private struct MandoTrigger: View {
+    let button: MandoButton
+    let link: VozKeyLink
+    let slot: UInt8?
+    @State private var pull: Double = 0
+    @Environment(\.theme) private var theme
+
+    private static let height: CGFloat = 60
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : 10)
+            .fill(theme.palette.surface)
+            .overlay(alignment: .top) {
+                Rectangle().fill(theme.palette.border).frame(height: Self.height * pull)
+            }
+            .overlay { Text(button.name).font(.system(.headline, design: .rounded)).foregroundStyle(theme.palette.text) }
+            .clipShape(RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : 10))
+            .frame(width: 72, height: Self.height)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { value in set(max(0.2, min(1, value.location.y / Self.height))) }
+                .onEnded { _ in set(0) })
+            .accessibilityLabel(button.name)
+            .accessibilityIdentifier("mando.\(button.rawValue)")
+    }
+
+    private func set(_ value: Double) {
+        pull = value
+        guard let slot else { return }
+        MandoRunner.shared.update(slot: slot, link: link) { state in
+            if button == .lt { state.leftTrigger = value } else { state.rightTrigger = value }
+            if value > 0.5 { state.held.insert(button) } else { state.held.remove(button) }
+        }
+    }
+}
+
+/// A thumb stick: the knob follows the finger inside the ring and springs back on release.
+private struct MandoStick: View {
+    enum Side { case left, right }
+
+    let side: Side
+    let link: VozKeyLink
+    let slot: UInt8?
+    @State private var offset: CGSize = .zero
+    @Environment(\.theme) private var theme
+
+    private static let size: CGFloat = 130
+    private static let reach: CGFloat = 45
+
+    var body: some View {
+        ZStack {
+            Circle().fill(theme.palette.surface)
+            Circle().stroke(theme.palette.border, lineWidth: 1)
+            Circle()
+                .fill(theme.palette.secondaryText.opacity(0.5))
+                .frame(width: 60, height: 60)
+                .offset(offset)
+        }
+        .frame(width: Self.size, height: Self.size)
+        .contentShape(Circle())
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                let center = Self.size / 2
+                var dx = value.location.x - center, dy = value.location.y - center
+                let length = hypot(dx, dy)
+                if length > Self.reach { dx *= Self.reach / length; dy *= Self.reach / length }
+                offset = CGSize(width: dx, height: dy)
+                send(x: dx / Self.reach, y: dy / Self.reach)
+            }
+            .onEnded { _ in
+                withAnimation(.snappy(duration: 0.12)) { offset = .zero }
+                send(x: 0, y: 0)
+            })
+        .accessibilityLabel(side == .left ? "Stick izquierdo" : "Stick derecho")
+        .accessibilityIdentifier(side == .left ? "mando.leftStickPad" : "mando.rightStickPad")
+    }
+
+    private func send(x: Double, y: Double) {
+        guard let slot else { return }
+        MandoRunner.shared.update(slot: slot, link: link) { state in
+            if side == .left { state.left = .init(x: x, y: y) } else { state.right = .init(x: x, y: y) }
+        }
+    }
+}

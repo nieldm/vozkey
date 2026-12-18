@@ -10,7 +10,7 @@ int main(void)
 	uint8_t slot = 0xAA;
 
 	mando_neutral(r);
-	const uint8_t neutral[] = {0, 0, 8, 0x80, 0x80, 0x80, 0x80, 0, 0};
+	const uint8_t neutral[] = {0, 0, 8, 0x80, 0x80, 0, 0, 0x80, 0x80};
 	assert(memcmp(r, neutral, sizeof(neutral)) == 0);
 
 	const uint8_t ok[] = {2, 0x01, 0x80, 0, 0x80, 0x80, 0x80, 0x80, 0, 0};

@@ -36,3 +36,7 @@ _Avoid_: controller, gamepad, XInput
 
 **Botón de mando**:
 Un botón del pad que mantiene apretado un botón del Mando mientras el dedo sigue encima.
+
+**Atajo de mando**:
+Una frase dictada que pulsa y suelta un Botón de mando en el ordenador elegido, como «recarga» para la X.
+_Avoid_: macro

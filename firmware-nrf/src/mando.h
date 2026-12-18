@@ -8,7 +8,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Buttons (16 bits, little-endian), hat, left X/Y, right X/Y, left and right trigger. */
+/* Buttons (16 bits, little-endian), hat, left X/Y (X, Y), left and right trigger (Z, Rz),
+ * right X/Y (Rx, Ry): the axes Windows draws as two sticks and two triggers. */
 #define MANDO_REPORT_LEN 9
 #define MANDO_HAT_CENTERED 8
 #define MANDO_AXIS_CENTER 0x80

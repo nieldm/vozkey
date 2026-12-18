@@ -19,7 +19,7 @@ struct ShortcutsListView: View {
                                 }
                             }
                             Spacer()
-                            Text(Shortcut.display(shortcut.steps)).foregroundStyle(.secondary).monospaced().lineLimit(1)
+                            Text(shortcut.summary).foregroundStyle(.secondary).monospaced().lineLimit(1)
                             if !shortcut.variants.isEmpty {
                                 Image(systemName: "square.stack").foregroundStyle(.secondary)
                             }

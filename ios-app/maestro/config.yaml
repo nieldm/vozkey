@@ -3,3 +3,4 @@ flows:
   - app-shortcut.yaml
   - chat-apps.yaml
   - pad.yaml
+  - mando.yaml

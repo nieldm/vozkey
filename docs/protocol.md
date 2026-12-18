@@ -18,7 +18,7 @@ Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
 
 | Característica | UUID | Propiedades |
 | --- | --- | --- |
-| `command` | `a2ec7296-fa78-4d1e-b0b2-e9dc195b54c2` | Write (con respuesta), cifrado |
+| `command` | `a2ec7296-fa78-4d1e-b0b2-e9dc195b54c2` | Write (con respuesta) y Write sin respuesta (solo MANDO), cifrado |
 | `status` | `445de425-e025-4476-811a-4d4d3c65c04c` | Read, Notify, cifrado |
 | `targets` | `7c12b60e-01bf-45d0-965f-1eabf6947bc7` | Read, Notify, cifrado |
 | `host` | `3f6b2c1e-8d4a-4b7e-9c21-5e0d7a4f91b3` | Write (con respuesta), cifrado. Solo destinos |
@@ -93,7 +93,7 @@ El primer byte es el tipo.
 | 13 | Cambiar a ventana | `id⇥índice⇥título`; índice `-1` en un botón guardado | Accesibilidad: el elemento del menú Ventana (o la ventana) con ese título, si no el del índice. Si no está, activa o abre la app y avisa | — |
 | 14 | Actualizar | — | manda `data` con las apps abiertas | — |
 
-**MANDO.** El estado completo del Mando para un hueco concreto; no admite `0xFF`. El informe: botones (2, bit 0 = botón 1), cruceta (1: `0` arriba y de 45° en 45° en sentido horario hasta `7`, `8` suelta), stick izquierdo X e Y, stick derecho X e Y (1 cada uno, `0x80` centro, Y crece hacia abajo), gatillo izquierdo y derecho (1 cada uno, `0` suelto). Los botones: 1 A, 2 B, 3 X, 4 Y, 5 LB, 6 RB, 7 LT, 8 RT, 9 Back, 10 Start, 11 clic stick izq., 12 clic stick der., 13 Guide. La placa lo reenvía al destino como informe HID 2. Mientras haya algo pulsado el iPhone repite el estado cada 200 ms; si pasan 500 ms sin MANDO, o se desconecta el iPhone, la placa suelta todo. Al mandar a otro hueco, el anterior se suelta. Ver [ADR 0001](adr/0001-mando-hid-generico-por-ble.md).
+**MANDO.** El estado completo del Mando para un hueco concreto; no admite `0xFF`. El informe: botones (2, bit 0 = botón 1), cruceta (1: los 4 bits bajos, `0` arriba y de 45° en 45° en sentido horario hasta `7`, `8` suelta; los 4 altos a `0`), stick izquierdo X e Y (ejes X, Y), gatillo izquierdo y derecho (Z, Rz; `0` suelto), stick derecho X e Y (Rx, Ry); los sticks con `0x80` en el centro e Y creciendo hacia abajo. Los botones: 1 A, 2 B, 3 X, 4 Y, 5 LB, 6 RB, 7 LT, 8 RT, 9 Back, 10 Start, 11 clic stick izq., 12 clic stick der., 13 Guide. La placa lo reenvía al destino como informe HID 2. El iPhone lo manda sin respuesta y solo el último estado, para no hacer cola. Mientras haya algo pulsado repite el estado cada 200 ms; si pasan 500 ms sin MANDO, o se desconecta el iPhone, la placa suelta todo. Al mandar a otro hueco, el anterior se suelta. Ver [ADR 0001](adr/0001-mando-hid-generico-por-ble.md).
 
 **TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
 
