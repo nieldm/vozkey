@@ -25,6 +25,8 @@ struct ModelLibraryTests {
         let library = ModelLibrary(root: root)
         #expect(library.state(of: .parakeet) == .ready)
         #expect(library.folder(for: .parakeet)?.lastPathComponent == "weights")
+        #expect(library.sizes[.parakeet] != nil)
+        #expect(library.sizes[.whisper] == nil)
         #expect(library.state(of: .whisper) == .missing)
     }
 
@@ -33,6 +35,7 @@ struct ModelLibraryTests {
         let library = ModelLibrary(root: root)
         await library.delete(.parakeet)
         #expect(library.state(of: .parakeet) == .missing)
+        #expect(library.sizes[.parakeet] == nil)
         #expect(ModelLibrary(root: root).state(of: .parakeet) == .missing)
     }
 

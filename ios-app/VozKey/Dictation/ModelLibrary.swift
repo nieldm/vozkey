@@ -15,6 +15,8 @@ final class ModelLibrary {
     static let shared = ModelLibrary()
 
     private(set) var states: [SpeechModel: State] = [:]
+    /// Bytes on disk of each downloaded model.
+    private(set) var sizes: [SpeechModel: Int64] = [:]
     private let root: URL
     private var downloads: [SpeechModel: Task<Void, Never>] = [:]
 
@@ -22,6 +24,7 @@ final class ModelLibrary {
         self.root = root
         for model in SpeechModel.allCases where model != .apple {
             states[model] = folder(for: model) == nil ? .missing : .ready
+            if states[model] == .ready { sizes[model] = Self.size(of: base(for: model)) }
         }
     }
 
@@ -42,6 +45,14 @@ final class ModelLibrary {
         guard path.hasPrefix(basePath + "/") else { throw CocoaError(.fileNoSuchFile) }
         try String(path.dropFirst(basePath.count + 1)).write(to: base(for: model).appending(path: "ready"), atomically: true, encoding: .utf8)
         states[model] = .ready
+        sizes[model] = Self.size(of: base(for: model))
+    }
+
+    private static func size(of folder: URL) -> Int64 {
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])
+        return (files?.allObjects as? [URL] ?? []).reduce(0) {
+            $0 + Int64((try? $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0)
+        }
     }
 
     private static func plainPath(_ url: URL) -> String {
@@ -84,6 +95,7 @@ final class ModelLibrary {
         await LocalModels.shared.unload(model)
         try? FileManager.default.removeItem(at: base(for: model))
         states[model] = .missing
+        sizes[model] = nil
     }
 
     private func base(for model: SpeechModel) -> URL { root.appending(path: model.rawValue) }

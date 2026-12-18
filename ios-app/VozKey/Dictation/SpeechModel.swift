@@ -4,25 +4,72 @@ import Foundation
 import Observation
 import WhisperKit
 
-/// Which on-device model turns speech into text.
+/// Which on-device model turns speech into text. Raw values name the saved choice and the
+/// download folder, so `parakeet` (v3) and `whisper` (large-v3 turbo) keep their first names.
 nonisolated enum SpeechModel: String, CaseIterable, Identifiable, Codable, Sendable {
-    case apple, parakeet, whisper
+    case apple
+    case parakeet, parakeetPhonon, parakeetRedux
+    case whisperTiny, whisperBase, whisperSmall, whisper
+
+    /// What runs it, and which weights.
+    enum Engine {
+        case apple
+        case parakeet(AsrModelVersion)
+        case whisper(variant: String)
+    }
+
+    enum Family: String, CaseIterable, Identifiable {
+        case apple = "Apple", parakeet = "Parakeet (NVIDIA)", whisper = "Whisper (OpenAI)"
+        var id: Self { self }
+    }
 
     var id: Self { self }
+
+    var engine: Engine {
+        switch self {
+        case .apple: .apple
+        case .parakeet: .parakeet(.v3)
+        case .parakeetPhonon: .parakeet(.phonon25)
+        case .parakeetRedux: .parakeet(.redux)
+        case .whisperTiny: .whisper(variant: "openai_whisper-tiny")
+        case .whisperBase: .whisper(variant: "openai_whisper-base")
+        case .whisperSmall: .whisper(variant: "openai_whisper-small")
+        case .whisper: .whisper(variant: "large-v3-v20240930_626MB")
+        }
+    }
+
+    var family: Family {
+        switch engine {
+        case .apple: .apple
+        case .parakeet: .parakeet
+        case .whisper: .whisper
+        }
+    }
 
     var name: String {
         switch self {
         case .apple: "Apple"
         case .parakeet: "Parakeet v3"
+        case .parakeetPhonon: "Parakeet Phonon-2.5"
+        case .parakeetRedux: "Parakeet Redux"
+        case .whisperTiny: "Whisper tiny"
+        case .whisperBase: "Whisper base"
+        case .whisperSmall: "Whisper small"
         case .whisper: "Whisper large-v3 turbo"
         }
     }
 
+    /// Sizes and trade-offs as the libraries document them, not measured here.
     var detail: String {
         switch self {
         case .apple: "Del sistema. Muestra el texto mientras hablas."
-        case .parakeet: "NVIDIA, unos 600 MB."
-        case .whisper: "OpenAI, unos 630 MB."
+        case .parakeet: "Unos 460 MB. La referencia de Parakeet."
+        case .parakeetPhonon: "Unos 360 MB. Precisión parecida a v3."
+        case .parakeetRedux: "Unos 220 MB, el más pequeño. Más lento, y la primera carga tarda minutos."
+        case .whisperTiny: "Unos 75 MB. El más rápido y el menos preciso."
+        case .whisperBase: "Unos 145 MB. Rápido, precisión justa."
+        case .whisperSmall: "Unos 480 MB. Equilibrado."
+        case .whisper: "Unos 630 MB. El más preciso de Whisper."
         }
     }
 }
@@ -56,32 +103,46 @@ nonisolated protocol BatchTranscriber: Sendable {
     func transcribe(_ samples: [Float]) async throws -> String
 }
 
-/// Loads each downloaded model once and keeps it, since loading takes seconds.
+/// Keeps one model loaded, since loading takes seconds. Only one: each holds hundreds of MB.
+/// Callers asking for the model while it loads share that load instead of starting another.
 actor LocalModels {
     static let shared = LocalModels()
-    private var loaded: [SpeechModel: any BatchTranscriber] = [:]
+    private var current: (model: SpeechModel, load: Task<any BatchTranscriber, Error>)?
 
     func transcriber(for model: SpeechModel, at folder: URL) async throws -> any BatchTranscriber {
-        if let t = loaded[model] { return t }
-        let t: any BatchTranscriber = switch model {
-        case .parakeet: try await ParakeetTranscriber.load(from: folder)
-        case .whisper: try await WhisperTranscriber.load(from: folder)
-        case .apple: preconditionFailure("Apple uses SpeechAnalyzer")
+        if let current, current.model == model { return try await current.load.value }
+        let load = Task { () throws -> any BatchTranscriber in
+            switch model.engine {
+            case .parakeet(let version): try await ParakeetTranscriber.load(from: folder, version: version)
+            case .whisper: try await WhisperTranscriber.load(from: folder)
+            case .apple: preconditionFailure("Apple uses SpeechAnalyzer")
+            }
         }
-        loaded[model] = t
-        return t
+        current = (model, load)
+        do {
+            return try await load.value
+        } catch {
+            // A failed load is not kept, so the next dictation tries again.
+            if current?.model == model { current = nil }
+            throw error
+        }
     }
 
-    func unload(_ model: SpeechModel) { loaded[model] = nil }
+    func unload(_ model: SpeechModel) {
+        if current?.model == model { current = nil }
+    }
+
+    /// Lets go of the model; a dictation in progress keeps its own reference until it ends.
+    func unloadAll() { current = nil }
 
     /// Downloads into `base` and returns the folder the model loads from.
     nonisolated static func download(_ model: SpeechModel, into base: URL,
                                      progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
-        switch model {
-        case .parakeet:
-            try await AsrModels.download(to: base.appending(path: "parakeet-v3"), version: .v3) { progress($0.fractionCompleted) }
-        case .whisper:
-            try await WhisperKit.download(variant: WhisperTranscriber.variant, downloadBase: base) { progress($0.fractionCompleted) }
+        switch model.engine {
+        case .parakeet(let version):
+            try await AsrModels.download(to: base.appending(path: "parakeet-v3"), version: version) { progress($0.fractionCompleted) }
+        case .whisper(let variant):
+            try await WhisperKit.download(variant: variant, downloadBase: base) { progress($0.fractionCompleted) }
         case .apple:
             preconditionFailure("Apple models come with the system")
         }
@@ -91,8 +152,8 @@ actor LocalModels {
 nonisolated private struct ParakeetTranscriber: BatchTranscriber {
     let asr: AsrManager
 
-    static func load(from folder: URL) async throws -> Self {
-        let models = try await AsrModels.load(from: folder, version: .v3)
+    static func load(from folder: URL, version: AsrModelVersion) async throws -> Self {
+        let models = try await AsrModels.load(from: folder, version: version)
         let asr = AsrManager(config: .default)
         try await asr.loadModels(models)
         return Self(asr: asr)
@@ -105,7 +166,6 @@ nonisolated private struct ParakeetTranscriber: BatchTranscriber {
 }
 
 nonisolated private struct WhisperTranscriber: BatchTranscriber, @unchecked Sendable {
-    static let variant = "large-v3-v20240930_626MB"
     let pipe: WhisperKit
 
     static func load(from folder: URL) async throws -> Self {

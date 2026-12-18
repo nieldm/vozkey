@@ -7,16 +7,24 @@ struct SpeechModelSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                ForEach(SpeechModel.allCases) { model in
-                    ModelRow(model: model, state: library.state(of: model), selected: settings.model == model,
-                             select: { settings.model = model },
-                             download: { library.download(model) },
-                             cancel: { library.cancel(model) },
-                             delete: { delete(model) })
+            ForEach(SpeechModel.Family.allCases) { family in
+                Section {
+                    ForEach(SpeechModel.allCases.filter { $0.family == family }) { model in
+                        ModelRow(model: model, state: library.state(of: model), size: library.sizes[model],
+                                 selected: settings.model == model,
+                                 select: { settings.model = model },
+                                 download: { library.download(model) },
+                                 cancel: { library.cancel(model) },
+                                 delete: { delete(model) })
+                    }
+                } header: {
+                    Text(family.rawValue)
+                } footer: {
+                    if family == .whisper {
+                        Text("Todos corren en el iPhone. Parakeet y Whisper escriben cada frase al detectar una pausa. "
+                             + "Los tamaños son los que publican sus autores.")
+                    }
                 }
-            } footer: {
-                Text("Todos corren en el iPhone. Parakeet y Whisper escriben el texto al soltar, no mientras hablas.")
             }
             Section {
                 Slider(value: $settings.sensitivity, in: 0...1) {
@@ -52,11 +60,13 @@ struct SpeechModelSettingsView: View {
 private struct ModelRow: View {
     let model: SpeechModel
     let state: ModelLibrary.State
+    let size: Int64?
     let selected: Bool
     let select: () -> Void
     let download: () -> Void
     let cancel: () -> Void
     let delete: () -> Void
+    @State private var confirmingDelete = false
 
     var body: some View {
         HStack {
@@ -77,15 +87,18 @@ private struct ModelRow: View {
             action
         }
         .accessibilityIdentifier("model-\(model.rawValue)")
-        .swipeActions {
-            if model != .apple, state == .ready {
-                Button("Borrar", systemImage: "trash", role: .destructive, action: delete)
-            }
+        .confirmationDialog("¿Borrar \(model.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Borrar", role: .destructive, action: delete)
+        } message: {
+            Text("Libera \(sizeText ?? "su espacio"). Puedes volver a descargarlo cuando quieras.")
         }
     }
 
+    private var sizeText: String? { size.map { $0.formatted(.byteCount(style: .file)) } }
+
     private var subtitle: String {
         if case .failed(let message) = state { return "No se pudo descargar: \(message)" }
+        if let sizeText { return "Descargado, ocupa \(sizeText)." }
         return model.detail
     }
 
@@ -103,6 +116,12 @@ private struct ModelRow: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
             }
+        case .ready where model != .apple:
+            Button("Borrar", systemImage: "trash") { confirmingDelete = true }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .tint(.red)
+                .accessibilityIdentifier("delete-\(model.rawValue)")
         case .ready:
             EmptyView()
         }

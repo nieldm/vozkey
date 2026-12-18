@@ -131,6 +131,13 @@ final class Dictation {
         phase = .listening
     }
 
+    /// Loads the selected local model in the background, so the first dictation starts right away.
+    func preload() {
+        let model = DictationSettings.shared.model
+        guard model != .apple, let folder = ModelLibrary.shared.folder(for: model) else { return }
+        Task { _ = try? await LocalModels.shared.transcriber(for: model, at: folder) }
+    }
+
     /// Cuts the mic into phrases at pauses and transcribes each one while listening continues,
     /// so commands at the end of a phrase run right away, as they do with SpeechAnalyzer.
     private func startLocal(_ model: SpeechModel) async throws {
