@@ -1,5 +1,6 @@
 #!/bin/sh
-# Lint and unit tests before any push that changes the iOS app. Skip once with: git push --no-verify
+# Lint and unit tests before any push that changes the iOS app, and the Mac tests when it changes
+# the Mac app. Skip once with: git push --no-verify
 root=$(git rev-parse --show-toplevel)
 zero=0000000000000000000000000000000000000000
 while read -r _ local _ remote; do
@@ -9,8 +10,11 @@ while read -r _ local _ remote; do
   else
     range=$remote..$local
   fi
-  if git diff --name-only "$range" | grep -q '^ios-app/'; then
+  changed=$(git diff --name-only "$range")
+  if echo "$changed" | grep -q '^ios-app/'; then
     "$root/scripts/lint.sh" && "$root/scripts/test.sh" || { echo "pre-push: lint o tests en rojo, push cancelado"; exit 1; }
-    exit 0
+  fi
+  if echo "$changed" | grep -q '^desktop/mac/'; then
+    "$root/scripts/mac-test.sh" || { echo "pre-push: tests del Mac en rojo, push cancelado"; exit 1; }
   fi
 done
