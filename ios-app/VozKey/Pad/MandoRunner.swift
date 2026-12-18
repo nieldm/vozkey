@@ -1,5 +1,11 @@
 import Foundation
 
+enum MandoError: LocalizedError, Equatable {
+    case noComputer
+
+    var errorDescription: String? { "Elige un ordenador para el mando" }
+}
+
 /// Drives the Mando on one slot: buttons held under fingers, sticks and triggers. Every change
 /// goes out as the whole state, and while anything is off neutral the state repeats, because the
 /// board releases everything after 500 ms without MANDO (docs/protocol.md).
@@ -39,6 +45,13 @@ final class MandoRunner {
         state = next
         send()
         if state.isNeutral { stopRepeating() } else { startRepeating() }
+    }
+
+    /// Press, then release: a Mando button said rather than held under a finger.
+    func tap(_ button: MandoButton, slot: UInt8, link: any BoardSender) async {
+        press(button, slot: slot, link: link)
+        try? await Task.sleep(for: .milliseconds(100))
+        release(button, link: link)
     }
 
     func releaseAll(link: any BoardSender) {

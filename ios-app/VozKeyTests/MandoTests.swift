@@ -85,4 +85,34 @@ struct MandoTests {
         MandoRunner(repeatInterval: .seconds(60)).releaseAll(link: board)
         #expect(board.sent.isEmpty)
     }
+
+    @Test func mandoShortcutTapsTheButtonOnTheActiveSlot() async throws {
+        let board = FakeBoard()
+        let runner = CommandRunner(link: board, board: { (1, [try! CommandRunnerTests.target(1)]) }, stopDictation: { "" },
+                                   history: HistoryStore(defaults: UserDefaults(suiteName: "MandoTests-\(UUID())")!),
+                                   polish: { $0 })
+        var reload = Shortcut(phrase: "recarga", steps: [])
+        reload.mando = .x
+        try await runner.press(reload, text: "")
+        #expect(board.sent == [.command(VozKeyProtocol.mando(slot: 1, held: [.x])),
+                               .command(VozKeyProtocol.mando(slot: 1, held: []))])
+        #expect(reload.summary == "Mando: X")
+    }
+
+    @Test func mandoShortcutNeedsOneComputer() async throws {
+        let board = FakeBoard()
+        let runner = CommandRunner(link: board, board: { (VozKeyProtocol.broadcastTarget, []) }, stopDictation: { "" },
+                                   history: HistoryStore(defaults: UserDefaults(suiteName: "MandoTests-\(UUID())")!),
+                                   polish: { $0 })
+        var reload = Shortcut(phrase: "recarga", steps: [])
+        reload.mando = .x
+        await #expect(throws: MandoError.noComputer) { try await runner.press(reload, text: "") }
+        #expect(board.sent.isEmpty)
+    }
+
+    @Test func shortcutsSavedBeforeMandoStillDecode() throws {
+        let old = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","phrase":"copiar","steps":[{"modifiers":8,"key":6}],"variants":[]}]"#
+        let decoded = try JSONDecoder().decode([Shortcut].self, from: Data(old.utf8))
+        #expect(decoded.first?.mando == nil)
+    }
 }

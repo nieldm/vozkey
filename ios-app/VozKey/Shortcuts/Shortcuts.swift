@@ -11,6 +11,10 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
     /// Only while this app is in focus on the active target ("World of Warcraft"); nil or
     /// empty = every app.
     var app: String?
+    /// An Atajo de mando: taps this Mando button on the active computer instead of pressing keys.
+    var mando: MandoButton?
+
+    var summary: String { mando.map { "Mando: \($0.name)" } ?? Self.display(steps) }
 
     var isAppSpecific: Bool { !(app ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
 
