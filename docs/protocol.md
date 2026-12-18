@@ -73,6 +73,7 @@ El primer byte es el tipo.
 | 0x0C | OPEN_PAIRING | Sin datos. Abre emparejamiento 60 s; un equipo nuevo ocupa el primer hueco libre |
 | 0x0D | KEY_COMBO | destino (1): hueco 0–3 o `0xFF` (los seleccionados), y de 1 a 8 pasos de modificadores (1) + tecla HID (1, no `0`) |
 | 0x0E | HOST_ACTION | destino (1): hueco 0–3 o `0xFF` (los seleccionados), acción (1, no `0`) y argumento UTF-8 (0–64 bytes). La placa lo reenvía por `action` |
+| 0x0F | MANDO | hueco 0–3 (1) y el informe del Mando (9) |
 
 **KEY_COMBO.** Pulsa y suelta cada paso en orden, por ejemplo ⌘A y luego Supr. Un paso sin modificadores es una tecla sola. Los modificadores son la máscara del informe HID: bit 0 Ctrl izq., 1 Shift izq., 2 Alt izq., 3 GUI izq. (Cmd o Super), 4–7 los mismos a la derecha. La tecla es un código de uso HID (`0x14` = Q). Con un hueco concreto solo llega a ese hueco si está conectado, sin despertarlo ni mirar el destino activo; así el iPhone manda a cada destino su variante del atajo. Con `0xFF` sigue el destino activo como TEXT.
 
@@ -91,6 +92,8 @@ El primer byte es el tipo.
 | 12 | Cambiar a app | identificador de la app | activar o abrir | — |
 | 13 | Cambiar a ventana | `id⇥índice⇥título`; índice `-1` en un botón guardado | Accesibilidad: el elemento del menú Ventana (o la ventana) con ese título, si no el del índice. Si no está, activa o abre la app y avisa | — |
 | 14 | Actualizar | — | manda `data` con las apps abiertas | — |
+
+**MANDO.** El estado completo del Mando para un hueco concreto; no admite `0xFF`. El informe: botones (2, bit 0 = botón 1), cruceta (1: `0` arriba y de 45° en 45° en sentido horario hasta `7`, `8` suelta), stick izquierdo X e Y, stick derecho X e Y (1 cada uno, `0x80` centro, Y crece hacia abajo), gatillo izquierdo y derecho (1 cada uno, `0` suelto). Los botones: 1 A, 2 B, 3 X, 4 Y, 5 LB, 6 RB, 7 LT, 8 RT, 9 Back, 10 Start, 11 clic stick izq., 12 clic stick der., 13 Guide. La placa lo reenvía al destino como informe HID 2. Mientras haya algo pulsado el iPhone repite el estado cada 200 ms; si pasan 500 ms sin MANDO, o se desconecta el iPhone, la placa suelta todo. Al mandar a otro hueco, el anterior se suelta. Ver [ADR 0001](adr/0001-mando-hid-generico-por-ble.md).
 
 **TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
 

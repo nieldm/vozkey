@@ -29,3 +29,10 @@ Un Atajo de push to talk formado por una tecla normal y cero o más modificadore
 
 **Modificador solo**:
 Un Atajo de push to talk formado por un único modificador de un lado concreto, como el ⌥ derecho, pulsado sin otra tecla.
+
+**Mando**:
+El mando de juego que un ordenador ve conectado a través de la placa, junto al teclado. Va siempre a un único destino.
+_Avoid_: controller, gamepad, XInput
+
+**Botón de mando**:
+Un botón del pad que mantiene apretado un botón del Mando mientras el dedo sigue encima.

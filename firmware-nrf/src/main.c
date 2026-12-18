@@ -19,6 +19,7 @@
 #include <zephyr/drivers/uart.h>
 
 #include "keymap.h"
+#include "mando.h"
 
 void crash_report_boot(void);
 #include "targets.h"
@@ -27,7 +28,8 @@ void crash_report_boot(void);
 LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
 
 #define VOZKEY_SVC_UUID BT_UUID_128_ENCODE(0x59955853, 0x3d47, 0x4faa, 0xbe9a, 0x2a65ec739a65)
-#define REPORT_ID_KBD 0x00U
+#define REPORT_ID_KBD 0x01U
+#define REPORT_ID_MANDO 0x02U
 #define KBD_REPORT_LEN 8U
 #define KEY_GAP_MS 8
 
@@ -46,6 +48,7 @@ enum cmd_type {
 	CMD_OPEN_PAIRING = 0x0C,
 	CMD_KEY_COMBO = 0x0D,
 	CMD_HOST_ACTION = 0x0E,
+	CMD_MANDO = 0x0F,
 };
 
 enum special_key {
@@ -58,7 +61,28 @@ enum special_key {
 #define ATT_ERR_UNKNOWN_TYPE 0x80
 #define ATT_ERR_BAD_VALUE 0x81
 
-static const uint8_t report_map[] = HID_KEYBOARD_REPORT_DESC(0x65);
+/* Keyboard (report 1) and the Mando gamepad (report 2, docs/adr/0001). */
+static const uint8_t report_map[] = {
+	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, /* Generic Desktop, Keyboard, Application */
+	0x85, REPORT_ID_KBD,
+	0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7, 0x15, 0x00, 0x25, 0x01, /* modifiers */
+	0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+	0x75, 0x08, 0x95, 0x01, 0x81, 0x03, /* reserved */
+	0x05, 0x08, 0x19, 0x01, 0x29, 0x05, 0x75, 0x01, 0x95, 0x05, 0x91, 0x02, /* LEDs to Kana */
+	0x75, 0x03, 0x95, 0x01, 0x91, 0x03,
+	0x05, 0x07, 0x19, 0x00, 0x29, 0x65, 0x15, 0x00, 0x25, 0x65, /* 6 keys */
+	0x75, 0x08, 0x95, 0x06, 0x81, 0x00,
+	0xC0,
+	0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, /* Generic Desktop, Game Pad, Application */
+	0x85, REPORT_ID_MANDO,
+	0x05, 0x09, 0x19, 0x01, 0x29, 0x10, 0x15, 0x00, 0x25, 0x01, /* 16 buttons */
+	0x75, 0x01, 0x95, 0x10, 0x81, 0x02,
+	0x05, 0x01, 0x09, 0x39, 0x15, 0x00, 0x25, 0x07, 0x35, 0x00, 0x46, 0x3B, 0x01, /* hat */
+	0x65, 0x14, 0x75, 0x08, 0x95, 0x01, 0x81, 0x42, 0x65, 0x00,
+	0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x35, 0x09, 0x33, 0x09, 0x34, /* X Y Z Rz Rx Ry */
+	0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x06, 0x81, 0x02,
+	0xC0,
+};
 
 /* ---- Targets: slot table (targets.c), live links per slot, persisted under "vk/t". ---- */
 
@@ -430,6 +454,76 @@ static void forget_slot(int slot)
 	if (used) {
 		bt_unpair(BT_ID_DEFAULT, &addr);
 	}
+}
+
+/* ---- Mando: the latest report goes to one slot; silence for MANDO_HOLD_MS releases it. ---- */
+
+#define MANDO_HOLD_MS 500
+
+static struct {
+	struct k_spinlock lock;
+	uint8_t slot;
+	uint8_t report[MANDO_REPORT_LEN];
+	bool held;
+} mando;
+
+static void mando_send(uint8_t slot, const uint8_t report[MANDO_REPORT_LEN])
+{
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	struct bt_conn *conn = slot_conn[slot] ? bt_conn_ref(slot_conn[slot]) : NULL;
+	k_mutex_unlock(&tg_lock);
+	if (!conn) {
+		return;
+	}
+	int err = bt_hids_report_send(conn, REPORT_ID_MANDO, report, MANDO_REPORT_LEN, NULL, NULL);
+	if (err != 0 && err != -ENOTCONN && err != -EINVAL) {
+		LOG_WRN("mando to slot %u failed (%d)", slot, err);
+	}
+	bt_conn_unref(conn);
+}
+
+static void mando_fn(struct k_work *w)
+{
+	uint8_t report[MANDO_REPORT_LEN];
+	k_spinlock_key_t key = k_spin_lock(&mando.lock);
+	uint8_t slot = mando.slot;
+	memcpy(report, mando.report, sizeof(report));
+	k_spin_unlock(&mando.lock, key);
+	mando_send(slot, report);
+}
+static K_WORK_DEFINE(mando_work, mando_fn);
+
+static void mando_release_fn(struct k_work *w)
+{
+	k_spinlock_key_t key = k_spin_lock(&mando.lock);
+	bool was_held = mando.held;
+	mando.held = false;
+	mando_neutral(mando.report);
+	k_spin_unlock(&mando.lock, key);
+	if (was_held) {
+		LOG_INF("mando released");
+		k_work_submit(&mando_work);
+	}
+}
+static K_WORK_DELAYABLE_DEFINE(mando_release, mando_release_fn);
+
+static void mando_set(uint8_t slot, const uint8_t report[MANDO_REPORT_LEN])
+{
+	uint8_t neutral[MANDO_REPORT_LEN];
+
+	mando_neutral(neutral);
+	k_spinlock_key_t key = k_spin_lock(&mando.lock);
+	uint8_t old = mando.slot;
+	bool moved = mando.held && old != slot;
+	mando.slot = slot;
+	memcpy(mando.report, report, MANDO_REPORT_LEN);
+	mando.held = memcmp(report, neutral, MANDO_REPORT_LEN) != 0;
+	k_spin_unlock(&mando.lock, key);
+	if (moved) {
+		mando_send(old, neutral); /* runs on BT RX; the old slot must not keep a button down */
+	}
+	k_work_submit(&mando_work);
+	k_work_reschedule(&mando_release, K_MSEC(MANDO_HOLD_MS));
 }
 
 /* ---- Typing queue: GATT callbacks enqueue, one worker types to each chosen target. ---- */
@@ -805,6 +899,15 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		return queue_host_action(p, len) ? len : BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
+	case CMD_MANDO: { /* slot, then the Mando report */
+		uint8_t slot, report[MANDO_REPORT_LEN];
+
+		if (!mando_parse(&p[1], len - 1, SLOT_COUNT, &slot, report)) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		mando_set(slot, report);
+		return len;
+	}
 	default:
 		return BT_GATT_ERR(ATT_ERR_UNKNOWN_TYPE);
 	}
@@ -1175,7 +1278,7 @@ static const struct bt_hids_register_param hids_param = {
 	.flags = BT_HIDS_INFO_FLAG_REMOTE_WAKE | BT_HIDS_INFO_FLAG_NORMALLY_CONNECTABLE,
 	.report_map = report_map,
 	.report_map_len = sizeof(report_map),
-	.input_report_ids = {REPORT_ID_KBD},
+	.input_report_ids = {REPORT_ID_KBD, REPORT_ID_MANDO},
 	.output_report_ids = {REPORT_ID_KBD},
 	.cb = &hids_cb,
 };
@@ -1212,11 +1315,15 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 			atomic_or(&focus_dirty, BIT(i));
 		}
 	}
-	if (control_conn == conn) {
+	bool was_control = control_conn == conn;
+	if (was_control) {
 		bt_conn_unref(control_conn);
 		control_conn = NULL;
 	}
 	k_mutex_unlock(&tg_lock);
+	if (was_control) {
+		k_work_reschedule(&mando_release, K_NO_WAIT);
+	}
 	notify_state();
 }
 
@@ -1304,6 +1411,7 @@ int main(void)
 	int err;
 
 	k_work_init(&data_work, data_fn);
+	mando_neutral(mando.report);
 
 	/* Give a console up to 5 s to open so boot logs are not lost. */
 	const struct device *con = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
