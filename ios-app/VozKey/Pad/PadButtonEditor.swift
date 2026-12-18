@@ -11,13 +11,29 @@ struct PadButtonEditor: View {
         "link", "moon", "lock", "bolt", "star",
     ]
 
-    private var isHost: Binding<Bool> {
+    private enum Kind { case keys, host, mando }
+
+    private var kind: Binding<Kind> {
         Binding {
-            if case .host = button.action { true } else { false }
-        } set: { host in
-            button.action = host
-                ? .host(HostAction(kind: .openApp))
-                : .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))])
+            switch button.action {
+            case .keys: .keys
+            case .host: .host
+            case .mando: .mando
+            }
+        } set: { kind in
+            switch kind {
+            case .keys: button.action = .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))])
+            case .host: button.action = .host(HostAction(kind: .openApp))
+            case .mando: button.action = .mando(.a)
+            }
+        }
+    }
+
+    private var kindFooter: String {
+        switch kind.wrappedValue {
+        case .keys: "La placa las pulsa como teclado. Funciona en cualquier destino."
+        case .host: "La ejecuta la app de VozKey en el Mac o el plugin de la Deck."
+        case .mando: "Mantiene pulsado un botón del Mando mientras lo tocas. Solo con un ordenador elegido, no con todos."
         }
     }
 
@@ -32,15 +48,15 @@ struct PadButtonEditor: View {
                 .pickerStyle(.navigationLink)
             }
             Section {
-                Picker("Hace", selection: isHost) {
-                    Text("Teclas").tag(false)
-                    Text("Acción en el equipo").tag(true)
+                Picker("Hace", selection: kind) {
+                    Text("Teclas").tag(Kind.keys)
+                    Text("Acción en el equipo").tag(Kind.host)
+                    Text("Mando").tag(Kind.mando)
                 }
                 .pickerStyle(.segmented)
+                .accessibilityIdentifier("padKind")
             } footer: {
-                Text(isHost.wrappedValue
-                     ? "La ejecuta la app de VozKey en el Mac o el plugin de la Deck."
-                     : "La placa las pulsa como teclado. Funciona en cualquier destino.")
+                Text(kindFooter)
             }
             switch button.action {
             case .keys:
@@ -49,6 +65,12 @@ struct PadButtonEditor: View {
                 } set: { button.action = .keys($0) }, allowsDictatedText: false)
             case .host(let action):
                 hostSection(action)
+            case .mando(let mando):
+                Section("Botón de mando") {
+                    Picker("Botón", selection: Binding { mando } set: { button.action = .mando($0) }) {
+                        ForEach(MandoButton.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                }
             }
             Section {
                 TextField("Todas las apps", text: Binding(

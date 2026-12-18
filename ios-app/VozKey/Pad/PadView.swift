@@ -136,14 +136,15 @@ private struct PadGrid: View {
             }
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(editing ? page.buttons : PadStore.visible(page.buttons, focus: focus)) { button in
+                    let noSlot = button.isMando && link.mandoSlot == nil
                     Button {
-                        if editing { edit(button.id) } else { run(button) }
+                        if editing { edit(button.id) } else if !button.isMando { run(button) }
                     } label: {
                         PadTile(title: button.title, symbol: button.symbol,
-                                subtitle: button.isAppSpecific ? button.app : nil)
+                                subtitle: !editing && noSlot ? "Elige un ordenador" : button.isAppSpecific ? button.app : nil)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!editing && link.state != .ready)
+                    .buttonStyle(PadButtonStyle(button: editing ? nil : button, link: link))
+                    .disabled(!editing && (link.state != .ready || noSlot))
                     .modifier(Reorderable(editing: editing, id: button.id) { moved in
                         guard let from = page.buttons.firstIndex(where: { $0.id == moved }),
                               let to = page.buttons.firstIndex(where: { $0.id == button.id }), from != to else { return }

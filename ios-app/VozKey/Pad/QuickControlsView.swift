@@ -4,6 +4,7 @@ import SwiftUI
 struct DPadView: View {
     let controls: QuickControls
     let pages: [PadPage]
+    let link: VozKeyLink
     let run: (PadButton) -> Void
     @Environment(\.theme) private var theme
 
@@ -37,7 +38,7 @@ struct DPadView: View {
         case .left: "chevron.left"
         default: "chevron.right"
         }
-        return Button { run(button) } label: {
+        return Button { if !button.isMando { run(button) } } label: {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(theme.id == .retro ? Color.clear : theme.palette.secondaryText)
@@ -46,7 +47,8 @@ struct DPadView: View {
                 .clipShape(armShape(slot))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PadButtonStyle(button: button, link: link))
+        .disabled(button.isMando && link.mandoSlot == nil)
         .accessibilityLabel("\(slot.name): \(button.title)")
         .accessibilityIdentifier("quick.\(slot.rawValue)")
         .contextMenu { AssignMenu(slot: slot, controls: controls, pages: pages) }
@@ -69,12 +71,13 @@ struct FaceButton: View {
     let slot: QuickSlot
     let controls: QuickControls
     let pages: [PadPage]
+    let link: VozKeyLink
     let run: (PadButton) -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
         let button = controls.button(slot)
-        Button { run(button) } label: {
+        Button { if !button.isMando { run(button) } } label: {
             Group {
                 if theme.id == .retro {
                     Image(slot == .a ? "RetroA" : "RetroB").resizable().interpolation(.none)
@@ -89,7 +92,8 @@ struct FaceButton: View {
             .frame(width: 48, height: 48)
             .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PadButtonStyle(button: button, link: link))
+        .disabled(button.isMando && link.mandoSlot == nil)
         .accessibilityLabel("\(slot.name): \(button.title)")
         .accessibilityIdentifier("quick.\(slot.rawValue)")
         .contextMenu { AssignMenu(slot: slot, controls: controls, pages: pages) }
