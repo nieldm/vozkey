@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Apps and windows open on each target that has a client. The app in front comes first with
-/// its windows; the rest are alphabetical with their windows folded. Swipe an app to save it.
+/// its windows; the rest are alphabetical with their windows folded. Swipe an app or a window to
+/// save it as a pad button.
 struct OpenAppsView: View {
     let link: VozKeyLink
     let pages: [PadPage]
@@ -9,17 +10,15 @@ struct OpenAppsView: View {
     let add: (PadButton, PadPage.ID) -> Void
     @Environment(\.theme) private var theme
     @State private var expanded: Set<String> = []
-    @State private var saving: ClientState.App?
+    @State private var saving: PadButton?
 
     private var reporting: [VozKeyProtocol.Target] {
         link.targets.filter { link.clients[$0.id] != nil }
     }
 
-    /// Apps already on a page as a switch button.
-    private var saved: Set<String> {
-        Set(pages.flatMap(\.buttons).compactMap {
-            if case .host(let a) = $0.action, a.kind == .activateApp { a.argument } else { nil }
-        })
+    /// What the buttons on every page do, to mark apps and windows already saved.
+    private var saved: Set<PadAction> {
+        Set(pages.flatMap(\.buttons).map(\.action))
     }
 
     var body: some View {
@@ -51,9 +50,9 @@ struct OpenAppsView: View {
             }
         }
         .confirmationDialog("Guardar en", isPresented: Binding { saving != nil } set: { if !$0 { saving = nil } },
-                            presenting: saving) { app in
+                            presenting: saving) { button in
             ForEach(pages) { page in
-                Button(page.name) { add(PadStore.appButton(app), page.id) }
+                Button(page.name) { add(button, page.id) }
             }
         }
     }
@@ -76,11 +75,8 @@ struct OpenAppsView: View {
                         }
                     }
                     Spacer(minLength: 8)
-                    if saved.contains(app.id) {
-                        Image(systemName: "pin.fill")
-                            .font(.caption)
-                            .foregroundStyle(theme.palette.tertiaryText)
-                            .accessibilityLabel("Guardada")
+                    if saved.contains(PadStore.appButton(app).action) {
+                        pin
                     }
                 }
                 .contentShape(Rectangle())
@@ -90,16 +86,15 @@ struct OpenAppsView: View {
                 windowsToggle(app)
             }
         }
-        .swipeActions(edge: .trailing) {
-            Button("Guardar", systemImage: "pin") { saving = app }
-                .tint(theme.palette.accent)
-        }
-        .contextMenu {
-            ForEach(pages) { page in
-                Button("Guardar en «\(page.name)»", systemImage: "pin") { add(PadStore.appButton(app), page.id) }
-            }
-        }
+        .saveActions(PadStore.appButton(app), pages: pages, saving: $saving, add: add, tint: theme.palette.accent)
         .accessibilityIdentifier("app.\(app.name)")
+    }
+
+    private var pin: some View {
+        Image(systemName: "pin.fill")
+            .font(.caption)
+            .foregroundStyle(theme.palette.tertiaryText)
+            .accessibilityLabel("Guardada")
     }
 
     /// Folds or unfolds the windows of an app that is not in front.
@@ -122,18 +117,25 @@ struct OpenAppsView: View {
     }
 
     private func windowRow(_ app: ClientState.App, index: Int, title: String, slot: UInt8) -> some View {
-        Button {
+        let button = PadStore.windowButton(app, title: title)
+        return Button {
             send(slot, HostAction(kind: .focusWindow, argument: "\(app.id)\t\(index)\t\(title)"), title)
         } label: {
-            Text(title.isEmpty ? "Ventana sin título" : title)
-                .font(theme.fonts.caption)
-                .foregroundStyle(title.isEmpty ? theme.palette.tertiaryText : theme.palette.secondaryText)
-                .lineLimit(1)
-                .padding(.leading, Monogram.size + 12) // under the app name
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            HStack(spacing: 12) {
+                Text(title.isEmpty ? "Ventana sin título" : title)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(title.isEmpty ? theme.palette.tertiaryText : theme.palette.secondaryText)
+                    .lineLimit(1)
+                    .padding(.leading, Monogram.size + 12) // under the app name
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if saved.contains(button.action) {
+                    pin
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .saveActions(button, pages: pages, saving: $saving, add: add, tint: theme.palette.accent)
         .listRowSeparator(.hidden, edges: .top)
         .environment(\.defaultMinListRowHeight, 36)
     }
@@ -145,6 +147,22 @@ struct OpenAppsView: View {
                 status = label
             } catch {
                 status = error.localizedDescription
+            }
+        }
+    }
+}
+
+private extension View {
+    /// Swipe to pick a page, or long-press for one item per page, to save `button` on it.
+    func saveActions(_ button: PadButton, pages: [PadPage], saving: Binding<PadButton?>,
+                     add: @escaping (PadButton, PadPage.ID) -> Void, tint: Color) -> some View {
+        swipeActions(edge: .trailing) {
+            Button("Guardar", systemImage: "pin") { saving.wrappedValue = button }
+                .tint(tint)
+        }
+        .contextMenu {
+            ForEach(pages) { page in
+                Button("Guardar en «\(page.name)»", systemImage: "pin") { add(button, page.id) }
             }
         }
     }

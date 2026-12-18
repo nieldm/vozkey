@@ -42,6 +42,23 @@ struct PadTests {
         #expect(b.title == "Ghostty")
         #expect(b.action == .host(HostAction(kind: .activateApp, argument: "com.mitchellh.ghostty")))
     }
+
+    @Test func savedWindowSwitchesToItByTitle() {
+        let app = ClientState.App(id: "com.apple.ScreenSharing", name: "Compartir pantalla", active: false,
+                                  windows: ["Todas las conexiones", "SC-HPV4FFPWNJ (Locked)"])
+        let b = PadStore.windowButton(app, title: "SC-HPV4FFPWNJ (Locked)")
+        #expect(b.title == "SC-HPV4FFPWNJ (Locked)")
+        guard case .host(let action) = b.action else { Issue.record("not a host action"); return }
+        #expect(action.kind == .focusWindow)
+        // The client reads "id \t index \t title"; -1 matches no index, so only the title counts.
+        let parts = action.argument.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        #expect(parts == ["com.apple.ScreenSharing", "-1", "SC-HPV4FFPWNJ (Locked)"])
+    }
+
+    @Test func untitledWindowIsNamedAfterItsApp() {
+        let app = ClientState.App(id: "com.apple.finder", name: "Finder", active: true, windows: [""])
+        #expect(PadStore.windowButton(app, title: "").title == "Finder")
+    }
 }
 
 struct DataAssemblerTests {

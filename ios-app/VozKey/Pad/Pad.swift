@@ -75,6 +75,13 @@ final class PadStore {
         PadButton(title: app.name, symbol: "macwindow", action: .host(HostAction(kind: .activateApp, argument: app.id)))
     }
 
+    /// A button that switches to one window of an app, found by its exact title (index -1:
+    /// the window's place in the list changes, so the client matches the title only).
+    static func windowButton(_ app: ClientState.App, title: String) -> PadButton {
+        PadButton(title: title.isEmpty ? app.name : title, symbol: HostAction.Kind.focusWindow.symbol,
+                  action: .host(HostAction(kind: .focusWindow, argument: "\(app.id)\t-1\t\(title)")))
+    }
+
     private func save() {
         if let data = try? JSONEncoder().encode(pages) { defaults.set(data, forKey: key) }
     }

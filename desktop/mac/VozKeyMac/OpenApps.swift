@@ -23,29 +23,72 @@ enum OpenApps {
             .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil }
             .map { app in
                 OpenApp(id: app.bundleIdentifier!, name: app.localizedName ?? app.bundleIdentifier!,
-                        active: app.isActive, windows: windowTitles(app.processIdentifier))
+                        active: app.isActive, windows: windows(app.processIdentifier).map(\.title))
             }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         return ClientState(apps: apps)
     }
 
-    /// Titles need Accessibility permission; without it the list has apps only.
-    private static func windowTitles(_ pid: pid_t) -> [String] {
-        windows(pid).prefix(maxWindows).map { title(of: $0).map { String($0.prefix(maxTitle)) } ?? "" }
+    /// A window as the phone sees it: its title cut to `maxTitle`, and what brings it forward.
+    private struct Window {
+        var title: String
+        var element: AXUIElement
+        /// A Window menu item (pressing it switches Space), not the window itself.
+        var inMenu: Bool
     }
 
-    private static func windows(_ pid: pid_t) -> [AXUIElement] {
+    /// The app's windows in the order of its Window menu, which lists them on every Space,
+    /// full screen and minimized. `kAXWindows` sees the current Space only, so it is the
+    /// fallback for apps whose Window menu lists no windows. Needs Accessibility permission;
+    /// without it the list has apps only.
+    private static func windows(_ pid: pid_t) -> [Window] {
         guard AXIsProcessTrusted() else { return [] }
+        let app = AXUIElementCreateApplication(pid)
+        let menuItems = windowMenuItems(app)
+        let inMenu = !menuItems.isEmpty
+        let found = inMenu ? menuItems : elements(app, kAXWindowsAttribute)
+        return found.prefix(maxWindows).map {
+            Window(title: String(title(of: $0).prefix(maxTitle)), element: $0, inMenu: inMenu)
+        }
+    }
+
+    /// AppKit adds items with these AX identifiers only to the Window menu, whatever its
+    /// localized title ("Window", "Ventana").
+    private static let windowMenuMarkers: Set<String> = ["_zoomFill:", "_removeWindowFromStageManagerSet:", "miniaturizeAll:"]
+    /// The identifier AppKit gives the Window menu's item for each window (its action).
+    private static let windowItemID = "makeKeyAndOrderFront:"
+
+    private static func windowMenuItems(_ app: AXUIElement) -> [AXUIElement] {
+        var bar: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute as CFString, &bar) == .success,
+              let bar, CFGetTypeID(bar) == AXUIElementGetTypeID() else { return [] }
+        for barItem in elements(bar as! AXUIElement, kAXChildrenAttribute).reversed() {
+            guard let menu = elements(barItem, kAXChildrenAttribute).first else { continue }
+            let items = elements(menu, kAXChildrenAttribute)
+            let ids = items.map { identifier(of: $0) }
+            if ids.contains(where: windowMenuMarkers.contains) {
+                return zip(items, ids).filter { $0.1 == windowItemID }.map(\.0)
+            }
+        }
+        return []
+    }
+
+    private static func elements(_ element: AXUIElement, _ attribute: String) -> [AXUIElement] {
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString,
-                                            &value) == .success else { return [] }
+        AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
         return value as? [AXUIElement] ?? []
     }
 
-    private static func title(of window: AXUIElement) -> String? {
+    private static func title(of element: AXUIElement) -> String {
         var value: CFTypeRef?
-        AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value)
-        return value as? String
+        AXUIElementCopyAttributeValue(element, kAXTitleAttribute as CFString, &value)
+        return value as? String ?? ""
+    }
+
+    private static func identifier(of element: AXUIElement) -> String {
+        var value: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, kAXIdentifierAttribute as CFString, &value)
+        return value as? String ?? ""
     }
 
     private static func app(_ id: String) -> NSRunningApplication? {
@@ -65,20 +108,33 @@ enum OpenApps {
         return nil
     }
 
-    /// Argument "bundle id \t index \t title": the window with that title, else the one at
-    /// that index (titles change, indexes shift; one of the two usually still holds).
+    /// HOST_ACTION arguments are at most this many bytes (docs/protocol.md); the phone cuts longer ones.
+    static let argumentMax = 64
+
+    /// Argument "bundle id \t index \t title", where index is -1 for a saved window button.
+    /// When the window is gone, brings the app forward (opening it) and says so.
     static func focusWindow(_ argument: String) -> String? {
         let parts = argument.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 3, let index = Int(parts[1]), let app = app(parts[0]) else {
-            return "Ventana no válida"
+        guard parts.count == 3, let index = Int(parts[1]) else { return "Ventana no válida" }
+        let running = app(parts[0])
+        let all = running.map { windows($0.processIdentifier) } ?? []
+        let cut = argument.utf8.count > argumentMax - 4 // the phone may have cut the title
+        guard let running, let found = pick(all.map(\.title), index: index, title: parts[2], cut: cut) else {
+            return activate(parts[0]) ?? "La ventana ya no existe"
         }
-        let all = windows(app.processIdentifier)
-        guard let window = all.first(where: { title(of: $0) == parts[2] }) ?? (all.indices.contains(index) ? all[index] : nil) else {
-            return "La ventana ya no existe"
-        }
-        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-        app.activate()
+        let window = all[found]
+        AXUIElementPerformAction(window.element, (window.inMenu ? kAXPressAction : kAXRaiseAction) as CFString)
+        running.activate()
         return nil
+    }
+
+    /// Which of `titles` the phone means: the one at `index` if its title still matches (titles
+    /// can repeat), else the first with that title, else the one at `index`. A `cut` title
+    /// matches the start of a longer one.
+    static func pick(_ titles: [String], index: Int, title: String, cut: Bool) -> Int? {
+        let matches = { (t: String) in t == title || (cut && !title.isEmpty && t.hasPrefix(title)) }
+        if titles.indices.contains(index), matches(titles[index]) { return index }
+        return titles.firstIndex(where: matches) ?? (titles.indices.contains(index) ? index : nil)
     }
 }
 
