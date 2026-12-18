@@ -7,9 +7,12 @@ void mando_neutral(uint8_t report[MANDO_REPORT_LEN])
 	report[0] = 0;
 	report[1] = 0;
 	report[2] = MANDO_HAT_CENTERED;
-	memset(&report[3], MANDO_AXIS_CENTER, 4);
-	report[7] = 0;
-	report[8] = 0;
+	report[3] = MANDO_AXIS_CENTER;
+	report[4] = MANDO_AXIS_CENTER;
+	report[5] = 0;
+	report[6] = 0;
+	report[7] = MANDO_AXIS_CENTER;
+	report[8] = MANDO_AXIS_CENTER;
 }
 
 bool mando_parse(const uint8_t *p, size_t len, uint8_t slot_count, uint8_t *slot,

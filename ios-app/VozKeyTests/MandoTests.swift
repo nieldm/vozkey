@@ -4,7 +4,7 @@ import Testing
 
 struct MandoTests {
     @Test func nothingHeldIsTheNeutralReport() {
-        #expect([UInt8](VozKeyProtocol.mando(slot: 2, held: [])) == [0x0F, 2, 0, 0, 8, 0x80, 0x80, 0x80, 0x80, 0, 0])
+        #expect([UInt8](VozKeyProtocol.mando(slot: 2, held: [])) == [0x0F, 2, 0, 0, 8, 0x80, 0x80, 0, 0, 0x80, 0x80])
     }
 
     @Test func buttonsSetTheirBitsLittleEndian() {
@@ -35,7 +35,7 @@ struct MandoTests {
         state.leftTrigger = 1
         state.rightTrigger = 0.5
         let data = [UInt8](VozKeyProtocol.mando(slot: 0, state: state))
-        #expect(Array(data[5...]) == [0, 255, 191, 128, 255, 128])
+        #expect(Array(data[5...]) == [0, 255, 255, 128, 191, 128])
         state.left = .init(x: 3, y: -3) // past the edge is the edge
         #expect(Array([UInt8](VozKeyProtocol.mando(slot: 0, state: state))[5...6]) == [255, 0])
     }

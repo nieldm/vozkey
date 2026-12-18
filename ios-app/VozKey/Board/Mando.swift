@@ -79,8 +79,8 @@ extension VozKeyProtocol {
     static func mando(slot: UInt8, state: MandoState) -> Data {
         let buttons = state.held.compactMap(\.bit).reduce(UInt16(0)) { $0 | 1 << $1 }
         return Data([0x0F, slot, UInt8(buttons & 0xFF), UInt8(buttons >> 8), hat(state.held),
-                     axis(state.left.x), axis(state.left.y), axis(state.right.x), axis(state.right.y),
-                     trigger(state.leftTrigger), trigger(state.rightTrigger)])
+                     axis(state.left.x), axis(state.left.y), trigger(state.leftTrigger),
+                     trigger(state.rightTrigger), axis(state.right.x), axis(state.right.y)])
     }
 
     private static func axis(_ v: Double) -> UInt8 {
