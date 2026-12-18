@@ -35,6 +35,20 @@ struct CommandRunnerTests {
                       polish: { $0 })
     }
 
+    @Test func queuedTextsArriveInTheOrderSaidEvenWhenTheFirstPolishesSlower() async throws {
+        let r = CommandRunner(link: board, board: { (0, [try! Self.target(0)]) }, stopDictation: { "" },
+                              history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                              polish: { text in
+                                  if text == "lento" { try? await Task.sleep(for: .milliseconds(200)) }
+                                  return text
+                              })
+        async let first: Void = r.inOrder { try await r.sendDictated("lento") }
+        try await Task.sleep(for: .milliseconds(20))
+        async let second: Void = r.inOrder { try await r.sendDictated("rápido") }
+        _ = try await (first, second)
+        #expect(board.sent == [.text("lento"), .text(" rápido")])
+    }
+
     @Test func dictatedTextGetsASpaceUntilACommandBreaksTheRun() async throws {
         let r = runner(active: 0, [try Self.target(0)])
         try await r.sendDictated("hola")

@@ -6,7 +6,7 @@ import WhisperKit
 
 /// Which on-device model turns speech into text. Raw values name the saved choice and the
 /// download folder, so `parakeet` (v3) and `whisper` (large-v3 turbo) keep their first names.
-nonisolated enum SpeechModel: String, CaseIterable, Identifiable, Codable, Sendable {
+nonisolated enum SpeechModel: String, DownloadableModel, Codable {
     case apple
     case parakeet, parakeetPhonon, parakeetRedux
     case whisperTiny, whisperBase, whisperSmall, whisper
@@ -24,6 +24,13 @@ nonisolated enum SpeechModel: String, CaseIterable, Identifiable, Codable, Senda
     }
 
     var id: Self { self }
+    var builtIn: Bool { self == .apple }
+
+    static func download(_ model: Self, into base: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        try await LocalModels.download(model, into: base, progress: progress)
+    }
+
+    static func unload(_ model: Self) async { await LocalModels.shared.unload(model) }
 
     var engine: Engine {
         switch self {

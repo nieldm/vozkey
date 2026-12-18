@@ -144,7 +144,7 @@ struct ContentView: View {
         case .bluetoothOff: "Bluetooth apagado"
         case .searching: "Buscando VozKey…"
         case .connecting: "Conectando…"
-        case .ready: link.sending ? "Enviando…" : "VozKey conectado"
+        case .ready: runner.polishing ? "Puliendo…" : link.sending ? "Enviando…" : "VozKey conectado"
         }
     }
 
@@ -157,7 +157,7 @@ struct ContentView: View {
             return
         }
         Task {
-            do {
+            do { try await runner.inOrder {
                 // The text goes where the first shortcut puts it, or else before any command.
                 var pending = text
                 if !commands.contains(where: { if case .shortcut = $0 { true } else { false } }), !pending.isEmpty {
@@ -178,7 +178,7 @@ struct ContentView: View {
                         try await run(command)
                     }
                 }
-            } catch {
+            } } catch {
                 status = error.localizedDescription
             }
         }
@@ -288,7 +288,7 @@ extension ContentView {
                 }
                 activity.sending(text)
                 do {
-                    try await runner.sendDictated(text)
+                    try await runner.inOrder { try await runner.sendDictated(text) }
                     status = "Enviado"
                     activity.end(success: true, message: status)
                 } catch {

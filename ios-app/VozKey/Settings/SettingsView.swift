@@ -107,37 +107,6 @@ struct AbbreviationsListView: View {
     }
 }
 
-struct PolishSettingsView: View {
-    @Bindable var postProcessor: PostProcessor
-
-    var body: some View {
-        Form {
-            Section {
-                Toggle("Pulir el dictado", isOn: $postProcessor.enabled)
-                    .disabled(postProcessor.unavailableReason != nil && !postProcessor.enabled)
-                if let reason = postProcessor.unavailableReason {
-                    Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                }
-            } footer: {
-                Text("El modelo de Apple quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión.")
-            }
-            if postProcessor.enabled {
-                Section {
-                    NavigationLink {
-                        VocabularyEditor(words: $postProcessor.vocabulary)
-                    } label: {
-                        LabeledContent("Vocabulario", value: "\(postProcessor.vocabulary.filter { !$0.isEmpty }.count)")
-                    }
-                    if let d = postProcessor.lastDuration {
-                        LabeledContent("Último pulido", value: d.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))
-                    }
-                }
-            }
-        }
-        .navigationTitle("Pulir el dictado")
-    }
-}
-
 struct FocusSettingsView: View {
     @Bindable var profiles = FocusProfiles.shared
 
@@ -199,7 +168,7 @@ private struct AbbreviationEditor: View {
     }
 }
 
-private struct VocabularyEditor: View {
+struct VocabularyEditor: View {
     @Binding var words: [String]
 
     var body: some View {

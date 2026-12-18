@@ -71,10 +71,22 @@ struct LatencyLabel: View {
     @Environment(\.theme) private var theme
     let latency: (model: SpeechModel, duration: Duration)?
     var settings = DictationSettings.shared
+    var polish = PostProcessor.shared
+
+    /// "Parakeet v3 · 0.4 s", plus "+ Qwen3 0.6B · 1.1 s" when the text was polished.
+    private func label(_ latency: (model: SpeechModel, duration: Duration)) -> String {
+        var text = "\(latency.model.name) · \(Self.format(latency.duration))"
+        if polish.enabled, let run = polish.lastRun { text += " + \(run.model.name) · \(Self.format(run.duration))" }
+        return text
+    }
+
+    private static func format(_ d: Duration) -> String {
+        d.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated))
+    }
 
     var body: some View {
         if settings.showLatency, let latency {
-            Text("\(latency.model.name) · \(latency.duration.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))")
+            Text(label(latency))
                 .font(theme.fonts.caption)
                 .foregroundStyle(theme.palette.secondaryText)
                 .accessibilityIdentifier("latency")

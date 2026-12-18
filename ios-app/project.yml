@@ -10,6 +10,12 @@ packages:
   WhisperKit:
     url: https://github.com/argmaxinc/WhisperKit
     exactVersion: 1.1.1
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    exactVersion: 3.33.0
+  SwiftTransformers:
+    url: https://github.com/huggingface/swift-transformers
+    exactVersion: 1.4.0
 settings:
   base:
     DEVELOPMENT_TEAM: XCD7YJUC25
@@ -29,6 +35,14 @@ targets:
       - package: FluidAudio
       - package: WhisperKit
         product: WhisperKit
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
+      - package: MLXSwiftLM
+        product: MLXFoundationModels
+      - package: SwiftTransformers
+        product: Tokenizers
     info:
       path: VozKey/Info.plist
       properties:

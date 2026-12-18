@@ -57,9 +57,10 @@ struct SpeechModelSettingsView: View {
     }
 }
 
-private struct ModelRow: View {
-    let model: SpeechModel
-    let state: ModelLibrary.State
+/// A model to pick, download or delete. Shared by the speech and polish model screens.
+struct ModelRow<Model: DownloadableModel>: View {
+    let model: Model
+    let state: ModelState
     let size: Int64?
     let selected: Bool
     let select: () -> Void
@@ -116,7 +117,7 @@ private struct ModelRow: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
             }
-        case .ready where model != .apple:
+        case .ready where !model.builtIn:
             Button("Borrar", systemImage: "trash") { confirmingDelete = true }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
