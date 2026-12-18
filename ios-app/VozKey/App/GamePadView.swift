@@ -12,7 +12,7 @@ struct GamePadView: View {
         HStack(alignment: .center) {
             DPadView(controls: QuickControls.shared, pages: PadStore.shared.pages, run: run)
             Spacer(minLength: 8)
-            VKMicButton(listening: phase == .listening, action: toggle)
+            VKMicButton(listening: phase == .listening, preparing: phase == .preparing, action: toggle)
                 .disabled(phase == .preparing || phase == .finishing)
                 .accessibilityLabel(phase == .listening ? "Parar y enviar" : "Dictar")
                 .accessibilityIdentifier("micButton")

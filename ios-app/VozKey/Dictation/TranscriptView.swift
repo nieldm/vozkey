@@ -47,3 +47,19 @@ extension VoiceCommand {
         return out
     }
 }
+
+/// Which model wrote the last dictation and how long its final text took. Hidden in Settings.
+struct LatencyLabel: View {
+    @Environment(\.theme) private var theme
+    let latency: (model: SpeechModel, duration: Duration)?
+    var settings = DictationSettings.shared
+
+    var body: some View {
+        if settings.showLatency, let latency {
+            Text("\(latency.model.name) · \(latency.duration.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))")
+                .font(theme.fonts.caption)
+                .foregroundStyle(theme.palette.secondaryText)
+                .accessibilityIdentifier("latency")
+        }
+    }
+}

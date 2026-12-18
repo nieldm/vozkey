@@ -15,6 +15,8 @@ struct VoiceCommandTests {
 
     @Test func clear() {
         #expect(VoiceCommand.parse("esto no vale borrar")?.command == .clear)
+        #expect(VoiceCommand.parse("me equivoqué cancelar")?.command == .clear)
+        #expect(VoiceCommand.parse("otra vez, cancela.")?.command == .clear)
     }
 
     @Test func commandAlone() {
@@ -79,5 +81,12 @@ struct VoiceCommandHighlightTests {
         #expect(VoiceCommand.parseChain("hola cambiar a Mac", shortcuts: [])?.commands == [.switchTo("Mac")])
         #expect(VoiceCommand.parseChain("hola borrar enviar", shortcuts: [])?.commands == [.send])
         #expect(VoiceCommand.parseChain("hola intro escape", shortcuts: [])?.commands == [.key(.enter), .key(.escape)])
+    }
+
+    /// After stopping, a command that took the whole text reports what it did, not "No se oyó nada".
+    @Test func doneMessageSaysWhatTheCommandDid() {
+        #expect(VoiceCommand.send.doneMessage == "Enviado")
+        #expect(VoiceCommand.clear.doneMessage == "Borrado")
+        #expect(VoiceCommand.key(.enter).doneMessage == "Enviado")
     }
 }

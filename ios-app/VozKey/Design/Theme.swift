@@ -230,10 +230,19 @@ struct VKBadge: View {
 struct VKMicButton: View {
     @Environment(\.theme) private var theme
     let listening: Bool
+    var preparing = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
+            mic
+                .opacity(preparing ? 0.4 : 1)
+                .overlay { if preparing { ProgressView().controlSize(.large).tint(theme.palette.text) } }
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var mic: some View {
             if let sprite = listening ? theme.micListening : theme.micIdle {
                 Image(sprite)
                     .resizable()
@@ -246,8 +255,29 @@ struct VKMicButton: View {
                     .frame(width: 96, height: 96)
                     .background(Circle().fill(listening ? theme.palette.recording : theme.palette.accent))
             }
+    }
+}
+
+/// Bars that follow the mic level while listening, newest on the right. Levels go from 0 to 1.
+struct VKWaveform: View {
+    @Environment(\.theme) private var theme
+    let levels: [Float]
+    var bars = 40
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 3) {
+            ForEach(0..<bars, id: \.self) { i in
+                let index = levels.count - bars + i
+                let level = index >= 0 ? CGFloat(levels[index]) : 0
+                Capsule()
+                    .fill(theme.palette.recording)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 4 + level * 36)
+            }
         }
-        .buttonStyle(.plain)
+        .frame(height: 40)
+        .animation(.linear(duration: 0.1), value: levels)
+        .accessibilityHidden(true)
     }
 }
 

@@ -10,6 +10,10 @@ struct VozKeyApp: App {
         WindowGroup {
             ContentView(link: link, dictation: dictation)
                 .modifier(Themed())
+                .task(id: DictationSettings.shared.model) { dictation.preload() }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                    Task { await LocalModels.shared.unloadAll() }
+                }
         }
     }
 }

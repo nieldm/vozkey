@@ -8,11 +8,24 @@ struct SettingsView: View {
     let targets: [VozKeyProtocol.Target]
     @Bindable var profiles = FocusProfiles.shared
     @Bindable var ptt = PushToTalk.shared
+    @Bindable var dictationSettings = DictationSettings.shared
     @AppStorage("theme") private var themeID = Theme.ID.system
 
     var body: some View {
         List {
             Section {
+                NavigationLink {
+                    SpeechModelSettingsView()
+                } label: {
+                    LabeledContent { Text(dictationSettings.model.name) } label: { Label("Modelo de voz", systemImage: "waveform") }
+                }
+                .accessibilityIdentifier("settingsSpeechModel")
+                NavigationLink {
+                    VoiceCommandsView(targets: targets)
+                } label: {
+                    Label("Comandos de voz", systemImage: "text.bubble")
+                }
+                .accessibilityIdentifier("settingsVoiceCommands")
                 NavigationLink {
                     ShortcutsListView(store: store, targets: targets)
                 } label: {

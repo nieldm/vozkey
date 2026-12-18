@@ -3,6 +3,13 @@ options:
   bundleIdPrefix: com.nieldm
   deploymentTarget:
     iOS: "27.0"
+packages:
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio
+    exactVersion: 0.18.7
+  WhisperKit:
+    url: https://github.com/argmaxinc/WhisperKit
+    exactVersion: 1.1.1
 settings:
   base:
     DEVELOPMENT_TEAM: XCD7YJUC25
@@ -19,6 +26,9 @@ targets:
     dependencies:
       - target: VozKeyLiveActivity
         embed: true
+      - package: FluidAudio
+      - package: WhisperKit
+        product: WhisperKit
     info:
       path: VozKey/Info.plist
       properties:
