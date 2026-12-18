@@ -71,7 +71,7 @@ struct ContentView: View {
             .accessibilityIdentifier("targetsButton")
 
             TranscriptView(idle: dictation.phase == .idle, transcript: dictation.transcript,
-                           lastSent: runner.lastSent, placeholder: placeholder)
+                           history: HistoryStore.shared.items, placeholder: placeholder)
                 .frame(maxHeight: .infinity)
 
             HStack {
