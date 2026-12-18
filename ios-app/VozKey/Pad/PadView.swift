@@ -1,13 +1,14 @@
 import SwiftUI
 
 /// The panel: swipeable pages of buttons that run actions on the targets, like a Stream Deck.
-/// The first page lists the apps and windows open on the target, as its client reports them.
+/// It opens on the first page of buttons; swiping right from there shows the apps and windows
+/// open on the target, as its client reports them.
 struct PadView: View {
     let link: VozKeyLink
     let focus: String?
     @Bindable var store: PadStore
     @Environment(\.theme) private var theme
-    @State private var page: String = PadView.appsPage
+    @State private var page: String
     @State private var editing = false
     @State private var status = ""
     @State private var editingButton: ButtonRef?
@@ -16,6 +17,13 @@ struct PadView: View {
     @State private var organizing = false
 
     static let appsPage = "apps"
+
+    init(link: VozKeyLink, focus: String?, store: PadStore) {
+        self.link = link
+        self.focus = focus
+        self.store = store
+        _page = State(initialValue: store.pages.first?.id.uuidString ?? Self.appsPage)
+    }
 
     struct ButtonRef: Hashable { let page: PadPage.ID; let button: PadButton.ID }
 

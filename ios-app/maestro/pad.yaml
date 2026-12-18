@@ -4,13 +4,16 @@ appId: com.nieldm.vozkey
     clearState: true
 - tapOn:
     id: padButton
+- assertVisible: "Cambiar app"
+- takeScreenshot: pad
+- swipe:
+    start: 10%, 50%
+    end: 90%, 50%
 - assertVisible: "Sin apps"
 - takeScreenshot: pad-apps
 - swipe:
     start: 90%, 50%
     end: 10%, 50%
-- assertVisible: "Cambiar app"
-- takeScreenshot: pad
 - tapOn:
     id: padMenu
 - tapOn: "Nueva página"
