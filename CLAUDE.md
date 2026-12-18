@@ -6,7 +6,7 @@ Verify iOS changes with the scripts, not hand-built xcodebuild commands:
 - `scripts/test.sh [Suite | Suite/test]`: unit tests; runs xcodegen first.
 - `scripts/lint.sh`: SwiftLint and the layer check.
 - `scripts/ui-test.sh [maestro/flow.yaml]`: Maestro flows on the simulator.
-- `scripts/device-run.sh <roamrun device>`: build, install and screenshot on a phone.
+- `scripts/device-run.sh <roamrun device>`: build, install and screenshot on a phone. Signing from a shell without a GUI session (Herdr.app panes) needs `scripts/setup-signing-keychain.sh` once.
 
 The pre-push hook in `.githooks` runs lint and tests; enable it once with `git config core.hooksPath .githooks`.
 

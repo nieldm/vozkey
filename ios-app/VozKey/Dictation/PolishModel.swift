@@ -84,14 +84,14 @@ final class PolishModels {
     }
 
     func preload(_ model: PolishModel, at folder: URL) async {
-        nonisolated(unsafe) let language = language(for: model, at: folder)
+        let language = language(for: model, at: folder)
         try? await language.preload()
     }
 
     func unload(_ model: PolishModel) async {
         guard let current, current.model == model else { return }
         self.current = nil
-        nonisolated(unsafe) let language = current.language
+        let language = current.language
         await language.evict()
     }
 

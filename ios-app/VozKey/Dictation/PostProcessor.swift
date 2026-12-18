@@ -181,7 +181,7 @@ final class PostProcessor {
         guard model != .apple, let folder = Libraries.polish.folder(for: model) else {
             return LanguageModelSession(instructions: instructions)
         }
-        nonisolated(unsafe) let language = PolishModels.shared.language(for: model, at: folder)
+        let language = PolishModels.shared.language(for: model, at: folder)
         return LanguageModelSession(model: language, instructions: instructions)
     }
 

@@ -13,6 +13,9 @@ if ! roamrun status "$name" --wait 60 --json > "$status"; then
 fi
 udid=$(jq -er '.[0].udid // empty' "$status")
 jq -e '.[0].locked == false' "$status" >/dev/null || { echo "Desbloquea el iPhone y deja la pantalla encendida"; exit 1; }
+# The signing keychain from setup-signing-keychain.sh, if set up: lets shells without a GUI session sign.
+secret="$HOME/.config/vozkey/signing-keychain-pass"
+[ -f "$secret" ] && security unlock-keychain -p "$(cat "$secret")" vozkey-signing.keychain-db
 xcodegen generate -q
 xcodebuild build -project VozKey.xcodeproj -scheme VozKey -destination "platform=iOS,id=$udid" \
   -derivedDataPath build-dev -allowProvisioningUpdates -quiet
