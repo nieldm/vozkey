@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import Carbon.HIToolbox
 @testable import VozKeyMac
 
 struct HostFrameTests {
@@ -81,5 +82,107 @@ struct FocusWindowTests {
     @Test func aCutTitleMatchesItsStart() {
         #expect(OpenApps.pick(["Short", "A long window title"], index: -1, title: "A long", cut: true) == 1)
         #expect(OpenApps.pick(["A long window title"], index: -1, title: "A long", cut: false) == nil)
+    }
+}
+
+struct PTTShortcutTests {
+    let ctrlOpt = UInt32(controlKey | optionKey)
+
+    @Test func aTypingKeyNeedsCommandControlOrOption() {
+        #expect(PTTShortcut.combo(keyCode: UInt16(kVK_ANSI_A), modifiers: 0) == .failure(.needsModifier))
+        #expect(PTTShortcut.combo(keyCode: UInt16(kVK_Space), modifiers: UInt32(shiftKey)) == .failure(.needsModifier))
+        #expect(PTTShortcut.combo(keyCode: UInt16(kVK_ANSI_A), modifiers: UInt32(cmdKey))
+            == .success(.keyCombo(keyCode: UInt32(kVK_ANSI_A), modifiers: UInt32(cmdKey))))
+        #expect(PTTShortcut.combo(keyCode: UInt16(kVK_Space), modifiers: ctrlOpt) == .success(.standard))
+    }
+
+    @Test func functionAndNonTypingKeysWorkAlone() {
+        #expect(PTTShortcut.combo(keyCode: UInt16(kVK_F13), modifiers: 0) == .success(.keyCombo(keyCode: UInt32(kVK_F13), modifiers: 0)))
+        #expect(PTTShortcut.combo(keyCode: UInt16(kVK_F20), modifiers: 0) == .success(.keyCombo(keyCode: UInt32(kVK_F20), modifiers: 0)))
+        #expect(PTTShortcut.combo(keyCode: UInt16(kVK_Home), modifiers: 0) == .success(.keyCombo(keyCode: UInt32(kVK_Home), modifiers: 0)))
+    }
+
+    @Test func labels() {
+        #expect(PTTShortcut.standard.label == "⌃⌥Espacio")
+        #expect(PTTShortcut.keyCombo(keyCode: UInt32(kVK_F5), modifiers: UInt32(optionKey | cmdKey | shiftKey)).label == "⌥⇧⌘F5")
+        #expect(PTTShortcut.modifier(keyCode: UInt16(kVK_RightOption)).label == "⌥ derecho")
+        #expect(PTTShortcut.modifier(keyCode: UInt16(kVK_Command)).label == "⌘ izquierdo")
+    }
+
+    @Test func aPresetSavedByTheOldPickerStillLoads() throws {
+        let old = Data(#"{"keyCode":50,"modifiers":2048,"label":"⌥º"}"#.utf8)
+        #expect(try JSONDecoder().decode(PTTShortcut.self, from: old) == .keyCombo(keyCode: 50, modifiers: 2048))
+    }
+
+    @Test func roundTrips() throws {
+        for shortcut in [PTTShortcut.standard, .modifier(keyCode: UInt16(kVK_RightOption))] {
+            let data = try JSONEncoder().encode(shortcut)
+            #expect(try JSONDecoder().decode(PTTShortcut.self, from: data) == shortcut)
+        }
+    }
+
+    @Test func modifierSideFollowsItsDeviceBit() {
+        #expect(PTTShortcut.Side.isDown(UInt16(kVK_RightOption), flags: 0x80040))
+        #expect(!PTTShortcut.Side.isDown(UInt16(kVK_RightOption), flags: 0x80020))
+    }
+}
+
+struct ShortcutRecordingTests {
+    @Test func aKeyWithModifiersIsRecorded() {
+        var r = ShortcutRecording()
+        #expect(r.modifier(UInt16(kVK_Control), down: true) == nil)
+        #expect(r.modifier(UInt16(kVK_Option), down: true) == nil)
+        #expect(r.keyDown(UInt16(kVK_Space), modifiers: UInt32(controlKey | optionKey)) == .recorded(.standard))
+    }
+
+    @Test func aLoneModifierPressedAndReleasedIsRecorded() {
+        var r = ShortcutRecording()
+        #expect(r.modifier(UInt16(kVK_RightOption), down: true) == nil)
+        #expect(r.modifier(UInt16(kVK_RightOption), down: false) == .recorded(.modifier(keyCode: UInt16(kVK_RightOption))))
+    }
+
+    @Test func twoModifiersAreNotALoneModifier() {
+        var r = ShortcutRecording()
+        _ = r.modifier(UInt16(kVK_RightOption), down: true)
+        _ = r.modifier(UInt16(kVK_Command), down: true)
+        #expect(r.modifier(UInt16(kVK_Command), down: false) == nil)
+        #expect(r.modifier(UInt16(kVK_RightOption), down: false) == nil)
+    }
+
+    @Test func escCancelsAndATypingKeyIsRejected() {
+        var r = ShortcutRecording()
+        #expect(r.keyDown(UInt16(kVK_Escape), modifiers: 0) == .cancelled)
+        #expect(r.keyDown(UInt16(kVK_ANSI_A), modifiers: 0) == .rejected(.needsModifier))
+    }
+}
+
+struct ModifierPressTests {
+    func run(_ events: [ModifierPress.Event], _ mode: PTTMode.Kind) -> [ModifierPress.Output] {
+        var press = ModifierPress()
+        return events.compactMap { press.handle($0, mode: mode) }
+    }
+
+    @Test func holdStartsAfterTheDelayAndStopsOnRelease() {
+        #expect(run([.modifierDown, .timerFired, .modifierUp], .hold) == [.start, .stop])
+    }
+
+    @Test func aQuickTapInHoldModeDictatesNothing() {
+        #expect(run([.modifierDown, .modifierUp, .timerFired], .hold) == [])
+    }
+
+    @Test func anotherKeyBeforeTheStartDictatesNothing() {
+        #expect(run([.modifierDown, .otherKey, .timerFired, .modifierUp], .hold) == [])
+    }
+
+    @Test func anotherKeyAfterTheStartStops() {
+        #expect(run([.modifierDown, .timerFired, .otherKey, .modifierUp], .hold) == [.start, .stop])
+    }
+
+    @Test func toggleCountsOnRelease() {
+        #expect(run([.modifierDown, .modifierUp, .modifierDown, .timerFired, .modifierUp], .toggle) == [.toggle, .toggle])
+    }
+
+    @Test func toggleIgnoresAPressWithAnotherKey() {
+        #expect(run([.modifierDown, .otherKey, .modifierUp], .toggle) == [])
     }
 }

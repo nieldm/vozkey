@@ -30,13 +30,18 @@ final class Model {
     /// The last panel action and its error, if any, for the menu.
     private(set) var lastAction: String?
     private var hotkey: Hotkey?
+    private var modifierMonitor: ModifierMonitor?
+    private let recorder = ShortcutRecorder()
 
-    var choice: HotkeyChoice {
-        didSet {
-            hotkey?.register(choice)
-            UserDefaults.standard.set(try? JSONEncoder().encode(choice), forKey: "hotkey")
-        }
+    private(set) var shortcut: PTTShortcut {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: "hotkey") }
     }
+    /// True while the panel waits for the keys of a new shortcut.
+    private(set) var recording = false
+    /// Why the last recorded shortcut was not taken.
+    private(set) var shortcutError: String?
+    /// Accessibility permission, which a Modificador solo needs; checked again every few seconds.
+    private(set) var trusted = AXIsProcessTrusted()
     var mode: Mode {
         didSet { UserDefaults.standard.set(mode.rawValue, forKey: "mode") }
     }
@@ -46,11 +51,14 @@ final class Model {
     }
 
     init() {
-        let saved = UserDefaults.standard.data(forKey: "hotkey").flatMap { try? JSONDecoder().decode(HotkeyChoice.self, from: $0) }
-        choice = saved ?? HotkeyChoice.presets[0]
+        let saved = UserDefaults.standard.data(forKey: "hotkey").flatMap { try? JSONDecoder().decode(PTTShortcut.self, from: $0) }
+        shortcut = saved ?? .standard
         mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .hold
         hotkey = Hotkey { [weak self] down in self?.key(down) }
-        hotkey?.register(choice)
+        modifierMonitor = ModifierMonitor(mode: { [weak self] in self?.mode == .toggle ? .toggle : .hold }) { [weak self] out in
+            self?.key(out != .stop)
+        }
+        _ = activate(shortcut)
         link.onAction = { [weak self] action in
             let error = HostActions.run(action)
             self?.lastAction = error ?? "\(action.kind) \(action.argument)"
@@ -66,7 +74,10 @@ final class Model {
         }
         // Window titles change without a notification: look every few seconds, send on change.
         Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.sendApps() }
+            MainActor.assumeIsolated {
+                self?.sendApps()
+                self?.checkTrust()
+            }
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -79,6 +90,58 @@ final class Model {
         case .some(let on): setTalking(on)
         case .none: break
         }
+    }
+
+    func startRecording() {
+        hotkey?.unregister()
+        modifierMonitor?.stop()
+        recording = true
+        shortcutError = nil
+        // The recorder sees keys only while VozKey is in front.
+        NSApp.activate()
+        recorder.start { [weak self] outcome in self?.finishRecording(outcome) }
+    }
+
+    func resetShortcut() {
+        recorder.stop()
+        finishRecording(.recorded(.standard))
+    }
+
+    private func finishRecording(_ outcome: ShortcutRecording.Outcome) {
+        recording = false
+        switch outcome {
+        case .recorded(let new) where activate(new):
+            shortcut = new
+        case .recorded:
+            shortcutError = "Ese atajo ya lo usa otra app"
+            _ = activate(shortcut)
+        case .rejected(let rejection):
+            shortcutError = rejection.message
+            _ = activate(shortcut)
+        case .cancelled:
+            _ = activate(shortcut)
+        }
+    }
+
+    /// Listens for the shortcut; false when the system refused its hot key.
+    private func activate(_ shortcut: PTTShortcut) -> Bool {
+        switch shortcut {
+        case .keyCombo(let keyCode, let modifiers):
+            modifierMonitor?.stop()
+            return hotkey?.register(keyCode: keyCode, modifiers: modifiers) ?? false
+        case .modifier(let keyCode):
+            hotkey?.unregister()
+            modifierMonitor?.start(keyCode)
+            return true
+        }
+    }
+
+    /// When the permission arrives, restart the monitor so it sees other apps' keys.
+    private func checkTrust() {
+        let now = AXIsProcessTrusted()
+        guard now != trusted else { return }
+        trusted = now
+        if now, !recording, case .modifier = shortcut { _ = activate(shortcut) }
     }
 
     func setTalking(_ on: Bool) {
@@ -135,8 +198,23 @@ struct MenuContent: View {
                 LabeledContent("Última acción", value: action).font(.caption)
             }
             Divider()
-            Picker("Atajo", selection: $model.choice) {
-                ForEach(HotkeyChoice.presets) { Text($0.label).tag($0) }
+            LabeledContent("Atajo") {
+                HStack {
+                    Button(model.recording ? "Pulsa el atajo…" : model.shortcut.label) { model.startRecording() }
+                        .disabled(model.recording)
+                    Button("Restablecer") { model.resetShortcut() }
+                        .disabled(model.shortcut == .standard && !model.recording)
+                }
+            }
+            if let error = model.shortcutError {
+                Text(error).font(.caption).foregroundStyle(.orange)
+            }
+            if case .modifier = model.shortcut, !model.trusted {
+                Text("\(model.shortcut.label) necesita el permiso de Accesibilidad")
+                    .font(.caption).foregroundStyle(.orange)
+                Button("Abrir Accesibilidad") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                }
             }
             Picker("Modo", selection: $model.mode) {
                 Text("Mantener pulsado").tag(Model.Mode.hold)
