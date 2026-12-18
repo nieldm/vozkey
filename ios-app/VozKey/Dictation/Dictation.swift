@@ -107,7 +107,7 @@ final class Dictation {
         inputContinuation = continuation
         let converter = AnalyzerInputConverter(analyzerFormat: format)
         let input = engine.inputNode
-        Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
+        try Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
 
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         self.analyzer = analyzer
@@ -161,7 +161,7 @@ final class Dictation {
             }
             if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber) }
         }
-        Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
+        try Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
         engine.prepare()
         try engine.start()
         phase = .listening
@@ -234,8 +234,8 @@ final class Dictation {
     // nonisolated so the tap closure is not MainActor-isolated: AVAudio calls it on its own realtime queue.
     nonisolated private static func installTap(on input: AVAudioInputNode, converter: AnalyzerInputConverter,
                                                continuation: AsyncStream<AnalyzerInput>.Continuation,
-                                               level: @escaping @Sendable (Float) -> Void) {
-        input.installTap(onBus: 0, bufferSize: 4096, format: input.outputFormat(forBus: 0)) { buffer, time in
+                                               level: @escaping @Sendable (Float) -> Void) throws {
+        try input.tap(bufferSize: 4096) { buffer, time in
             level(loudness(buffer))
             if let converted = try? converter.convert(buffer, at: time) {
                 converted.forEach { continuation.yield($0) }
@@ -245,8 +245,8 @@ final class Dictation {
 
     nonisolated private static func installTap(on input: AVAudioInputNode, converter: SampleConverter,
                                                continuation: AsyncStream<[Float]>.Continuation,
-                                               level: @escaping @Sendable (Float) -> Void) {
-        input.installTap(onBus: 0, bufferSize: 4096, format: input.outputFormat(forBus: 0)) { buffer, _ in
+                                               level: @escaping @Sendable (Float) -> Void) throws {
+        try input.tap(bufferSize: 4096) { buffer, _ in
             level(loudness(buffer))
             continuation.yield(converter.convert(buffer))
         }
@@ -259,5 +259,12 @@ final class Dictation {
         let rms = (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
         let db = 20 * log10(max(rms, 1e-7))
         return min(max((db + 60) / 50, 0), 1)
+    }
+}
+
+private extension AVAudioInputNode {
+    /// The iOS 27 tap call, which reports a bad format as an error instead of crashing.
+    nonisolated func tap(bufferSize: AVAudioFrameCount, block: @escaping AVAudioNodeTapBlock) throws {
+        try __installTap(onBus: 0, bufferSize: bufferSize, format: outputFormat(forBus: 0), error: (), block: block)
     }
 }
