@@ -58,6 +58,10 @@ extension VoiceCommand {
         for span in Abbreviation.spans(text, abbreviations) {
             out[range(span)].foregroundColor = .yellow
         }
+        if let span = askSpan(in: text) {
+            out[range(span)].foregroundColor = .purple
+            out[range(span)].inlinePresentationIntent = .stronglyEmphasized
+        }
         if let span = parseChain(text)?.span {
             out[range(span)].foregroundColor = .accentColor
             out[range(span)].inlinePresentationIntent = .stronglyEmphasized

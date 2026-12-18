@@ -27,4 +27,12 @@ struct DictationSettingsTests {
         settings.sensitivity = 0
         #expect(settings.overNoise == 6)
     }
+
+    @Test func promptsNameTheMainLanguageAndKeepEnglishWords() {
+        let spanish = SpeechLanguage.spanish.instructions(from: "Corriges texto en {idioma}.")
+        #expect(spanish.hasPrefix("Corriges texto en español."))
+        #expect(spanish.contains("palabras en inglés"))
+        #expect(SpeechLanguage.auto.instructions(from: "en {idioma}").hasPrefix("en el mismo idioma del texto"))
+        #expect(SpeechLanguage.auto.code == nil && SpeechLanguage.english.code == "en")
+    }
 }

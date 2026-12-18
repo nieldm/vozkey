@@ -31,6 +31,8 @@ El reconocimiento de voz se hace en el iPhone, sin conexión. La placa recibe el
 | cambiar a *destino* | Cambia de destino por nombre, "hueco 2", "todos" o "usb" |
 | parar, terminar, dejar de escuchar | Envía lo oído y termina |
 
+**Procesar.** Si la frase empieza con "procesa", el modelo de Pulir el dictado la procesa y solo se envía la respuesta: "procesa suma dos más dos enviar" escribe `4`. Sale resaltada en morado. Si el modelo no responde en 10 s, se envía el texto sin "procesa".
+
 Las frases de cada comando se cambian en Ajustes > Comandos de voz. Ahí también se pueden añadir variantes de varias palabras, como "olvida eso", o desactivar un comando dejándolo sin frases.
 
 Los comandos salen resaltados en la transcripción.

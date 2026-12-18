@@ -89,4 +89,13 @@ struct VoiceCommandHighlightTests {
         #expect(VoiceCommand.clear.doneMessage == "Borrado")
         #expect(VoiceCommand.key(.enter).doneMessage == "Enviado")
     }
+
+    @Test func procesa_firstTakesTheRestAsTheQuestion() {
+        let phrases = BuiltinCommand.allCases.reduce(into: [BuiltinCommand: [String]]()) { $0[$1] = $1.defaultPhrases }
+        #expect(VoiceCommand.question(in: "Procesa, suma dos más dos.", phrases: phrases) == "suma dos más dos")
+        #expect(VoiceCommand.question(in: "procesa", phrases: phrases) == "")
+        #expect(VoiceCommand.question(in: "la pregunta es si vienes", phrases: phrases) == nil)
+        #expect(VoiceCommand.askSpan(in: "  Procesa, suma", phrases: phrases) == 2..<9)
+        #expect(VoiceCommand.parse("procesa", phrases: phrases) == nil) // not a command at the end
+    }
 }

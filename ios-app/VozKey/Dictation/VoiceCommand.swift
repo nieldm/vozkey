@@ -70,7 +70,7 @@ enum VoiceCommand: Equatable {
         }.map(\.element)
         // Built-in phrases, longest first. Those of several words go before "cambiar a", as
         // "dejar de escuchar" always did; single words after, so "cambiar a mac enviar" names "mac enviar".
-        let builtins = phrases.flatMap { kind, list in list.map { ($0, kind.command) } }
+        let builtins = phrases.flatMap { kind, list in kind.command.map { command in list.map { ($0, command) } } ?? [] }
             .sorted { $0.0.count > $1.0.count }
         let candidates = ordered.map { ($0.phrase, VoiceCommand.shortcut($0)) }
             + builtins.filter { $0.0.contains(" ") }
@@ -97,6 +97,28 @@ enum VoiceCommand: Equatable {
             guard tail.map({ fold($0) }) == words.map(String.init), let first = tail.first else { continue }
             let start = trimmed[..<first.startIndex].count
             return (command, clean(trimmed[..<first.startIndex]), (lead + start)..<(lead + trimmed.count))
+        }
+        return nil
+    }
+
+    /// "Procesa, suma dos más dos" → "suma dos más dos": the request after a leading "procesa",
+    /// empty when nothing follows it, nil when the text does not start with one of its phrases.
+    static func question(in text: String, phrases: [BuiltinCommand: [String]] = VoiceCommandStore.shared.phrases) -> String? {
+        guard let span = askSpan(in: text, phrases: phrases) else { return nil }
+        return String(text.dropFirst(span.upperBound)).trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
+    }
+
+    /// Where the leading "procesa" sits in `text`, as character offsets, for highlighting.
+    static func askSpan(in text: String, phrases: [BuiltinCommand: [String]] = VoiceCommandStore.shared.phrases) -> Range<Int>? {
+        let spoken = text.split(whereSeparator: \.isWhitespace)
+        for phrase in phrases[.ask] ?? [] {
+            let words = fold(phrase).split(separator: " ")
+            guard !words.isEmpty, words.count <= spoken.count,
+                  spoken.prefix(words.count).map({ fold($0) }) == words.map(String.init) else { continue }
+            let first = spoken[0], last = spoken[words.count - 1]
+            var end = last.endIndex
+            while end > last.startIndex, text[text.index(before: end)].isPunctuation { end = text.index(before: end) }
+            return text.distance(from: text.startIndex, to: first.startIndex)..<text.distance(from: text.startIndex, to: end)
         }
         return nil
     }

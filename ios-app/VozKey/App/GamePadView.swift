@@ -4,6 +4,7 @@ import SwiftUI
 /// While listening, B's place holds "close without sending".
 struct GamePadView: View {
     let phase: Dictation.Phase
+    var processing = false
     let run: (PadButton) -> Void
     let toggle: () -> Void
     let cancel: () -> Void
@@ -12,7 +13,7 @@ struct GamePadView: View {
         HStack(alignment: .center) {
             DPadView(controls: QuickControls.shared, pages: PadStore.shared.pages, run: run)
             Spacer(minLength: 8)
-            VKMicButton(listening: phase == .listening, preparing: phase == .preparing, action: toggle)
+            VKMicButton(listening: phase == .listening, preparing: phase == .preparing, processing: processing, action: toggle)
                 .disabled(phase == .preparing || phase == .finishing)
                 .accessibilityLabel(phase == .listening ? "Parar y enviar" : "Dictar")
                 .accessibilityIdentifier("micButton")
