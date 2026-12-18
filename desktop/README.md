@@ -11,6 +11,8 @@ xcodebuild -project VozKeyMac.xcodeproj -scheme VozKeyMac -configuration Release
 open build/Build/Products/Release/VozKeyMac.app
 ```
 
+O todo en uno, cerrando la app abierta y reemplazándola en /Applications: `scripts/mac-run.sh`.
+
 La primera vez pide permiso de Bluetooth. El icono del micrófono en la barra de menús abre el panel:
 
 - Atajo global de push to talk: ⌃⌥Espacio, F13, ⌥F5 o ⌥º. No necesita permisos de accesibilidad.
