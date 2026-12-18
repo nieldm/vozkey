@@ -695,14 +695,16 @@ static struct bt_conn *control_conn;
 /* Returns false when another phone owns control and pairing mode is closed. Any use of the
  * service by the control phone counts as activity and ends sleep.
  */
-static bool mark_control(struct bt_conn *conn)
+/* `may_claim`: during pairing an unknown phone may take control. Only the app's own reads and
+ * writes claim it; a computer that merely pairs with the control identity must not. */
+static bool mark_control_as(struct bt_conn *conn, bool may_claim)
 {
 	if (!on_ctrl_id(conn)) {
 		return false; /* targets reach the keyboard identity only */
 	}
 	struct vk_addr a = addr_of(conn);
 	k_mutex_lock(&tg_lock, K_FOREVER);
-	bool claim_open = mode_now().pairing;
+	bool claim_open = may_claim && mode_now().pairing;
 	bool known = tg.has_ctrl && memcmp(&tg.ctrl, &a, sizeof(a)) == 0;
 	if (!known && tg.has_ctrl && !claim_open) {
 		k_mutex_unlock(&tg_lock);
@@ -737,6 +739,11 @@ static bool mark_control(struct bt_conn *conn)
 		mode_kick();
 	}
 	return true;
+}
+
+static bool mark_control(struct bt_conn *conn)
+{
+	return mark_control_as(conn, true);
 }
 
 static bool valid_slot(uint8_t s)
@@ -913,7 +920,6 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 	}
 }
 
-static bool mark_control(struct bt_conn *conn);
 
 static uint8_t connected_mask(void)
 {
@@ -1331,7 +1337,7 @@ static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_
 {
 	if (err == BT_SECURITY_ERR_SUCCESS && on_ctrl_id(conn)) {
 		LOG_INF("security %s level %u, control identity", bt_conn_dst_str(conn), level);
-		mark_control(conn);
+		mark_control_as(conn, false);
 	} else if (err == BT_SECURITY_ERR_SUCCESS) {
 		struct vk_addr a = addr_of(conn);
 
