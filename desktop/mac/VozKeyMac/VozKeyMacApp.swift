@@ -25,6 +25,7 @@ final class Model {
     enum Mode: String, CaseIterable { case hold, toggle }
 
     let link = HostLink()
+    let usb = USBWatch()
     private(set) var talking = false
     private(set) var focus = ""
     /// The last panel action and its error, if any, for the menu.
@@ -190,6 +191,10 @@ struct MenuContent: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(stateText, systemImage: model.link.state == .ready ? "keyboard.fill" : "keyboard")
                 .foregroundStyle(model.link.state == .ready ? .green : .secondary)
+            if model.usb.connected {
+                Label("Conectado por USB", systemImage: "cable.connector")
+                    .foregroundStyle(.green)
+            }
             if let error = model.link.lastError {
                 Text(error).font(.caption).foregroundStyle(.orange)
             }
@@ -238,7 +243,7 @@ struct MenuContent: View {
         case .bluetoothOff: "Bluetooth apagado"
         case .searching: "Buscando VozKey…"
         case .connecting: "Conectando…"
-        case .ready: model.talking ? "Escuchando…" : "VozKey conectado"
+        case .ready: model.talking ? "Escuchando…" : "Conectado por Bluetooth"
         }
     }
 }
