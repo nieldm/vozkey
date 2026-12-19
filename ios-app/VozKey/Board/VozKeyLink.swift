@@ -257,7 +257,8 @@ extension VozKeyLink: CBPeripheralDelegate {
                 if status?.typing == true, !new.typing { typedCount += 1 }
                 status = new
                 onStatus?(value)
-            case VozKeyProtocol.targets: targets = try VozKeyProtocol.Target.list(value)
+            case VozKeyProtocol.targets:
+                targets = VozKeyProtocol.Target.merge(try VozKeyProtocol.Target.list(value), into: targets)
             case VozKeyProtocol.focus: receiveFocus(value)
             case VozKeyProtocol.data: receiveData(value)
             default: break

@@ -44,7 +44,7 @@ Los comandos salen resaltados en la transcripción.
 - **Pulido opcional** con el modelo local de Apple (Foundation Models). Quita repeticiones y muletillas, arregla la puntuación y usa tu vocabulario. Tarda unos 0,7 s. Tiene salvaguardas para que nunca cambie el sentido ni toque comandos ni abreviaturas.
 
 **Destinos y placa**
-- **4 destinos Bluetooth** (huecos), cada uno con nombre, emoji, distribución y modo chat. La distribución puede ser ES, US o US Mac. El modo chat pulsa Enter antes y después de cada mensaje, pensado para el chat de un juego. Se puede escribir en un destino o en todos a la vez.
+- **8 destinos Bluetooth** (huecos), 4 conectados a la vez: al elegir uno dormido se duerme el que lleva más tiempo sin usarse. Cada uno tiene nombre, emoji, distribución y modo chat. La distribución puede ser ES, US o US Mac. El modo chat pulsa Enter antes y después de cada mensaje, pensado para el chat de un juego. Se puede escribir en un destino o en todos a la vez.
 - **Modo emparejamiento**: se abre durante 60 s al encender la placa o desde la app. Fuera de esa ventana nadie nuevo puede emparejarse.
 - **Reposo** tras 10 minutos sin uso.
 - **"Solo al despertar"**, opción por destino: la placa no se anuncia para ese equipo, así no lo despierta (por ejemplo la Deck). Al dictarle, lo despierta y espera a que conecte.

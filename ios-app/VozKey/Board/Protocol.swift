@@ -19,10 +19,13 @@ enum VozKeyProtocol {
 
     static let usbTarget: UInt8 = 0xFE
 
-    /// One computer: a Bluetooth slot 0-3 or USB, not the broadcast selection.
-    static func isSingleTarget(_ id: UInt8) -> Bool { id < 4 || id == usbTarget }
+    /// One computer: a Bluetooth slot 0-7 or USB, not the broadcast selection.
+    static func isSingleTarget(_ id: UInt8) -> Bool { id < slotCount || id == usbTarget }
     static let broadcastTarget: UInt8 = 0xFF
-    static let slotCount = 4
+    static let slotCount: UInt8 = 8
+    /// Bluetooth slots the board keeps connected at once; choosing a sleeping one puts the
+    /// least recently used to sleep.
+    static let liveSlots = 4
     /// The most key steps one KEY_COMBO carries.
     static let maxSteps = 8
 
@@ -37,7 +40,9 @@ enum VozKeyProtocol {
     struct Status: Equatable, Sendable {
         var version: UInt8
         var activeTarget: UInt8
+        /// Bluetooth slots 0-7; USB is `usbConnected`.
         var connectedMask: UInt8
+        var usbConnected: Bool
         var battery: UInt8?
         var typing: Bool
         var pairingOpen: Bool
@@ -63,6 +68,7 @@ enum VozKeyProtocol {
             droppedChars = b[5]
             droppedChunks = b[6]
             asleep = b[4] & 0x08 != 0
+            usbConnected = b[4] & 0x20 != 0
             pairingSecondsLeft = b[7]
         }
     }
@@ -80,7 +86,8 @@ enum VozKeyProtocol {
         static let recordLength = 28
         static let iconLength = 8
         static let nameLength = 17
-        static let count = 5
+        /// Bluetooth slots, then USB.
+        static let count = Int(VozKeyProtocol.slotCount) + 1
 
         var isUSB: Bool { id == VozKeyProtocol.usbTarget }
 
@@ -102,19 +109,28 @@ enum VozKeyProtocol {
             String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
         }
 
-        /// "icon name", falling back to "Hueco N" (or "USB") when unnamed.
-        var label: String {
-            let base = name.isEmpty ? (isUSB ? "USB" : "Hueco \(id + 1)") : name
-            return icon.isEmpty ? base : "\(icon) \(base)"
-        }
+        /// The name, falling back to "Hueco N" (or "USB") when unnamed.
+        var title: String { name.isEmpty ? (isUSB ? "USB" : "Hueco \(id + 1)") : name }
 
-        /// Parses the whole `targets` value: slots 0-3, then USB.
+        /// "icon name", falling back to "Hueco N" (or "USB") when unnamed.
+        var label: String { icon.isEmpty ? title : "\(icon) \(title)" }
+
+        /// Parses whole records: a read gives all of them (slots 0-7, then USB), a notification
+        /// as many as fit the MTU.
         static func list(_ data: Data) throws -> [Target] {
             let b = [UInt8](data)
-            guard b.count == recordLength * count else { throw ParseError.wrongLength(b.count) }
-            return try (0..<count).map { i in
+            let n = b.count / recordLength
+            guard b.count % recordLength == 0, (1...count).contains(n) else { throw ParseError.wrongLength(b.count) }
+            return try (0..<n).map { i in
                 try Target(Data(b[(i * recordLength)..<((i + 1) * recordLength)]))
             }
+        }
+
+        /// `new` records replace the ones with their id; slots stay in id order, USB last.
+        static func merge(_ new: [Target], into old: [Target]) -> [Target] {
+            var byID = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+            for t in new { byID[t.id] = t }
+            return byID.values.sorted { $0.id < $1.id }
         }
     }
 
@@ -126,7 +142,7 @@ enum VozKeyProtocol {
     static func setWakeOnly(slot: UInt8, _ on: Bool) -> Data { Data([0x0A, slot, on ? 1 : 0]) }
     static func wake(slot: UInt8) -> Data { Data([0x0B, slot]) }
     static func openPairing() -> Data { Data([0x0C]) }
-    /// `target`: a slot 0-3 (only that slot, never woken) or `broadcastTarget` (the active selection).
+    /// `target`: a slot 0-7 (only that slot, never woken) or `broadcastTarget` (the active selection).
     static func keyCombo(target: UInt8, _ steps: [KeyCombo]) -> Data {
         Data([0x0D, target] + steps.prefix(maxSteps).flatMap { [$0.modifiers, $0.key] })
     }

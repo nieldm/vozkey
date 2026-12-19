@@ -14,10 +14,12 @@ struct BoardStateTests {
     }
 
     @Test func parsesStatus() throws {
-        let s = try P.Status(Data([2, 0xFE, 0b10011, 87, 0b101, 3, 9, 0]))
-        #expect(s.version == 2)
+        let s = try P.Status(Data([3, 0xFE, 0b1000_0011, 87, 0b10_0101, 3, 9, 0]))
+        #expect(s.version == 3)
         #expect(s.activeTarget == 0xFE)
-        #expect(s.connectedMask == 0b10011)
+        #expect(s.connectedMask == 0b1000_0011) // slots 0, 1 and 7
+        #expect(s.usbConnected)
+        #expect(try !P.Status(Data([3, 0, 0, 0xFF, 0, 0, 0, 0])).usbConnected)
         #expect(s.battery == 87)
         #expect(s.typing && !s.pairingOpen && s.physicalKeyboard)
         #expect(s.droppedChars == 3 && s.droppedChunks == 9)
@@ -35,9 +37,12 @@ struct BoardStateTests {
         data += record(id: 1, flags: 0b101, layout: 0, name: "")
         data += record(id: 2, flags: 0, layout: 1, name: "12345678901234567")
         data += record(id: 3, flags: 0b001, layout: 1, icon: "👍🏽", name: "PC")
+        for id in UInt8(4)...7 { data += record(id: id, flags: 0, layout: 1, name: "") }
         data += record(id: 0xFE, flags: 0b010, layout: 0, name: "")
-        let t = try P.Target.list(data)
-        #expect(t.map(\.id) == [0, 1, 2, 3, 0xFE])
+        let all = try P.Target.list(data)
+        #expect(all.map(\.id) == [0, 1, 2, 3, 4, 5, 6, 7, 0xFE])
+        #expect(all[7].label == "Hueco 8")
+        let t = [all[0], all[1], all[2], all[3], all[8]]
         #expect(t[0].paired && t[0].connected && !t[0].chat && t[0].layout == .es && t[0].name == "MacBook Ñ")
         #expect(t[1].paired && !t[1].connected && t[1].chat && t[1].layout == .us && t[1].name == "")
         #expect(t[0].icon == "💻" && t[0].label == "💻 MacBook Ñ")
@@ -50,8 +55,28 @@ struct BoardStateTests {
 
     @Test func targetsRejectWrongLength() {
         #expect(throws: P.ParseError.wrongLength(100)) { try P.Target.list(Data(repeating: 0, count: 100)) }
-        #expect(throws: P.ParseError.wrongLength(141)) { try P.Target.list(Data(repeating: 0, count: 141)) }
+        #expect(throws: P.ParseError.wrongLength(0)) { try P.Target.list(Data()) }
+        #expect(throws: P.ParseError.wrongLength(280)) { try P.Target.list(Data(repeating: 0, count: 280)) }
         #expect(throws: P.ParseError.wrongLength(20)) { try P.Target(Data(repeating: 0, count: 20)) }
+    }
+
+    @Test func aNotificationWithSomeRecordsUpdatesOnlyThose() throws {
+        var full = Data()
+        for id in UInt8(0)...7 { full += record(id: id, flags: 0b001, layout: 1, name: "") }
+        full += record(id: 0xFE, flags: 0, layout: 1, name: "")
+        var targets = P.Target.merge(try P.Target.list(full), into: [])
+        // The board splits 9 records over notifications that fit the MTU: here 6, then 3.
+        let tail = record(id: 6, flags: 0b011, layout: 0, name: "Deck") + record(id: 7, flags: 0b001, layout: 1, name: "")
+            + record(id: 0xFE, flags: 0b010, layout: 1, name: "")
+        targets = P.Target.merge(try P.Target.list(tail), into: targets)
+        #expect(targets.map(\.id) == [0, 1, 2, 3, 4, 5, 6, 7, 0xFE])
+        #expect(targets[6].connected && targets[6].name == "Deck" && targets[6].layout == .us)
+        #expect(!targets[0].connected && targets[8].connected)
+    }
+
+    @Test func slotsUpToSevenAreSingleTargets() {
+        #expect(P.isSingleTarget(7) && P.isSingleTarget(P.usbTarget))
+        #expect(!P.isSingleTarget(8) && !P.isSingleTarget(P.broadcastTarget))
     }
 
     @Test func commandBuilders() {

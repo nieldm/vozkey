@@ -44,3 +44,7 @@ _Avoid_: macro
 **Destino USB**:
 El ordenador enchufado por cable a la placa. Recibe lo mismo que un destino Bluetooth sin emparejarse.
 _Avoid_: hueco USB
+
+**Hueco dormido**:
+Un hueco emparejado que la placa no mantiene conectado, porque ya hay 4 conectados o porque es "solo al despertar". Se despierta al elegirlo o al dictarle.
+_Avoid_: hueco inactivo, desconectado

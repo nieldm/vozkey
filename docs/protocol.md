@@ -6,7 +6,7 @@ Toda la lógica de destinos, distribuciones y atajos vive en la nice!nano. El iP
 
 | Id | Destino |
 | --- | --- |
-| 0x00–0x03 | Hueco Bluetooth 0–3 |
+| 0x00–0x07 | Hueco Bluetooth 0–7 |
 | 0xFE | USB: el puerto USB de la propia nice!nano |
 | 0xFF | Broadcast (todos los conectados) |
 
@@ -61,19 +61,19 @@ El primer byte es el tipo.
 | --- | --- | --- |
 | 0x01 | TEXT | `seq` (1), texto UTF-8 |
 | 0x02 | SET_TARGET | destino (1) |
-| 0x03 | SET_LAYOUT | hueco 0–3 o `0xFE` (1), distribución (1) |
-| 0x04 | SET_CHAT_MODE | hueco 0–3 o `0xFE` (1), 0/1 (1) |
-| 0x05 | PAIR_NEW | hueco 0–3 (1). Abre emparejamiento 60 s |
-| 0x06 | FORGET | hueco 0–3 (1) |
+| 0x03 | SET_LAYOUT | hueco 0–7 o `0xFE` (1), distribución (1) |
+| 0x04 | SET_CHAT_MODE | hueco 0–7 o `0xFE` (1), 0/1 (1) |
+| 0x05 | PAIR_NEW | hueco 0–7 (1). Abre emparejamiento 60 s |
+| 0x06 | FORGET | hueco 0–7 (1) |
 | 0x07 | KEY | tecla (1): `0x01` Enter, `0x02` Retroceso, `0x03` Escape |
-| 0x08 | SET_NAME | hueco 0–3 o `0xFE` (1), nombre UTF-8 (0–17 bytes; vacío borra) |
-| 0x09 | SET_ICON | hueco 0–3 o `0xFE` (1), icono UTF-8, normalmente un emoji (0–8 bytes; vacío borra) |
-| 0x0A | SET_WAKE_ONLY | hueco 0–3 (1), 0/1 (1). `1`: el destino solo conecta cuando VozKey lo despierta |
-| 0x0B | WAKE | hueco 0–3 (1). Deja conectar a ese destino durante 15 s |
+| 0x08 | SET_NAME | hueco 0–7 o `0xFE` (1), nombre UTF-8 (0–17 bytes; vacío borra) |
+| 0x09 | SET_ICON | hueco 0–7 o `0xFE` (1), icono UTF-8, normalmente un emoji (0–8 bytes; vacío borra) |
+| 0x0A | SET_WAKE_ONLY | hueco 0–7 (1), 0/1 (1). `1`: el destino solo conecta cuando VozKey lo despierta |
+| 0x0B | WAKE | hueco 0–7 (1). Deja conectar a ese destino durante 15 s |
 | 0x0C | OPEN_PAIRING | Sin datos. Abre emparejamiento 60 s; un equipo nuevo ocupa el primer hueco libre |
-| 0x0D | KEY_COMBO | destino (1): hueco 0–3, `0xFE` o `0xFF` (los seleccionados), y de 1 a 8 pasos de modificadores (1) + tecla HID (1, no `0`) |
-| 0x0E | HOST_ACTION | destino (1): hueco 0–3, `0xFE` o `0xFF` (los seleccionados), acción (1, no `0`) y argumento UTF-8 (0–64 bytes). La placa lo reenvía por `action`, o por el canal del cliente por USB |
-| 0x0F | MANDO | hueco 0–3 o `0xFE` (1) y el informe del Mando (9) |
+| 0x0D | KEY_COMBO | destino (1): hueco 0–7, `0xFE` o `0xFF` (los seleccionados), y de 1 a 8 pasos de modificadores (1) + tecla HID (1, no `0`) |
+| 0x0E | HOST_ACTION | destino (1): hueco 0–7, `0xFE` o `0xFF` (los seleccionados), acción (1, no `0`) y argumento UTF-8 (0–64 bytes). La placa lo reenvía por `action`, o por el canal del cliente por USB |
+| 0x0F | MANDO | hueco 0–7 o `0xFE` (1) y el informe del Mando (9) |
 
 **KEY_COMBO.** Pulsa y suelta cada paso en orden, por ejemplo ⌘A y luego Supr. Un paso sin modificadores es una tecla sola. Los modificadores son la máscara del informe HID: bit 0 Ctrl izq., 1 Shift izq., 2 Alt izq., 3 GUI izq. (Cmd o Super), 4–7 los mismos a la derecha. La tecla es un código de uso HID (`0x14` = Q). Con un hueco concreto solo llega a ese hueco si está conectado, sin despertarlo ni mirar el destino activo; así el iPhone manda a cada destino su variante del atajo. Con `0xFF` sigue el destino activo como TEXT.
 
@@ -103,18 +103,18 @@ Una escritura mal formada responde con el error ATT `0x80` (tipo desconocido) o 
 
 | Byte | Campo |
 | --- | --- |
-| 0 | Versión del protocolo (`2`) |
+| 0 | Versión del protocolo (`3`) |
 | 1 | Destino activo (ver Destinos) |
-| 2 | Máscara de conectados: bits 0–3 huecos BT, bit 4 USB |
+| 2 | Máscara de conectados: bits 0–7 huecos BT (el USB va en el byte 4, bit 5) |
 | 3 | Batería % (0–100, `0xFF` desconocida) |
-| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado, bit 3 reposo, bit 4 push to talk: algún destino tiene el LED Kana encendido (ver [push-to-talk](push-to-talk.md)) |
+| 4 | Flags: bit 0 escribiendo, bit 1 emparejamiento abierto, bit 2 teclado físico conectado, bit 3 reposo, bit 4 push to talk: algún destino tiene el LED Kana encendido (ver [push-to-talk](push-to-talk.md)), bit 5 USB conectado |
 | 5 | Caracteres descartados en el último mensaje (satura en 255) |
 | 6 | Trozos descartados por orden desde el arranque (satura en 255) |
 | 7 | Segundos de emparejamiento restantes (0 cerrado, satura en 255) |
 
 ### `targets`
 
-Un registro por hueco 0–3 y después USB (140 bytes en total). Cada registro mide 28 bytes:
+Un registro por hueco 0–7 y después USB (252 bytes en total). Una lectura los devuelve todos. Una notificación lleva tantos registros enteros como quepan en el MTU, así que la lista llega en varias; el iPhone sustituye cada registro por su id. Cada registro mide 28 bytes:
 
 | Bytes | Campo |
 | --- | --- |
@@ -124,7 +124,7 @@ Un registro por hueco 0–3 y después USB (140 bytes en total). Cada registro m
 | 3–10 | Icono UTF-8, relleno con `0` (8 bytes) |
 | 11–27 | Nombre UTF-8, relleno con `0` (17 bytes) |
 
-El nombre y el icono los pone el iPhone con SET_NAME y SET_ICON. La placa los guarda y los olvida con FORGET o PAIR_NEW. En la versión 1 cada registro medía 20 bytes y no tenía icono.
+El nombre y el icono los pone el iPhone con SET_NAME y SET_ICON. La placa los guarda y los olvida con FORGET o PAIR_NEW. En la versión 1 cada registro medía 20 bytes y no tenía icono. Hasta la versión 2 había 4 huecos, el byte 2 de `status` llevaba el USB en el bit 4 y la lista cabía en una notificación.
 
 ## Estados de la placa
 
@@ -135,6 +135,8 @@ El nombre y el icono los pone el iPhone con SET_NAME y SET_ICON. La placa los gu
 | Reposo | 10 min sin escrituras en `command` | iPhone y destinos que se están despertando | Control lento (1 s); teclado solo al despertar |
 
 Fuera del emparejamiento la placa rechaza vínculos nuevos y solo acepta conexiones de su lista de permitidos. Las conexiones abiertas se mantienen al entrar en reposo. Cualquier escritura en `command` vuelve a Activo.
+
+**Huecos dormidos.** Caben 8 equipos emparejados, pero como mucho 4 huecos Bluetooth están conectados a la vez, además del iPhone y el USB. Los demás duermen: no reciben el anuncio dirigido hasta que se despiertan. Elegir con SET_TARGET un hueco emparejado y desconectado lo despierta (como WAKE). Cuando un equipo conecta y ya había 4, la placa desconecta el hueco que lleva más tiempo sin usarse, nunca el destino activo ni el que acaba de conectar. Un hueco se usa al elegirlo, al despertarlo y al conectar.
 
 **Despertar al dictar.** Si el destino activo es un hueco concreto y está desconectado, la placa lo despierta (como WAKE) y espera hasta 15 s a que conecte antes de escribir. En broadcast solo escribe en los conectados y no despierta a nadie.
 
