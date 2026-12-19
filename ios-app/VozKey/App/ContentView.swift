@@ -74,7 +74,7 @@ struct ContentView: View {
             .accessibilityIdentifier("targetsButton")
 
             TranscriptView(idle: dictation.phase == .idle, transcript: dictation.transcript,
-                           history: HistoryStore.shared.items, placeholder: placeholder)
+                           history: HistoryStore.shared.items, placeholder: placeholder, targets: link.targets)
                 .frame(maxHeight: .infinity)
 
             HStack {
@@ -164,32 +164,37 @@ struct ContentView: View {
             activity.command("Borrado", symbol: "trash")
             return
         }
-        Task {
-            do { try await runner.inOrder {
-                // The text goes where the first shortcut puts it, or else before any command.
-                var pending = text
-                if !commands.contains(where: { if case .shortcut = $0 { true } else { false } }), !pending.isEmpty {
-                    try await runner.sendDictated(pending)
-                    pending = ""
-                }
-                for command in commands {
-                    if case .shortcut(let shortcut) = command {
-                        try await runner.press(shortcut, text: pending)
-                        pending = ""
-                        status = shortcut.phrase
-                        activity.command(shortcut.phrase, symbol: "command")
-                    } else {
-                        if !pending.isEmpty {
-                            try await runner.sendDictated(pending)
-                            pending = ""
-                        }
-                        try await run(command)
-                    }
-                }
-            } } catch {
-                status = error.localizedDescription
-            }
+        Task { await dispatch(commands, text) }
+    }
+
+    /// Sends `text` and runs `commands`. A leading «dile a <objetivo>» sends both to that target and
+    /// leaves the active one alone. False when nothing went out: an unknown target, no text or an error.
+    @discardableResult
+    private func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
+        var message = text
+        var target: UInt8?
+        if let directed = VoiceCommand.directed(text, targets: link.targets) {
+            guard let id = directed.target else { return refuse(text, "No encuentro el destino «\(directed.spoken)»") }
+            guard !directed.message.isEmpty else { return refuse(text, "Falta el texto para «\(directed.spoken)»") }
+            message = directed.message
+            target = id
         }
+        do {
+            try await runner.inOrder {
+                try await runner.perform(commands, text: message, to: target) { await report($0, done: $1) }
+            }
+            return true
+        } catch {
+            status = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Keeps the dictation in the history, unsent with `reason`, so it can be corrected and sent again.
+    private func refuse(_ text: String, _ reason: String) -> Bool {
+        HistoryStore.shared.mark(HistoryStore.shared.record(text), sent: false, error: reason)
+        status = reason
+        return false
     }
 
     /// App in focus on the active target (the first reporting one in broadcast).
@@ -201,8 +206,8 @@ struct ContentView: View {
         return link.appInFront(slot: active)
     }
 
-    private func run(_ command: VoiceCommand) async throws {
-        let done = try await runner.run(command)
+    /// The status for a command that ran; `done` is false for a «cambiar a» that named no target.
+    private func report(_ command: VoiceCommand, done: Bool) {
         switch command {
         case .stop:
             status = "Terminado"
@@ -220,8 +225,9 @@ struct ContentView: View {
             }
             status = "Destino: \(spoken)"
             activity.command(spoken, symbol: "arrow.left.arrow.right")
-        case .shortcut:
-            break // handled with its text in handle()
+        case .shortcut(let shortcut):
+            status = shortcut.phrase
+            activity.command(shortcut.phrase, symbol: "command")
         }
     }
 
@@ -295,12 +301,10 @@ extension ContentView {
                     return
                 }
                 activity.sending(text)
-                do {
-                    try await runner.inOrder { try await runner.sendDictated(text) }
+                if await dispatch([], text) {
                     status = "Enviado"
                     activity.end(success: true, message: status)
-                } catch {
-                    status = error.localizedDescription
+                } else {
                     activity.end(success: false, message: status)
                 }
             case .preparing, .finishing:

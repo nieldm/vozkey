@@ -8,6 +8,7 @@ struct TranscriptView: View {
     let transcript: String
     let history: [HistoryEntry]
     let placeholder: String
+    var targets: [VozKeyProtocol.Target] = []
     @Environment(\.theme) private var theme
 
     private var past: ArraySlice<HistoryEntry> { history.dropFirst(idle ? 1 : 0).prefix(6) }
@@ -35,7 +36,7 @@ struct TranscriptView: View {
 
     @ViewBuilder private var current: some View {
         if !idle {
-            Text(VoiceCommand.highlighted(transcript)).foregroundStyle(theme.palette.text)
+            Text(VoiceCommand.highlighted(transcript, targets: targets)).foregroundStyle(theme.palette.text)
         } else if let last = history.first {
             Text(last.text).foregroundStyle(theme.palette.text)
                 .id(last.id)
@@ -47,9 +48,10 @@ struct TranscriptView: View {
 }
 
 extension VoiceCommand {
-    /// `text` with abbreviations in yellow and the trailing command, if any, in the accent color.
-    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items)
-        -> AttributedString {
+    /// `text` with abbreviations in yellow, a «procesa» in purple, and a leading «dile a <objetivo>»
+    /// and the trailing command, if any, in the accent color.
+    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items,
+                            targets: [VozKeyProtocol.Target] = []) -> AttributedString {
         var out = AttributedString(text)
         func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
             out.characters.index(out.startIndex, offsetBy: span.lowerBound)
@@ -58,7 +60,15 @@ extension VoiceCommand {
         for span in Abbreviation.spans(text, abbreviations) {
             out[range(span)].foregroundColor = .yellow
         }
-        if let span = askSpan(in: text) {
+        let directed = directed(text, targets: targets)
+        if let directed {
+            out[range(directed.span)].foregroundColor = .accentColor
+            out[range(directed.span)].inlinePresentationIntent = .stronglyEmphasized
+        }
+        // «Procesa» opens the message, which comes after a «dile a».
+        let offset = directed?.messageStart ?? 0
+        if let ask = askSpan(in: String(text.dropFirst(offset))) {
+            let span = (ask.lowerBound + offset)..<(ask.upperBound + offset)
             out[range(span)].foregroundColor = .purple
             out[range(span)].inlinePresentationIntent = .stronglyEmphasized
         }

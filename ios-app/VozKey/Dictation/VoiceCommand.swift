@@ -123,6 +123,11 @@ enum VoiceCommand: Equatable {
         return nil
     }
 
+    /// A user shortcut, which takes the text heard before it.
+    var isShortcut: Bool {
+        if case .shortcut = self { true } else { false }
+    }
+
     /// What the status line says once the command ran.
     var doneMessage: String {
         switch self {
@@ -144,7 +149,7 @@ enum VoiceCommand: Equatable {
         return (named.first { fold($0.name) == s } ?? named.first { fold($0.name).contains(s) })?.id
     }
 
-    private static func fold<S: StringProtocol>(_ s: S) -> String {
+    static func fold<S: StringProtocol>(_ s: S) -> String {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es"))
             .replacingOccurrences(of: #"[\p{P}]"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
