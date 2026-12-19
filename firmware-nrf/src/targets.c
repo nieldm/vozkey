@@ -73,7 +73,7 @@ bool targets_slot_gets_keys(const struct targets *t, int slot)
 	return slot != NO_SLOT && (t->active == TARGET_BROADCAST || targets_index(t->active) == slot);
 }
 
-void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARGETS_VALUE_LEN])
+void targets_encode(const struct targets *t, uint16_t connected, uint8_t out[TARGETS_VALUE_LEN])
 {
 	memset(out, 0, TARGETS_VALUE_LEN);
 	for (int i = 0; i <= SLOT_COUNT; i++) {
@@ -102,11 +102,22 @@ void targets_clear_slot(struct targets *t, int slot)
 	t->s[slot].chat = chat;
 }
 
+static int live_count(uint16_t connected)
+{
+	int n = 0;
+
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		n += (connected >> i) & 1;
+	}
+	return n;
+}
+
 int targets_reconnect_slot(const struct targets *t, bool sleeping, uint8_t waking,
-			   uint8_t connected, unsigned int turn)
+			   uint16_t connected, unsigned int turn)
 {
 	int candidates[SLOT_COUNT];
 	int n = 0;
+	bool room = live_count(connected) < LIVE_MAX;
 
 	for (int i = 0; i < SLOT_COUNT; i++) {
 		bool down = t->s[i].used && !((connected >> i) & 1);
@@ -114,9 +125,35 @@ int targets_reconnect_slot(const struct targets *t, bool sleeping, uint8_t wakin
 		if (down && ((waking >> i) & 1)) {
 			return i;
 		}
-		if (down && !t->s[i].wake_only && !sleeping) {
+		if (down && !t->s[i].wake_only && !sleeping && room) {
 			candidates[n++] = i;
 		}
 	}
 	return n == 0 ? NO_SLOT : candidates[turn % n];
+}
+
+void targets_touch(struct targets *t, int slot, uint32_t now)
+{
+	if (slot >= 0 && slot < SLOT_COUNT) {
+		t->s[slot].used_at = now;
+	}
+}
+
+int targets_evict_slot(const struct targets *t, uint16_t connected, int keep)
+{
+	if (live_count(connected) <= LIVE_MAX) {
+		return NO_SLOT;
+	}
+	int active = targets_index(t->active);
+	int oldest = NO_SLOT;
+
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		if (!((connected >> i) & 1) || i == keep || i == active) {
+			continue;
+		}
+		if (oldest == NO_SLOT || t->s[i].used_at < t->s[oldest].used_at) {
+			oldest = i;
+		}
+	}
+	return oldest;
 }

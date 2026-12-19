@@ -1,110 +1,149 @@
 import SwiftUI
 
-/// Renders the targets exactly as the board notifies them; every change is a command.
+/// Where dictation goes: every computer in one list, the chosen one marked. Tapping a row
+/// chooses it; its editor holds the name, icon, typing and connection settings.
 struct TargetsView: View {
     let link: VozKeyLink
     @State private var error: String?
+    @State private var editing: UInt8?
+    @State private var switcher = TargetSwitch()
+    @Environment(\.theme) private var theme
 
     private typealias P = VozKeyProtocol
+
+    private var shown: [P.Target] { link.targets.filter { $0.paired || $0.isUSB } }
+    private var freeSlots: Int { link.targets.filter { !$0.paired && !$0.isUSB }.count }
+    private var active: UInt8 { link.status?.activeTarget ?? P.broadcastTarget }
 
     var body: some View {
         List {
             if link.targets.isEmpty {
                 Text(link.state == .ready ? "Esperando a la placa…" : "VozKey no está conectado")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .themedRow()
             } else {
                 Section("Escribir en") {
-                    Picker("Destino", selection: activeBinding) {
-                        Text("Todos (broadcast)").tag(P.broadcastTarget)
-                        ForEach(link.targets) { t in
-                            Text(title(t)).tag(t.id)
+                    choice(P.broadcastTarget) {
+                        TargetRowLabel(icon: "", title: "Todos los conectados",
+                                       detail: switcher.pending == P.broadcastTarget ? "Cambiando…"
+                                           : "Lo que dictes llega a cada equipo conectado", connected: nil)
+                    }
+                    if let message = switchMessage {
+                        Label(message, systemImage: "exclamationmark.triangle")
+                            .font(theme.fonts.caption)
+                            .foregroundStyle(theme.palette.warning)
+                            .accessibilityIdentifier("targetSwitchError")
+                    }
+                    ForEach(shown) { t in
+                        HStack(spacing: 12) {
+                            choice(t.id) {
+                                TargetRowLabel(icon: t.icon, title: t.title,
+                                               detail: detail(t), connected: t.connected)
+                            }
+                            Button("Editar \(t.label)", systemImage: "slider.horizontal.3") { editing = t.id }
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                                .foregroundStyle(theme.palette.secondaryText)
+                                .accessibilityIdentifier("edit-\(t.id)")
                         }
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                    .accessibilityIdentifier("targetPicker")
                 }
-                ForEach(link.targets) { t in
-                    Section(title(t)) { slotRows(t) }
-                }
+                .themedRow()
             }
             Section {
                 if let status = link.status, status.pairingOpen {
                     PairingCountdown(status: status)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(theme.palette.warning)
                         .accessibilityIdentifier("pairingCountdown")
                 } else {
-                    Button("Emparejar equipo nuevo") { send(P.openPairing()) }
-                        .disabled(link.state != .ready)
+                    Button("Emparejar equipo nuevo", systemImage: "plus") { send(P.openPairing()) }
+                        .disabled(link.state != .ready || (!link.targets.isEmpty && freeSlots == 0))
                         .accessibilityIdentifier("openPairing")
                 }
             } footer: {
-                Text("Abre el emparejamiento 60 s; el equipo nuevo ocupa el primer hueco libre.")
+                Text(pairingFooter)
             }
+            .themedRow()
             if let error {
-                Text(error).foregroundStyle(.red).font(.footnote)
+                Text(error).foregroundStyle(theme.palette.recording).font(theme.fonts.caption)
+                    .themedRow()
             }
         }
+        .themedScreen()
         .navigationTitle("Destinos")
+        .navigationDestination(item: $editing) { id in
+            TargetEditor(link: link, id: id)
+        }
     }
 
-    @ViewBuilder
-    private func slotRows(_ t: P.Target) -> some View {
-        TargetIdentityRows(target: t, send: send)
-        Label(stateText(t), systemImage: t.connected ? "checkmark.circle.fill" : "circle")
-            .foregroundStyle(t.connected ? .green : .secondary)
-        if let app = link.focus[t.id] {
-            Label("En foco: \(app)", systemImage: "macwindow")
-                .accessibilityIdentifier("focus\(t.id)")
-        }
-        Picker("Distribución", selection: Binding(
-            get: { t.layout ?? .es },
-            set: { send(P.setLayout(slot: t.id, $0)) }
-        )) {
-            Text("ES").tag(P.Layout.es)
-            Text("US").tag(P.Layout.us)
-            Text("US Mac").tag(P.Layout.usMac)
-        }
-        .pickerStyle(.segmented)
-        Toggle("Modo chat", isOn: Binding(
-            get: { t.chat },
-            set: { send(P.setChatMode(slot: t.id, $0)) }
-        ))
-        if !t.isUSB {
-            if t.paired && !t.connected {
-                Button("Despertar") { send(P.wake(slot: t.id)) }
-                    .accessibilityIdentifier("wake-\(t.id)")
+    /// A row that makes `id` the active target, with a check on the active one. While a
+    /// switch runs, its row shows progress and the others wait.
+    private func choice(_ id: UInt8, @ViewBuilder label: () -> some View) -> some View {
+        let pending = switcher.pending == id
+        return Button { choose(id) } label: {
+            HStack(spacing: 12) {
+                label()
+                Spacer(minLength: 8)
+                if pending {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(theme.palette.accent)
+                        .opacity(active == id && !switcher.isBusy ? 1 : 0)
+                        .accessibilityHidden(active != id)
+                }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Toggle("Solo al despertar", isOn: Binding(
-                    get: { t.wakeOnly },
-                    set: { send(P.setWakeOnly(slot: t.id, $0)) }
-                ))
-                .accessibilityIdentifier("wakeOnly-\(t.id)")
-                Text("No se conecta sola; VozKey la despierta cuando le dictas. Útil para la Steam Deck.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            Button("Emparejar nuevo") { send(P.pairNew(slot: t.id)) }
-            if t.paired {
-                Button("Olvidar", role: .destructive) { send(P.forget(slot: t.id)) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(switcher.isBusy)
+        .opacity(switcher.isBusy && !pending ? 0.4 : 1)
+        .accessibilityAddTraits(active == id ? .isSelected : [])
+        .accessibilityIdentifier("target-\(id)")
+    }
+
+    private func choose(_ id: UInt8) {
+        guard id != active || switcher.phase != .idle else { return }
+        Task {
+            await switcher.choose(id, link: link) {
+                TargetSwitch.Board(active: link.status?.activeTarget,
+                                   connected: link.targets.first { $0.id == id }?.connected)
             }
         }
     }
 
-    private var activeBinding: Binding<UInt8> {
-        Binding(
-            get: { link.status?.activeTarget ?? P.broadcastTarget },
-            set: { send(P.setTarget($0)) }
-        )
+    /// What went wrong with the last switch, if it did.
+    private var switchMessage: String? {
+        switch switcher.phase {
+        case .failed(let message): "No se pudo cambiar de destino: \(message)"
+        case .noAnswer: "La placa no confirmó el cambio. Vuelve a intentarlo."
+        case .didNotWake(let id):
+            "\(link.targets.first { $0.id == id }?.title ?? "El equipo") no despertó. ¿Está encendido y cerca?"
+        default: nil
+        }
     }
 
-    private func title(_ t: P.Target) -> String { t.label }
+    /// State, then the app in front when its client reports one.
+    private func detail(_ t: P.Target) -> String {
+        switch switcher.phase {
+        case .switching(t.id): return "Cambiando…"
+        case .waking(t.id): return "Despertando…"
+        default: break
+        }
+        let state = t.connected ? "Conectado"
+            : t.isUSB ? "Desenchufado"
+            : t.wakeOnly ? "Dormido, despierta al dictarle"
+            : "Dormido, despierta al elegirlo"
+        guard t.connected, let app = link.appInFront(slot: t.id) else { return state }
+        return "\(state) · \(app)"
+    }
 
-    private func stateText(_ t: P.Target) -> String {
-        if t.connected { return "Conectado" }
-        if t.isUSB { return "Desconectado" }
-        return t.paired ? "Emparejado, sin conexión" : "Libre"
+    private var pairingFooter: String {
+        let total = Int(P.slotCount)
+        let live = "\(P.liveSlots) se mantienen conectados; al elegir uno dormido se duerme el que lleva más tiempo sin usarse"
+        return freeSlots == 0 && !link.targets.isEmpty
+            ? "Los \(total) huecos están ocupados. Olvida un equipo para emparejar otro. \(live)."
+            : "\(freeSlots) de \(total) huecos libres. El emparejamiento dura 60 s. \(live)."
     }
 
     private func send(_ data: Data) {
@@ -119,73 +158,44 @@ struct TargetsView: View {
     }
 }
 
-/// Name and icon editors. Shown values come from the board; a draft lives only while typing.
-private struct TargetIdentityRows: View {
-    let target: VozKeyProtocol.Target
-    let send: (Data) -> Void
-
-    @State private var nameDraft: String?
-    @State private var iconDraft: String?
-    @FocusState private var focus: Field?
-
-    private enum Field { case name, icon }
-    private typealias P = VozKeyProtocol
-    static let picks = ["🎮", "💻", "🖥️", "📱", "🎧", "📺", "⌨️", "🕹️", "🍎", "🪟", "🐧", "🏠", "💼", "🎵"]
+/// Icon, name, state dot and a line of detail: what one target needs in the list.
+private struct TargetRowLabel: View {
+    let icon: String
+    let title: String
+    let detail: String
+    /// nil: not a computer (the broadcast choice), so no dot.
+    let connected: Bool?
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        TextField("Nombre", text: Binding(
-            get: { nameDraft ?? target.name },
-            set: { nameDraft = $0 }
-        ), prompt: Text(target.isUSB ? "USB" : "Hueco \(target.id + 1)"))
-        .focused($focus, equals: .name)
-        .submitLabel(.done)
-        .onSubmit(commitName)
-        .onChange(of: focus) { old, _ in
-            if old == .name { commitName() }
-            if old == .icon { commitIcon() }
-        }
-        .accessibilityIdentifier("name-\(target.id)")
-
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
-            ForEach(Self.picks, id: \.self) { emoji in
-                Button { send(P.setIcon(slot: target.id, emoji)) } label: {
-                    Text(emoji)
-                        .font(.title2)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(target.icon == emoji ? Color.accentColor.opacity(0.25) : .clear,
-                                    in: RoundedRectangle(cornerRadius: 8))
+        HStack(spacing: 12) {
+            Group {
+                if icon.isEmpty {
+                    Image(systemName: connected == nil ? "square.stack.3d.up" : "desktopcomputer")
+                        .foregroundStyle(theme.palette.secondaryText)
+                } else {
+                    Text(icon)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Icono \(emoji)")
+            }
+            .font(.title3)
+            .frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(title).foregroundStyle(theme.palette.text)
+                    if let connected {
+                        Circle()
+                            .fill(connected ? theme.palette.success : theme.palette.tertiaryText)
+                            .frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
+                    }
+                }
+                Text(detail)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .lineLimit(1)
             }
         }
-        HStack {
-            TextField("Otro emoji", text: Binding(
-                get: { iconDraft ?? (Self.picks.contains(target.icon) ? "" : target.icon) },
-                set: { iconDraft = $0 }
-            ))
-            .focused($focus, equals: .icon)
-            .submitLabel(.done)
-            .onSubmit(commitIcon)
-            if !target.icon.isEmpty {
-                Button("Quitar icono") { send(P.setIcon(slot: target.id, "")) }
-                    .buttonStyle(.borderless)
-            }
-        }
-    }
-
-    private func commitName() {
-        guard let draft = nameDraft else { return }
-        nameDraft = nil
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed != target.name { send(P.setName(slot: target.id, trimmed)) }
-    }
-
-    private func commitIcon() {
-        guard let draft = iconDraft else { return }
-        iconDraft = nil
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed != target.icon { send(P.setIcon(slot: target.id, trimmed)) }
+        .accessibilityElement(children: .combine)
     }
 }
 

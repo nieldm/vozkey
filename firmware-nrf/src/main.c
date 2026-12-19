@@ -166,6 +166,9 @@ static void save_fn(struct k_work *w)
 	struct targets copy = tg;
 	k_mutex_unlock(&tg_lock);
 
+	uint8_t slots = SLOT_COUNT;
+
+	err |= settings_save_one("vk/slots", &slots, sizeof(slots));
 	err |= settings_save_one("vk/active", &copy.active, sizeof(copy.active));
 	err |= copy.has_ctrl ? settings_save_one("vk/ctrl", &copy.ctrl, sizeof(copy.ctrl))
 			     : settings_delete("vk/ctrl");
@@ -286,7 +289,7 @@ static K_WORK_DEFINE(resume_work, resume_fn);
 
 static int reconnect_slot(struct mode m)
 {
-	uint8_t connected = 0;
+	uint16_t connected = 0;
 
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	for (int i = 0; i < SLOT_COUNT; i++) {
@@ -399,10 +402,16 @@ static void open_pairing_locked(void)
 	pairing_until_ms = k_uptime_get() + PAIR_WINDOW_S * MSEC_PER_SEC;
 }
 
+static uint32_t uptime_s(void)
+{
+	return (uint32_t)(k_uptime_get() / MSEC_PER_SEC);
+}
+
 static void wake_slot(int slot)
 {
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	wake_until_ms[slot] = k_uptime_get() + WAKE_WINDOW_S * MSEC_PER_SEC;
+	targets_touch(&tg, slot, uptime_s());
 	k_mutex_unlock(&tg_lock);
 	LOG_INF("waking slot %d", slot);
 	mode_kick();
@@ -431,10 +440,17 @@ static int read_into(void *dst, size_t cap, size_t len, settings_read_cb read, v
 	return read(arg, dst, MIN(len, cap)) < 0 ? -EIO : 0;
 }
 
+/* How many Bluetooth slots the stored table was written with; 0 before "vk/slots" existed,
+ * when there were 4 and USB kept its settings as slot 4. */
+static uint8_t stored_slots;
+
 static int targets_settings_set(const char *name, size_t len, settings_read_cb read, void *arg)
 {
 	const char *rest;
 
+	if (settings_name_steq(name, "slots", NULL)) {
+		return read_into(&stored_slots, sizeof(stored_slots), len, read, arg);
+	}
 	if (settings_name_steq(name, "active", NULL)) {
 		return read_into(&tg.active, sizeof(tg.active), len, read, arg);
 	}
@@ -455,7 +471,27 @@ static int targets_settings_set(const char *name, size_t len, settings_read_cb r
 	}
 	return -ENOENT;
 }
-SETTINGS_STATIC_HANDLER_DEFINE(vk, "vk", NULL, targets_settings_set, NULL, NULL);
+/* A table from the 4-slot firmware: USB's settings sit in Bluetooth slot 4; move them. */
+static int targets_settings_commit(void)
+{
+	if (stored_slots == SLOT_COUNT) {
+		return 0;
+	}
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	struct slot *old = &tg.s[4], *usb = &tg.s[USB_SLOT];
+
+	usb->layout = old->layout;
+	usb->chat = old->chat;
+	memcpy(usb->icon, old->icon, ICON_LEN);
+	memcpy(usb->name, old->name, NAME_LEN);
+	memset(old, 0, sizeof(*old));
+	old->layout = 1; /* ES, the protocol default */
+	k_mutex_unlock(&tg_lock);
+	LOG_INF("targets moved from %u to %u slots", stored_slots ? stored_slots : 4, SLOT_COUNT);
+	k_work_submit(&save_work);
+	return 0;
+}
+SETTINGS_STATIC_HANDLER_DEFINE(vk, "vk", NULL, targets_settings_set, targets_settings_commit, NULL);
 
 /* Drops a slot's host: removes the bond (which disconnects it) and frees the slot. */
 static void forget_slot(int slot)
@@ -731,7 +767,7 @@ static struct bt_uuid_128 vozkey_status = BT_UUID_INIT_128(
 static struct bt_uuid_128 vozkey_targets = BT_UUID_INIT_128(
 	BT_UUID_128_ENCODE(0x7c12b60e, 0x01bf, 0x45d0, 0x965f, 0x1eabf6947bc7));
 
-#define PROTOCOL_VERSION 2
+#define PROTOCOL_VERSION 3
 #define STATUS_LEN 8
 
 /* The live control link; status and targets notify only here. */
@@ -831,8 +867,14 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
 		tg.active = p[1];
+		int idx = targets_index(p[1]);
+		bool asleep = idx != NO_SLOT && idx < SLOT_COUNT && tg.s[idx].used && !slot_conn[idx];
+		targets_touch(&tg, idx, uptime_s());
 		k_mutex_unlock(&tg_lock);
 		LOG_INF("active target 0x%02x", p[1]);
+		if (asleep) {
+			wake_slot(idx); /* a sleeping host comes back as soon as it is chosen */
+		}
 		k_work_submit(&save_work);
 		notify_state();
 		return len;
@@ -967,9 +1009,9 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 }
 
 
-static uint8_t connected_mask(void)
+static uint16_t connected_mask(void)
 {
-	uint8_t m = 0;
+	uint16_t m = 0;
 
 	for (int i = 0; i < SLOT_COUNT; i++) {
 		m |= slot_conn[i] ? BIT(i) : 0;
@@ -982,13 +1024,15 @@ static void status_value(uint8_t out[STATUS_LEN])
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	out[0] = PROTOCOL_VERSION;
 	out[1] = tg.active;
-	out[2] = connected_mask();
+	uint16_t connected = connected_mask();
+
+	out[2] = (uint8_t)connected; /* Bluetooth slots 0-7; USB is byte 4 bit 5 */
 	out[3] = 0xFF; /* battery unknown until PR9 */
 	struct mode m = mode_now();
 	int64_t left_s = (pairing_until_ms - k_uptime_get() + 999) / MSEC_PER_SEC;
 
 	out[4] = (typing ? BIT(0) : 0) | (m.pairing ? BIT(1) : 0) | (m.sleeping ? BIT(3) : 0) |
-		 (atomic_get(&ptt_slots) ? BIT(4) : 0);
+		 (atomic_get(&ptt_slots) ? BIT(4) : 0) | ((connected & BIT(USB_SLOT)) ? BIT(5) : 0);
 	out[5] = last_dropped;
 	out[6] = rx.dropped;
 	out[7] = !m.pairing ? 0 : !tg.has_ctrl ? 255 : (uint8_t)CLAMP(left_s, 0, 255);
@@ -1287,7 +1331,13 @@ static void notify_fn(struct k_work *w)
 		return;
 	}
 	bt_gatt_notify(ctrl, &vozkey.attrs[4], st, sizeof(st));
-	bt_gatt_notify(ctrl, &vozkey.attrs[7], tv, sizeof(tv));
+	/* All 9 records pass the MTU: whole records per notification; the phone merges by id. */
+	uint16_t room = bt_gatt_get_mtu(ctrl) - 3;
+	size_t per = MAX(1, room / TARGET_RECORD_LEN) * TARGET_RECORD_LEN;
+
+	for (size_t off = 0; off < sizeof(tv); off += per) {
+		bt_gatt_notify(ctrl, &vozkey.attrs[7], &tv[off], MIN(per, sizeof(tv) - off));
+	}
 	/* focus: [slot, app name UTF-8], one notification per target that changed. */
 	atomic_val_t dirty = atomic_clear(&focus_dirty);
 	for (int i = 0; i <= USB_SLOT; i++) {
@@ -1425,8 +1475,21 @@ static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_
 		if (slot != NO_SLOT && slot_conn[slot] == NULL) {
 			slot_conn[slot] = bt_conn_ref(conn);
 		}
+		targets_touch(&tg, slot, uptime_s());
+		uint16_t up = 0;
+		for (int i = 0; i < SLOT_COUNT; i++) {
+			up |= slot_conn[i] ? BIT(i) : 0;
+		}
+		int evict = targets_evict_slot(&tg, up, slot);
+		struct bt_conn *drop = evict != NO_SLOT ? bt_conn_ref(slot_conn[evict]) : NULL;
 		k_mutex_unlock(&tg_lock);
 		LOG_INF("security %s level %u, slot %d", bt_conn_dst_str(conn), level, slot);
+		if (drop) {
+			/* Over LIVE_MAX: the least recently used host sleeps until it is woken. */
+			LOG_INF("slot %d goes to sleep", evict);
+			bt_conn_disconnect(drop, BT_HCI_ERR_REMOTE_USER_TERM_CONN);
+			bt_conn_unref(drop);
+		}
 		if (slot != before) {
 			k_work_submit(&save_work);
 		}
