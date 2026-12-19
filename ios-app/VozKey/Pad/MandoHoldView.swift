@@ -1,13 +1,5 @@
 import SwiftUI
 
-extension VozKeyLink {
-    /// The target a Botón de mando goes to: the active one when it is a single computer, else nil.
-    var mandoSlot: UInt8? {
-        guard let active = status?.activeTarget, VozKeyProtocol.isSingleTarget(active) else { return nil }
-        return active
-    }
-}
-
 /// The style of a pad button. A Botón de mando holds its Mando button while the finger is on it.
 struct PadButtonStyle: ButtonStyle {
     /// Nil while editing: a press then only opens the editor.
