@@ -25,6 +25,7 @@ El paper de Manina‑4B‑HD reporta 96,81 % en ScreenSpot‑v2 móvil (485/501)
 - [Ficha HD, capacidades y requisitos](https://manina.ai/docs/model-hd)
 - [Ficha de API y precios](https://manina.ai/docs/models)
 - [API Locate/Act](https://manina.ai/llm/docs)
+- [Phone-use API, precio y política declarada de retención](https://manina.ai/llm/phone-use-api)
 - [README del ESP32 iPhone Agent](https://github.com/onehumanbeing/esp32-iphone-agent/blob/main/README.md)
 
 ## Coste, licencia y ejecución
