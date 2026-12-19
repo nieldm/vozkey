@@ -81,9 +81,35 @@ static void wdt_feed_thread(void *a, void *b, void *c)
 /* Lowest priority: if anything starves it for 8 s, the board reboots. */
 K_THREAD_DEFINE(wdt_tid, 512, wdt_feed_thread, NULL, NULL, NULL, K_LOWEST_APPLICATION_THREAD_PRIO, 0, 1000);
 
+/* The boot lines go out before the host opens the console; say them again once it can listen. */
+static uint32_t boot_resetreas;
+static struct crash_info boot_crash;
+
+static void report_again_fn(struct k_work *w)
+{
+	bool crashed = boot_crash.magic == CRASH_MAGIC;
+
+	if (!crashed && !(boot_resetreas & POWER_RESETREAS_DOG_Msk)) {
+		return;
+	}
+	LOG_INF("reset reason 0x%08x%s (again)", boot_resetreas,
+		(boot_resetreas & POWER_RESETREAS_DOG_Msk) ? " (WATCHDOG: hang)" : "");
+	if (crashed) {
+		LOG_ERR("CRASH reason %u thread %.16s pc 0x%08x lr 0x%08x assert %.48s:%u (again)",
+			boot_crash.reason, boot_crash.thread, boot_crash.pc, boot_crash.lr,
+			boot_crash.line ? boot_crash.file : "-", boot_crash.line);
+	}
+	k_work_schedule(k_work_delayable_from_work(w), K_SECONDS(20)); /* the console drops lines; keep saying it */
+}
+static K_WORK_DELAYABLE_DEFINE(report_again, report_again_fn);
+
 void crash_report_boot(void)
 {
 	uint32_t resetreas = NRF_POWER->RESETREAS;
+
+	boot_resetreas = resetreas;
+	memcpy(&boot_crash, (const void *)CRASH_PAGE, sizeof(boot_crash));
+	k_work_schedule(&report_again, K_SECONDS(15));
 
 	NRF_POWER->RESETREAS = resetreas;
 	LOG_INF("reset reason 0x%08x%s", resetreas, (resetreas & POWER_RESETREAS_DOG_Msk) ? " (WATCHDOG: hang)" : "");
