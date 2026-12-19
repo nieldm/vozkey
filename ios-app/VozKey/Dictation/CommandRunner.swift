@@ -110,7 +110,7 @@ final class CommandRunner {
         let (status, targets) = board()
         let active = status ?? VozKeyProtocol.broadcastTarget
         if let mando = shortcut.mando { return try await tap(mando, on: active, text: text) }
-        let slots = targets.filter { !$0.isUSB && $0.connected }.map(\.id)
+        let slots = targets.filter(\.connected).map(\.id)
         let plan = Shortcut.segments(shortcut.steps(for: active == VozKeyProtocol.broadcastTarget ? 0xFF : active))
         for (i, segment) in plan.enumerated() {
             switch segment {
@@ -140,7 +140,7 @@ final class CommandRunner {
 
     /// An Atajo de mando: the text heard before it, then a tap of its button on one computer.
     private func tap(_ mando: MandoButton, on active: UInt8, text: String) async throws {
-        guard active < VozKeyProtocol.Target.count - 1 else { throw MandoError.noComputer }
+        guard VozKeyProtocol.isSingleTarget(active) else { throw MandoError.noComputer }
         if !text.isEmpty { try await sendDictated(text) }
         needsSpace = false
         await MandoRunner.shared.tap(mando, slot: active, link: link)

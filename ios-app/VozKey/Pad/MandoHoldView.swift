@@ -1,9 +1,9 @@
 import SwiftUI
 
 extension VozKeyLink {
-    /// The slot a Botón de mando goes to: the active target when it is one slot, else nil.
+    /// The target a Botón de mando goes to: the active one when it is a single computer, else nil.
     var mandoSlot: UInt8? {
-        guard let active = status?.activeTarget, active < VozKeyProtocol.Target.count - 1 else { return nil }
+        guard let active = status?.activeTarget, VozKeyProtocol.isSingleTarget(active) else { return nil }
         return active
     }
 }

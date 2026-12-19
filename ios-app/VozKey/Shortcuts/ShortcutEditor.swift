@@ -4,7 +4,7 @@ struct ShortcutEditor: View {
     @Binding var shortcut: Shortcut
     let targets: [VozKeyProtocol.Target]
 
-    private var slots: [VozKeyProtocol.Target] { targets.filter { !$0.isUSB && $0.paired } }
+    private var slots: [VozKeyProtocol.Target] { targets.filter(\.paired) }
 
     var body: some View {
         Form {
