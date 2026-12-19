@@ -45,7 +45,7 @@ VozKey/
                PadButtonEditor*, QuickControls*, QuickControlsView,
                MandoRunner, MandoSweep (every input in turn, for testing), MandoHoldView (holding Botones de mando),
                MandoView (the whole Mando on screen)
-  Targets/     TargetsView, StatusCard, ActiveTargetDisplay*, FocusProfiles
+  Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension
