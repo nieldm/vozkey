@@ -15,10 +15,10 @@ void mando_neutral(uint8_t report[MANDO_REPORT_LEN])
 	report[8] = MANDO_AXIS_CENTER;
 }
 
-bool mando_parse(const uint8_t *p, size_t len, uint8_t slot_count, uint8_t *slot,
+bool mando_parse(const uint8_t *p, size_t len, uint8_t slot_count, uint8_t usb_id, uint8_t *slot,
 		 uint8_t report[MANDO_REPORT_LEN])
 {
-	if (len != 1 + MANDO_REPORT_LEN || p[0] >= slot_count || p[3] > MANDO_HAT_CENTERED) {
+	if (len != 1 + MANDO_REPORT_LEN || (p[0] >= slot_count && p[0] != usb_id) || p[3] > MANDO_HAT_CENTERED) {
 		return false;
 	}
 	*slot = p[0];

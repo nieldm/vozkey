@@ -1,7 +1,17 @@
-/* Console and logs on the board's own USB CDC port (/dev/cu.usbmodem*). */
+/* Console and logs on the board's own USB CDC port (/dev/cu.usbmodem*), and the USB
+ * target's keyboard and Mando on the same port (src/usb.c).
+ */
 / {
 	chosen {
 		zephyr,console = &board_cdc_acm_uart;
 		zephyr,shell-uart = &board_cdc_acm_uart;
+	};
+
+	vk_hid: vk_hid {
+		compatible = "zephyr,hid-device";
+		label = "VozKey";
+		protocol-code = "none";
+		in-report-size = <16>;
+		in-polling-period-us = <1000>;
 	};
 };

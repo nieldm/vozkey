@@ -17,8 +17,9 @@
 /* Fills the report every target sees when nothing is held. */
 void mando_neutral(uint8_t report[MANDO_REPORT_LEN]);
 
-/* Parses MANDO after its type byte: slot, then the report. False for a bad slot, length or hat. */
-bool mando_parse(const uint8_t *p, size_t len, uint8_t slot_count, uint8_t *slot,
+/* Parses MANDO after its type byte: a slot below `slot_count` or `usb_id`, then the report.
+ * False for a bad target, length or hat. */
+bool mando_parse(const uint8_t *p, size_t len, uint8_t slot_count, uint8_t usb_id, uint8_t *slot,
 		 uint8_t report[MANDO_REPORT_LEN]);
 
 #endif

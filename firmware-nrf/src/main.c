@@ -24,6 +24,7 @@
 void crash_report_boot(void);
 #include "targets.h"
 #include "text_rx.h"
+#include "usb.h"
 
 LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
 
@@ -160,7 +161,7 @@ static void save_fn(struct k_work *w)
 	err |= settings_save_one("vk/active", &copy.active, sizeof(copy.active));
 	err |= copy.has_ctrl ? settings_save_one("vk/ctrl", &copy.ctrl, sizeof(copy.ctrl))
 			     : settings_delete("vk/ctrl");
-	for (int i = 0; i < SLOT_COUNT; i++) {
+	for (int i = 0; i <= USB_SLOT; i++) {
 		for (size_t f = 0; f < ARRAY_SIZE(slot_fields); f++) {
 			snprintk(key, sizeof(key), "vk/%d/%s", i, slot_fields[f].name);
 			err |= settings_save_one(key, (uint8_t *)&copy.s[i] + slot_fields[f].off,
@@ -434,7 +435,7 @@ static int targets_settings_set(const char *name, size_t len, settings_read_cb r
 		return read_into(&tg.ctrl, sizeof(tg.ctrl), len, read, arg);
 	}
 	int slot = name[0] - '0';
-	if (slot < 0 || slot >= SLOT_COUNT || name[1] != '/') {
+	if (slot < 0 || slot > USB_SLOT || name[1] != '/') {
 		return -ENOENT;
 	}
 	rest = &name[2];
@@ -475,6 +476,13 @@ static struct {
 
 static void mando_send(uint8_t slot, const uint8_t report[MANDO_REPORT_LEN])
 {
+	if (slot == TARGET_USB) {
+		int err = vk_usb_send(REPORT_ID_MANDO, report, MANDO_REPORT_LEN);
+		if (err != 0 && err != -ENOTCONN) {
+			LOG_WRN("mando to USB failed (%d)", err);
+		}
+		return;
+	}
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	struct bt_conn *conn = slot_conn[slot] ? bt_conn_ref(slot_conn[slot]) : NULL;
 	k_mutex_unlock(&tg_lock);
@@ -544,13 +552,24 @@ struct typing_job {
 K_MSGQ_DEFINE(typing_q, sizeof(struct typing_job), 2, 4);
 static struct text_rx rx;
 
+/* A target's link: its Bluetooth connection, or NULL for the USB target. A macro, because
+ * bt_conn_dst_str() is a temporary that must live in the caller's log statement.
+ */
+#define link_name(conn) ((conn) ? bt_conn_dst_str(conn) : "USB")
+
+static int send_hid(struct bt_conn *conn, uint8_t id, const uint8_t *report, size_t len)
+{
+	return conn ? bt_hids_report_send(conn, id, report, len, NULL, NULL)
+		    : vk_usb_send(id, report, len);
+}
+
 static void send_report(struct bt_conn *conn, uint8_t mod, uint8_t key)
 {
 	uint8_t report[KBD_REPORT_LEN] = {mod, 0, key};
 
-	int err = bt_hids_report_send(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN, NULL, NULL);
+	int err = send_hid(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN);
 	if (err != 0 && err != -ENOTCONN && err != -EINVAL) {
-		LOG_WRN("report to %s failed (%d)", bt_conn_dst_str(conn), err);
+		LOG_WRN("report to %s failed (%d)", link_name(conn), err);
 	}
 	k_msleep(KEY_GAP_MS);
 }
@@ -580,7 +599,7 @@ static void type_text(struct bt_conn *conn, enum layout layout, const uint8_t *s
 		len -= used;
 	}
 	last_dropped = MAX(last_dropped, MIN(dropped, 255U));
-	LOG_INF("typed to %s, substituted %u, dropped %u", bt_conn_dst_str(conn), substituted, dropped);
+	LOG_INF("typed to %s, substituted %u, dropped %u", link_name(conn), substituted, dropped);
 }
 
 /* Chat mode wraps each message in Enter so games open the chat box, then send it. */
@@ -623,6 +642,15 @@ static void wake_active_target(void)
 	int slot = tg.active;
 	bool asleep = slot < SLOT_COUNT && tg.s[slot].used && slot_conn[slot] == NULL;
 	k_mutex_unlock(&tg_lock);
+	if (slot == TARGET_USB && vk_usb_mounted() && !vk_usb_ready()) {
+		LOG_INF("waking USB host");
+		if (vk_usb_wake(WAKE_WINDOW_S * MSEC_PER_SEC)) {
+			k_msleep(500); /* let the host re-enable input reports */
+		} else {
+			LOG_WRN("USB host did not wake");
+		}
+		return;
+	}
 	if (!asleep) {
 		return;
 	}
@@ -646,8 +674,8 @@ static void typing_thread(void *a, void *b, void *c)
 	static struct typing_job job;
 
 	for (;;) {
-		struct bt_conn *conns[SLOT_COUNT];
-		struct slot slots[SLOT_COUNT];
+		struct bt_conn *conns[SLOT_COUNT + 1]; /* NULL: the USB target */
+		struct slot slots[SLOT_COUNT + 1];
 		int n = 0;
 
 		k_msgq_get(&typing_q, &job, K_FOREVER);
@@ -655,12 +683,13 @@ static void typing_thread(void *a, void *b, void *c)
 			wake_active_target();
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
-		for (int i = 0; i < SLOT_COUNT; i++) {
+		for (int i = 0; i <= USB_SLOT; i++) {
 			bool only = job.is_combo && job.data[0] != TARGET_BROADCAST;
-			bool wanted = only ? job.data[0] == i : targets_slot_gets_keys(&tg, i);
+			bool wanted = only ? targets_index(job.data[0]) == i : targets_slot_gets_keys(&tg, i);
+			bool up = i == USB_SLOT ? vk_usb_mounted() : slot_conn[i] != NULL;
 
-			if (slot_conn[i] && wanted) {
-				conns[n] = bt_conn_ref(slot_conn[i]);
+			if (up && wanted) {
+				conns[n] = i == USB_SLOT ? NULL : bt_conn_ref(slot_conn[i]);
 				slots[n++] = tg.s[i];
 			}
 		}
@@ -673,7 +702,9 @@ static void typing_thread(void *a, void *b, void *c)
 		}
 		for (int i = 0; i < n; i++) {
 			deliver(conns[i], &slots[i], &job);
-			bt_conn_unref(conns[i]);
+			if (conns[i]) {
+				bt_conn_unref(conns[i]);
+			}
 		}
 		typing = false;
 		notify_state();
@@ -787,8 +818,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		}
 		return len;
 	case CMD_SET_TARGET:
-		/* USB (0xFE) arrives with the Pico in PR10. */
-		if (len != 2 || !(valid_slot(p[1]) || p[1] == TARGET_BROADCAST)) {
+		if (len != 2 || !(targets_index(p[1]) != NO_SLOT || p[1] == TARGET_BROADCAST)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
@@ -800,14 +830,15 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		return len;
 	case CMD_SET_LAYOUT:
 	case CMD_SET_CHAT_MODE:
-		if (len != 3 || !valid_slot(p[1]) || p[2] > (p[0] == CMD_SET_LAYOUT ? LAYOUT_US_MAC : 1)) {
+		if (len != 3 || targets_index(p[1]) == NO_SLOT ||
+		    p[2] > (p[0] == CMD_SET_LAYOUT ? LAYOUT_US_MAC : 1)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
 		if (p[0] == CMD_SET_LAYOUT) {
-			tg.s[p[1]].layout = p[2];
+			tg.s[targets_index(p[1])].layout = p[2];
 		} else {
-			tg.s[p[1]].chat = p[2];
+			tg.s[targets_index(p[1])].chat = p[2];
 		}
 		k_mutex_unlock(&tg_lock);
 		k_work_submit(&save_work);
@@ -841,11 +872,12 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		bool is_name = p[0] == CMD_SET_NAME;
 		size_t max = is_name ? NAME_LEN : ICON_LEN;
 
-		if (len < 2 || !valid_slot(p[1]) || len - 2 > max) {
+		if (len < 2 || targets_index(p[1]) == NO_SLOT || len - 2 > max) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
-		uint8_t *dst = is_name ? tg.s[p[1]].name : tg.s[p[1]].icon;
+		int idx = targets_index(p[1]);
+		uint8_t *dst = is_name ? tg.s[idx].name : tg.s[idx].icon;
 		memset(dst, 0, max);
 		memcpy(dst, &p[2], len - 2);
 		k_mutex_unlock(&tg_lock);
@@ -892,7 +924,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		return len;
 	case CMD_KEY_COMBO: /* target, then 1-8 steps of (modifiers, HID key) */
 		if (len < 4 || len > 2 + 2 * COMBO_MAX_STEPS || len % 2 != 0 ||
-		    (!valid_slot(p[1]) && p[1] != TARGET_BROADCAST)) {
+		    (targets_index(p[1]) == NO_SLOT && p[1] != TARGET_BROADCAST)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		for (uint16_t i = 3; i < len; i += 2) {
@@ -915,7 +947,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 	case CMD_MANDO: { /* slot, then the Mando report */
 		uint8_t slot, report[MANDO_REPORT_LEN];
 
-		if (!mando_parse(&p[1], len - 1, SLOT_COUNT, &slot, report)) {
+		if (!mando_parse(&p[1], len - 1, SLOT_COUNT, TARGET_USB, &slot, report)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		mando_set(slot, report);
@@ -934,7 +966,7 @@ static uint8_t connected_mask(void)
 	for (int i = 0; i < SLOT_COUNT; i++) {
 		m |= slot_conn[i] ? BIT(i) : 0;
 	}
-	return m;
+	return m | (vk_usb_mounted() ? BIT(USB_SLOT) : 0);
 }
 
 static void status_value(uint8_t out[STATUS_LEN])
@@ -1419,12 +1451,33 @@ static void fatal(const char *what, int err)
 	}
 }
 
+/* ---- USB target ---- */
+
+static void usb_leds(uint8_t leds)
+{
+	set_ptt(USB_SLOT, leds & LED_KANA);
+}
+
+static void usb_changed(void)
+{
+	if (!vk_usb_mounted()) {
+		atomic_and(&ptt_slots, ~BIT(USB_SLOT));
+	}
+	notify_state();
+}
+
+static const struct vk_usb_cb usb_cb = {.leds = usb_leds, .changed = usb_changed};
+
 int main(void)
 {
 	int err;
 
 	k_work_init(&data_work, data_fn);
 	mando_neutral(mando.report);
+	err = vk_usb_init(report_map, sizeof(report_map), &usb_cb);
+	if (err != 0) {
+		LOG_ERR("USB init failed (%d)", err); /* no console either: the log stays empty */
+	}
 
 	/* Give a console up to 5 s to open so boot logs are not lost. */
 	const struct device *con = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
