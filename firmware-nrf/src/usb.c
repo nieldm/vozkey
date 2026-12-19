@@ -1,4 +1,5 @@
 #include "usb.h"
+#include "client.h"
 
 #include <errno.h>
 #include <string.h>
@@ -91,6 +92,7 @@ static void on_msg(struct usbd_context *const ctx, const struct usbd_msg *msg)
 	switch (msg->type) {
 	case USBD_MSG_VBUS_REMOVED:
 		atomic_set(&configured, 0);
+		vk_client_line_changed(NULL);
 		changed();
 		break;
 	case USBD_MSG_CONFIGURATION:
@@ -100,6 +102,9 @@ static void on_msg(struct usbd_context *const ctx, const struct usbd_msg *msg)
 	case USBD_MSG_SUSPEND:
 		atomic_set(&suspended, 1);
 		changed();
+		break;
+	case USBD_MSG_CDC_ACM_CONTROL_LINE_STATE:
+		vk_client_line_changed(msg->dev);
 		break;
 	case USBD_MSG_RESUME:
 	case USBD_MSG_RESET:

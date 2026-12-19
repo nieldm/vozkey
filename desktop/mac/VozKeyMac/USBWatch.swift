@@ -1,6 +1,7 @@
 import Foundation
 import IOKit
 import IOKit.usb
+import IOKit.serial
 import Observation
 
 /// Whether the board is plugged into this Mac as its USB target (docs/protocol.md, "Destino USB").
@@ -12,6 +13,10 @@ final class USBWatch {
     static let product = 0x0001
 
     private(set) var connected = false
+    /// The board's client serial port, once macOS has published it.
+    private(set) var clientPath: String?
+    /// Called after each change, with the board plugged in or not.
+    @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private var port: IONotificationPortRef?
     @ObservationIgnored private var iterators: [io_iterator_t] = []
 
@@ -19,14 +24,18 @@ final class USBWatch {
         guard let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
         self.port = port
         CFRunLoopAddSource(CFRunLoopGetMain(), IONotificationPortGetRunLoopSource(port).takeUnretainedValue(), .defaultMode)
-        watch(kIOFirstMatchNotification)
-        watch(kIOTerminatedNotification)
+        for type in [kIOFirstMatchNotification, kIOTerminatedNotification] {
+            watch(type, IOServiceMatching(kIOUSBHostDeviceClassName) as NSMutableDictionary, board: true)
+            // Serial ports appear a moment after the device: look again when one comes or goes.
+            watch(type, IOServiceMatching(kIOSerialBSDServiceValue) as NSMutableDictionary, board: false)
+        }
     }
 
-    private func watch(_ type: String) {
-        let matching = IOServiceMatching(kIOUSBHostDeviceClassName) as NSMutableDictionary
-        matching[kUSBVendorID] = Self.vendor
-        matching[kUSBProductID] = Self.product
+    private func watch(_ type: String, _ matching: NSMutableDictionary, board: Bool) {
+        if board {
+            matching[kUSBVendorID] = Self.vendor
+            matching[kUSBProductID] = Self.product
+        }
         var iterator: io_iterator_t = 0
         let me = Unmanaged.passUnretained(self).toOpaque()
         let callback: IOServiceMatchingCallback = { refcon, iterator in
@@ -44,6 +53,8 @@ final class USBWatch {
             IOObjectRelease(service)
         }
         connected = Self.present()
+        clientPath = connected ? ClientPortFinder.path(vendor: Self.vendor, product: Self.product) : nil
+        onChange?()
     }
 
     private static func present() -> Bool {

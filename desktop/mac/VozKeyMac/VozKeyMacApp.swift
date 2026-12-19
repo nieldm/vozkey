@@ -26,6 +26,10 @@ final class Model {
 
     let link = HostLink()
     let usb = USBWatch()
+    /// The client channel over the board's USB port. Messages go out on every open channel;
+    /// a computer plugged in both ways gets each panel action on both, and runs it once.
+    let client = USBClient()
+    private var actions = ActionDedup()
     private(set) var talking = false
     private(set) var focus = ""
     /// The last panel action and its error, if any, for the menu.
@@ -60,12 +64,12 @@ final class Model {
             self?.key(out != .stop)
         }
         _ = activate(shortcut)
-        link.onAction = { [weak self] action in
-            let error = HostActions.run(action)
-            self?.lastAction = error ?? "\(action.kind) \(action.argument)"
-            self?.sendApps(force: action.kind == .refresh)
-        }
+        link.onAction = { [weak self] action in self?.run(action) }
+        client.onAction = { [weak self] action in self?.run(action) }
         link.onReady = { [weak self] in self?.sendApps(force: true) }
+        client.onReady = { [weak self] in self?.sendApps(force: true) }
+        usb.onChange = { [weak self] in self?.client.use(self?.usb.clientPath) }
+        client.use(usb.clientPath)
         // Window titles and window switching need Accessibility; ask once at launch.
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
@@ -85,6 +89,16 @@ final class Model {
         ) { [weak self] _ in MainActor.assumeIsolated { self?.updateFocus() } }
         updateFocus()
     }
+
+    private func run(_ action: HostAction) {
+        guard actions.isNew(action, at: Date()) else { return }
+        let error = HostActions.run(action)
+        lastAction = error ?? "\(action.kind) \(action.argument)"
+        sendApps(force: action.kind == .refresh)
+    }
+
+    /// Bluetooth or USB is ready to carry push to talk, the app in focus and the open apps.
+    var connected: Bool { link.state == .ready || client.ready }
 
     func key(_ down: Bool) {
         switch PTTMode.next(mode: mode == .hold ? .hold : .toggle, talking: talking, keyDown: down) {
@@ -148,6 +162,7 @@ final class Model {
     func setTalking(_ on: Bool) {
         talking = on
         link.setPTT(on)
+        client.setPTT(on)
     }
 
     private var sentApps: ClientState?
@@ -155,10 +170,11 @@ final class Model {
     /// Sends the open apps and windows when they changed (or always, when forced).
     func sendApps(force: Bool = false) {
         let state = OpenApps.snapshot()
-        guard force || state != sentApps, link.state == .ready,
+        guard force || state != sentApps, connected,
               let json = try? JSONEncoder().encode(state) else { return }
         sentApps = state
         link.send(message: json)
+        client.send(message: json)
     }
 
     private func updateFocus() {
@@ -167,7 +183,20 @@ final class Model {
         guard name != focus else { return }
         focus = name
         link.setFocus(name)
+        client.setFocus(name)
         sendApps()
+    }
+}
+
+/// One panel action reaches a Mac plugged in both ways twice, once per channel: run it once.
+struct ActionDedup {
+    static let window: TimeInterval = 0.5
+    private var last: (action: HostAction, at: Date)?
+
+    mutating func isNew(_ action: HostAction, at now: Date) -> Bool {
+        defer { last = (action, now) }
+        guard let last else { return true }
+        return !(last.action == action && now.timeIntervalSince(last.at) < Self.window)
     }
 }
 
@@ -192,8 +221,12 @@ struct MenuContent: View {
             Label(stateText, systemImage: model.link.state == .ready ? "keyboard.fill" : "keyboard")
                 .foregroundStyle(model.link.state == .ready ? .green : .secondary)
             if model.usb.connected {
-                Label("Conectado por USB", systemImage: "cable.connector")
-                    .foregroundStyle(.green)
+                Label(model.client.ready ? "Conectado por USB" : "USB sin canal del cliente: actualiza el firmware",
+                      systemImage: "cable.connector")
+                    .foregroundStyle(model.client.ready ? .green : .orange)
+            }
+            if let error = model.client.lastError {
+                Text(error).font(.caption).foregroundStyle(.orange)
             }
             if let error = model.link.lastError {
                 Text(error).font(.caption).foregroundStyle(.orange)
@@ -227,7 +260,7 @@ struct MenuContent: View {
             }
             .pickerStyle(.radioGroup)
             Button(model.talking ? "Parar" : "Hablar") { model.setTalking(!model.talking) }
-                .disabled(model.link.state != .ready)
+                .disabled(!model.connected)
             Toggle("Abrir al iniciar sesión", isOn: $model.launchAtLogin)
             Divider()
             Text("El iPhone tiene que tener VozKey abierta y delante.")

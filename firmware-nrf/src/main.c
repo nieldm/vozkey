@@ -25,6 +25,7 @@ void crash_report_boot(void);
 #include "targets.h"
 #include "text_rx.h"
 #include "usb.h"
+#include "client.h"
 
 LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
 
@@ -111,8 +112,8 @@ static K_MUTEX_DEFINE(tg_lock);
 static atomic_t ptt_slots;
 /* App in focus on each target, as its desktop client reports it; sent to the phone on change. */
 #define FOCUS_MAX 32
-static char focus[SLOT_COUNT][FOCUS_MAX];
-static uint8_t focus_len[SLOT_COUNT];
+static char focus[SLOT_COUNT + 1][FOCUS_MAX]; /* the last one is USB_SLOT */
+static uint8_t focus_len[SLOT_COUNT + 1];
 static atomic_t focus_dirty;
 
 /* Panel actions for desktop clients: [target, kind, argument], sent on as [kind, argument]. */
@@ -947,7 +948,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		return len;
 	case CMD_HOST_ACTION: /* target, kind, argument: forwarded to the desktop client */
 		if (len < 3 || len > 3 + HOST_ARG_MAX || p[2] == 0 ||
-		    (!valid_slot(p[1]) && p[1] != TARGET_BROADCAST)) {
+		    (targets_index(p[1]) < 0 && p[1] != TARGET_BROADCAST)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		return queue_host_action(p, len) ? len : BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
@@ -1066,29 +1067,30 @@ static int slot_of(struct bt_conn *conn)
 
 static struct k_work data_work;
 
-/* Desktop clients (Mac app, Deck plugin) write here over their keyboard link. */
-static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
-			  uint16_t len, uint16_t offset, uint8_t flags)
+/* The slot's id in messages to the phone: 0-3, or 0xFE for USB. */
+static uint8_t target_id(int slot)
 {
-	const uint8_t *p = buf;
-	int slot = slot_of(conn);
+	return slot == USB_SLOT ? TARGET_USB : slot;
+}
 
-	if (slot < 0) {
-		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
-	}
-	if (offset != 0 || len < 1) {
-		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+/* One `host` message from a slot's desktop client, over Bluetooth or the USB serial port.
+ * Returns 0, -EINVAL (bad length), -ENOTSUP (unknown type) or -ENOMEM (queue full, after
+ * waiting `wait`). */
+static int host_message(int slot, const uint8_t *p, uint16_t len, k_timeout_t wait)
+{
+	if (len < 1) {
+		return -EINVAL;
 	}
 	switch (p[0]) {
 	case HOST_PTT:
 		if (len != 2) {
-			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+			return -EINVAL;
 		}
 		set_ptt(slot, p[1] != 0);
-		return len;
+		return 0;
 	case HOST_FOCUS:
 		if (len - 1 > FOCUS_MAX) {
-			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+			return -EINVAL;
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
 		bool changed = focus_len[slot] != len - 1 || memcmp(focus[slot], &p[1], len - 1) != 0;
@@ -1100,24 +1102,48 @@ static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 			atomic_or(&focus_dirty, BIT(slot));
 			notify_state();
 		}
-		return len;
+		return 0;
 	case HOST_DATA: {
 		if (len < 2 || len - 1 > 1 + DATA_CHUNK_MAX) {
-			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+			return -EINVAL;
 		}
 		struct data_chunk c = {.len = len};
 
-		c.data[0] = slot;
+		c.data[0] = target_id(slot);
 		memcpy(&c.data[1], &p[1], len - 1);
-		/* Full: the client writes with response, so it sees the error and retries. */
-		if (k_msgq_put(&data_q, &c, K_NO_WAIT) != 0) {
-			return BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
+		/* Full: a Bluetooth client sees the error and retries; USB waits instead. */
+		if (k_msgq_put(&data_q, &c, wait) != 0) {
+			return -ENOMEM;
 		}
 		k_work_submit(&data_work);
-		return len;
+		return 0;
 	}
 	default:
+		return -ENOTSUP;
+	}
+}
+
+/* Desktop clients (Mac app, Deck plugin) write here over their keyboard link. */
+static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
+			  uint16_t len, uint16_t offset, uint8_t flags)
+{
+	int slot = slot_of(conn);
+
+	if (slot < 0) {
+		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
+	}
+	if (offset != 0) {
+		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+	}
+	switch (host_message(slot, buf, len, K_NO_WAIT)) {
+	case 0:
+		return len;
+	case -ENOTSUP:
 		return BT_GATT_ERR(ATT_ERR_UNKNOWN_TYPE);
+	case -ENOMEM:
+		return BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
+	default:
+		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 	}
 }
 
@@ -1125,7 +1151,7 @@ static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 static void focus_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 {
 	if (value & BT_GATT_CCC_NOTIFY) {
-		atomic_set(&focus_dirty, BIT_MASK(SLOT_COUNT));
+		atomic_set(&focus_dirty, BIT_MASK(SLOT_COUNT + 1));
 		notify_state();
 	}
 }
@@ -1211,8 +1237,14 @@ static void host_action_fn(struct k_work *w)
 				conns[n++] = bt_conn_ref(slot_conn[i]);
 			}
 		}
+		bool usb = vk_client_open() && (a.data[0] == TARGET_BROADCAST
+							? targets_slot_gets_keys(&tg, USB_SLOT)
+							: a.data[0] == TARGET_USB);
 		k_mutex_unlock(&tg_lock);
-		if (n == 0) {
+		if (usb) {
+			vk_client_send(&a.data[1], a.len - 1);
+		}
+		if (n == 0 && !usb) {
 			LOG_WRN("action %u: no connected client", a.data[1]);
 		}
 		for (int i = 0; i < n; i++) {
@@ -1258,11 +1290,11 @@ static void notify_fn(struct k_work *w)
 	bt_gatt_notify(ctrl, &vozkey.attrs[7], tv, sizeof(tv));
 	/* focus: [slot, app name UTF-8], one notification per target that changed. */
 	atomic_val_t dirty = atomic_clear(&focus_dirty);
-	for (int i = 0; i < SLOT_COUNT; i++) {
+	for (int i = 0; i <= USB_SLOT; i++) {
 		if (dirty & BIT(i)) {
 			uint8_t fv[1 + FOCUS_MAX];
 			k_mutex_lock(&tg_lock, K_FOREVER);
-			fv[0] = i;
+			fv[0] = target_id(i);
 			memcpy(&fv[1], focus[i], focus_len[i]);
 			size_t n = 1 + focus_len[i];
 			k_mutex_unlock(&tg_lock);
@@ -1475,6 +1507,33 @@ static void usb_changed(void)
 
 static const struct vk_usb_cb usb_cb = {.leds = usb_leds, .changed = usb_changed};
 
+/* ---- Desktop client over USB (src/client.c) ---- */
+
+static void client_message(const uint8_t *p, size_t len)
+{
+	int err = host_message(USB_SLOT, p, len, K_MSEC(500));
+
+	if (err) {
+		LOG_WRN("USB client message %u dropped: %d", p[0], err);
+	}
+}
+
+/* A closed port is a client that quit: forget its push to talk and its app in focus. */
+static void client_open(bool open)
+{
+	if (open) {
+		return;
+	}
+	set_ptt(USB_SLOT, false);
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	focus_len[USB_SLOT] = 0;
+	k_mutex_unlock(&tg_lock);
+	atomic_or(&focus_dirty, BIT(USB_SLOT));
+	notify_state();
+}
+
+static const struct vk_client_cb client_cb = {.message = client_message, .open = client_open};
+
 int main(void)
 {
 	int err;
@@ -1485,6 +1544,10 @@ int main(void)
 			  &usb_cb);
 	if (err != 0) {
 		LOG_ERR("USB init failed (%d)", err); /* no console either: the log stays empty */
+	}
+	err = vk_client_init(&client_cb);
+	if (err != 0) {
+		LOG_ERR("USB client port failed (%d)", err);
 	}
 
 	/* Give a console up to 5 s to open so boot logs are not lost. */

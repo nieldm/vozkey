@@ -72,7 +72,7 @@ El primer byte es el tipo.
 | 0x0B | WAKE | hueco 0–3 (1). Deja conectar a ese destino durante 15 s |
 | 0x0C | OPEN_PAIRING | Sin datos. Abre emparejamiento 60 s; un equipo nuevo ocupa el primer hueco libre |
 | 0x0D | KEY_COMBO | destino (1): hueco 0–3, `0xFE` o `0xFF` (los seleccionados), y de 1 a 8 pasos de modificadores (1) + tecla HID (1, no `0`) |
-| 0x0E | HOST_ACTION | destino (1): hueco 0–3 o `0xFF` (los seleccionados), acción (1, no `0`) y argumento UTF-8 (0–64 bytes). La placa lo reenvía por `action` |
+| 0x0E | HOST_ACTION | destino (1): hueco 0–3, `0xFE` o `0xFF` (los seleccionados), acción (1, no `0`) y argumento UTF-8 (0–64 bytes). La placa lo reenvía por `action`, o por el canal del cliente por USB |
 | 0x0F | MANDO | hueco 0–3 o `0xFE` (1) y el informe del Mando (9) |
 
 **KEY_COMBO.** Pulsa y suelta cada paso en orden, por ejemplo ⌘A y luego Supr. Un paso sin modificadores es una tecla sola. Los modificadores son la máscara del informe HID: bit 0 Ctrl izq., 1 Shift izq., 2 Alt izq., 3 GUI izq. (Cmd o Super), 4–7 los mismos a la derecha. La tecla es un código de uso HID (`0x14` = Q). Con un hueco concreto solo llega a ese hueco si está conectado, sin despertarlo ni mirar el destino activo; así el iPhone manda a cada destino su variante del atajo. Con `0xFF` sigue el destino activo como TEXT.
@@ -140,6 +140,15 @@ Fuera del emparejamiento la placa rechaza vínculos nuevos y solo acepta conexio
 
 ## Destino USB
 
-La nice!nano es también un dispositivo USB compuesto en su propio puerto: el puerto serie del log (y el reinicio al bootloader a 1200 baudios) y dos interfaces HID con los mismos informes que por Bluetooth: el teclado (informe 1) y el Mando (informe 2). Van separadas porque macOS clasifica cada interfaz por su primera colección y no vería el Mando detrás del teclado. VID/PID `1209:0001` (pid.codes, de pruebas). El destino `0xFE` cuenta como conectado mientras el ordenador tenga el HID configurado; no se empareja. Si el ordenador duerme, la placa lo despierta con *remote wakeup* antes de escribir. Su distribución, modo chat, nombre e icono se guardan como los de un hueco (SET_LAYOUT, SET_CHAT_MODE, SET_NAME y SET_ICON aceptan `0xFE`). El LED Kana del teclado USB es push to talk como en Bluetooth. Las acciones del cliente de escritorio todavía no llegan por USB.
+La nice!nano es también un dispositivo USB compuesto en su propio puerto: el puerto serie del log (y el reinicio al bootloader a 1200 baudios) y dos interfaces HID con los mismos informes que por Bluetooth: el teclado (informe 1) y el Mando (informe 2). Van separadas porque macOS clasifica cada interfaz por su primera colección y no vería el Mando detrás del teclado. VID/PID `1209:0001` (pid.codes, de pruebas). El destino `0xFE` cuenta como conectado mientras el ordenador tenga el HID configurado; no se empareja. Si el ordenador duerme, la placa lo despierta con *remote wakeup* antes de escribir. Su distribución, modo chat, nombre e icono se guardan como los de un hueco (SET_LAYOUT, SET_CHAT_MODE, SET_NAME y SET_ICON aceptan `0xFE`). El LED Kana del teclado USB es push to talk como en Bluetooth.
+
+### Canal del cliente por USB
+
+Un segundo puerto serie CDC, con la interfaz llamada "VozKey cliente", lleva al cliente de escritorio del ordenador enchufado lo mismo que `host` y `action` por Bluetooth. El primer puerto sigue siendo el log. Cada mensaje va en una trama: `0x56`, longitud (1–128) y el mensaje. Una longitud fuera de rango hace que el lector busque el siguiente `0x56`.
+
+- Del cliente a la placa: los mensajes de `host` (PTT, FOCUS, DATA) del destino `0xFE`. En `focus` y `data` el hueco es `0xFE`. Si la cola hacia el iPhone está llena, la placa espera en lugar de fallar, y el USB frena al cliente.
+- De la placa al cliente: los mensajes de `action`, `[acción, argumento]`, cuando HOST_ACTION pide `0xFE`, o `0xFF` con el USB seleccionado.
+
+El cliente cuenta como abierto mientras tenga DTR activo. Al cerrarlo, la placa suelta su push to talk y borra su app en foco. Un ordenador enchufado por los dos lados recibe cada acción dos veces, una por canal: la app del Mac la ejecuta una vez.
 
 La Pico W, que iba a ser el destino USB y la entrada de un teclado físico, está descartada.

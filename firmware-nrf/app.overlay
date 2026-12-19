@@ -1,6 +1,14 @@
-/* Console and logs on the board's own USB CDC port (/dev/cu.usbmodem*), and the USB
- * target's keyboard and Mando on the same port (src/usb.c).
+/* Console and logs on the board's own USB CDC port (/dev/cu.usbmodem*), the USB target's
+ * keyboard and Mando on the same port (src/usb.c), and a second serial port for the desktop
+ * client (src/client.c).
  */
+&zephyr_udc0 {
+	vk_client: vk_client {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "VozKey cliente";
+	};
+};
+
 / {
 	chosen {
 		zephyr,console = &board_cdc_acm_uart;
