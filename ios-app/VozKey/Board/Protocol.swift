@@ -18,6 +18,9 @@ enum VozKeyProtocol {
     }
 
     static let usbTarget: UInt8 = 0xFE
+
+    /// One computer: a Bluetooth slot 0-3 or USB, not the broadcast selection.
+    static func isSingleTarget(_ id: UInt8) -> Bool { id < 4 || id == usbTarget }
     static let broadcastTarget: UInt8 = 0xFF
     static let slotCount = 4
     /// The most key steps one KEY_COMBO carries.

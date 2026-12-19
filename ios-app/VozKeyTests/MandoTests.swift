@@ -115,4 +115,15 @@ struct MandoTests {
         let decoded = try JSONDecoder().decode([Shortcut].self, from: Data(old.utf8))
         #expect(decoded.first?.mando == nil)
     }
+
+    @Test func mandoShortcutWorksOnUSB() async throws {
+        let board = FakeBoard()
+        let runner = CommandRunner(link: board, board: { (VozKeyProtocol.usbTarget, []) }, stopDictation: { "" },
+                                   history: HistoryStore(defaults: UserDefaults(suiteName: "MandoTests-\(UUID())")!),
+                                   polish: { $0 })
+        var jump = Shortcut(phrase: "salta", steps: [])
+        jump.mando = .a
+        try await runner.press(jump, text: "")
+        #expect(board.sent.first == .command(VozKeyProtocol.mando(slot: 0xFE, held: [.a])))
+    }
 }

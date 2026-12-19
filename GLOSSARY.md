@@ -40,3 +40,7 @@ Un botón del pad que mantiene apretado un botón del Mando mientras el dedo sig
 **Atajo de mando**:
 Una frase dictada que pulsa y suelta un Botón de mando en el ordenador elegido, como «recarga» para la X.
 _Avoid_: macro
+
+**Destino USB**:
+El ordenador enchufado por cable a la placa. Recibe lo mismo que un destino Bluetooth sin emparejarse.
+_Avoid_: hueco USB

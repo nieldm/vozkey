@@ -186,3 +186,45 @@ struct ModifierPressTests {
         #expect(run([.modifierDown, .otherKey, .modifierUp], .toggle) == [])
     }
 }
+
+struct ClientFrameTests {
+    @Test func roundTrip() {
+        var reader = ClientFrame.Reader()
+        let frame = ClientFrame.encode(HostFrame.ptt(true))
+        #expect(frame == Data([0x56, 2, 0x01, 1]))
+        let payloads = frame.compactMap { reader.feed($0) }
+        #expect(payloads == [HostFrame.ptt(true)])
+    }
+
+    @Test func skipsNoiseAndBadLengths() {
+        var reader = ClientFrame.Reader()
+        let bytes: [UInt8] = [0x00, 0x56, 0xFF, 0x13, 0x56, 0x00, 0x56, 0x02, 0x08, 0x41]
+        let payloads = bytes.compactMap { reader.feed($0) }
+        #expect(payloads == [Data([0x08, 0x41])])
+    }
+
+    @Test func refusesEmptyAndTooLong() {
+        #expect(ClientFrame.encode(Data()).isEmpty)
+        #expect(ClientFrame.encode(Data(count: ClientFrame.payloadMax + 1)).isEmpty)
+        #expect(ClientFrame.encode(Data(count: ClientFrame.payloadMax)).count == ClientFrame.payloadMax + 2)
+    }
+}
+
+struct ActionDedupTests {
+    let play = HostAction(Data([8]))!
+    let next = HostAction(Data([9]))!
+
+    @Test func sameActionOnBothChannelsRunsOnce() {
+        var dedup = ActionDedup()
+        let t = Date()
+        let runs = [dedup.isNew(play, at: t), dedup.isNew(play, at: t + 0.1), dedup.isNew(next, at: t + 0.2)]
+        #expect(runs == [true, false, true])
+    }
+
+    @Test func pressingAgainLaterRunsAgain() {
+        var dedup = ActionDedup()
+        let t = Date()
+        let runs = [dedup.isNew(play, at: t), dedup.isNew(play, at: t + 1)]
+        #expect(runs == [true, true])
+    }
+}

@@ -6,7 +6,7 @@ Dicta en el iPhone y el texto llega como pulsaciones de teclado a otro equipo: S
 iPhone (dictado local) ──BLE──▶ nice!nano (Zephyr) ──BLE HID──▶ hasta 4 equipos
           ▲                            │  ◀──GATT host── cliente de escritorio (opcional)
           └──── status / focus ────────┘
-                                       └──UART──▶ Pico W ──USB──▶ 1 equipo (en desarrollo)
+                                       └──USB HID──▶ 1 equipo por cable
 ```
 
 El reconocimiento de voz se hace en el iPhone, sin conexión. La placa recibe el texto, lo convierte en teclas según la distribución de cada destino y lo teclea.
@@ -68,7 +68,6 @@ Los clientes usan la conexión Bluetooth que el equipo ya tiene con la placa y e
 
 - nice!nano v2 o un clon nRF52840 Pro Micro con bootloader UF2.
 - iPhone con iOS 27. El pulido necesita Apple Intelligence.
-- Opcional, en desarrollo: Raspberry Pi Pico W para el destino USB y para conectar un teclado físico.
 
 ## Puesta en marcha
 
@@ -81,10 +80,9 @@ Los clientes usan la conexión Bluetooth que el equipo ya tiene con la placa y e
 
 - `ios-app/`: app SwiftUI, extensión de Live Activity y tests (`xcodegen`).
 - `firmware-nrf/`: firmware Zephyr para la nice!nano, con tests en el host (`tests/run.sh`).
-- `firmware-pico/`: firmware de la Pico W (en desarrollo).
 - `desktop/mac/`: app de barra de menús para el Mac (`xcodegen`) y `ptt.swift`, una herramienta de línea de comandos (`on`/`off`).
 - `desktop/decky/`: plugin de Decky Loader para la Steam Deck.
-- `docs/protocol.md`: todos los mensajes entre iPhone, placa y Pico, los estados de la placa y las identidades.
+- `docs/protocol.md`: todos los mensajes entre iPhone, placa y clientes, los estados de la placa y las identidades.
 - `scripts/flash-nrf.sh`: compila y graba la nice!nano.
 
 ## Estado
@@ -94,7 +92,6 @@ Funciona y está probado en uso real con un Mac y una Steam Deck, incluidos push
 **Falta, con hardware**
 - Prueba de WoW en la Deck y medida de latencia ([#31](https://github.com/nieldm/vozkey/issues/31)).
 - Batería ([#32](https://github.com/nieldm/vozkey/issues/32)).
-- Destino USB y teclado físico con la Pico ([#33](https://github.com/nieldm/vozkey/issues/33), borrador en #8).
 - Caja ([#34](https://github.com/nieldm/vozkey/issues/34)).
 
 **Por confirmar en vivo**

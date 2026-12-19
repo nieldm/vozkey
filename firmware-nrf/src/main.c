@@ -24,6 +24,8 @@
 void crash_report_boot(void);
 #include "targets.h"
 #include "text_rx.h"
+#include "usb.h"
+#include "client.h"
 
 LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
 
@@ -61,30 +63,37 @@ enum special_key {
 #define ATT_ERR_UNKNOWN_TYPE 0x80
 #define ATT_ERR_BAD_VALUE 0x81
 
-/* Keyboard (report 1) and the Mando gamepad (report 2, docs/adr/0001). */
-static const uint8_t report_map[] = {
-	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, /* Generic Desktop, Keyboard, Application */
-	0x85, REPORT_ID_KBD,
-	0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7, 0x15, 0x00, 0x25, 0x01, /* modifiers */
-	0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
-	0x75, 0x08, 0x95, 0x01, 0x81, 0x03, /* reserved */
-	0x05, 0x08, 0x19, 0x01, 0x29, 0x05, 0x75, 0x01, 0x95, 0x05, 0x91, 0x02, /* LEDs to Kana */
-	0x75, 0x03, 0x95, 0x01, 0x91, 0x03,
-	0x05, 0x07, 0x19, 0x00, 0x29, 0x65, 0x15, 0x00, 0x25, 0x65, /* 6 keys */
-	0x75, 0x08, 0x95, 0x06, 0x81, 0x00,
-	0xC0,
-	0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, /* Generic Desktop, Game Pad, Application */
-	0x85, REPORT_ID_MANDO,
-	0x05, 0x09, 0x19, 0x01, 0x29, 0x10, 0x15, 0x00, 0x25, 0x01, /* 16 buttons */
-	0x75, 0x01, 0x95, 0x10, 0x81, 0x02,
-	0x05, 0x01, 0x09, 0x39, 0x15, 0x00, 0x25, 0x07, 0x35, 0x00, 0x46, 0x3B, 0x01, /* hat, */
-	0x65, 0x14, 0x75, 0x04, 0x95, 0x01, 0x81, 0x42,                               /* 4 bits */
-	0x75, 0x04, 0x95, 0x01, 0x81, 0x03,                                           /* padding */
-	0x65, 0x00, 0x35, 0x00, 0x45, 0x00, /* the axes take no unit or physical range */
-	0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x35, 0x09, 0x33, 0x09, 0x34, /* left X Y, triggers Z Rz, right Rx Ry */
-	0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x06, 0x81, 0x02,
-	0xC0,
-};
+/* Keyboard (report 1) and the Mando gamepad (report 2, docs/adr/0001). Bluetooth carries both
+ * in one map; USB gives each its own interface, because macOS names an interface by its first
+ * collection and would never see the Mando behind the keyboard.
+ */
+#define KBD_MAP \
+	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, /* Generic Desktop, Keyboard, Application */ \
+	0x85, REPORT_ID_KBD, \
+	0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7, 0x15, 0x00, 0x25, 0x01, /* modifiers */ \
+	0x75, 0x01, 0x95, 0x08, 0x81, 0x02, \
+	0x75, 0x08, 0x95, 0x01, 0x81, 0x03, /* reserved */ \
+	0x05, 0x08, 0x19, 0x01, 0x29, 0x05, 0x75, 0x01, 0x95, 0x05, 0x91, 0x02, /* LEDs to Kana */ \
+	0x75, 0x03, 0x95, 0x01, 0x91, 0x03, \
+	0x05, 0x07, 0x19, 0x00, 0x29, 0x65, 0x15, 0x00, 0x25, 0x65, /* 6 keys */ \
+	0x75, 0x08, 0x95, 0x06, 0x81, 0x00, \
+	0xC0
+#define MANDO_MAP \
+	0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, /* Generic Desktop, Game Pad, Application */ \
+	0x85, REPORT_ID_MANDO, \
+	0x05, 0x09, 0x19, 0x01, 0x29, 0x10, 0x15, 0x00, 0x25, 0x01, /* 16 buttons */ \
+	0x75, 0x01, 0x95, 0x10, 0x81, 0x02, \
+	0x05, 0x01, 0x09, 0x39, 0x15, 0x00, 0x25, 0x07, 0x35, 0x00, 0x46, 0x3B, 0x01, /* hat, */ \
+	0x65, 0x14, 0x75, 0x04, 0x95, 0x01, 0x81, 0x42,                               /* 4 bits */ \
+	0x75, 0x04, 0x95, 0x01, 0x81, 0x03,                                           /* padding */ \
+	0x65, 0x00, 0x35, 0x00, 0x45, 0x00, /* the axes take no unit or physical range */ \
+	0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x35, 0x09, 0x33, 0x09, 0x34, /* left X Y, triggers Z Rz, right Rx Ry */ \
+	0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x06, 0x81, 0x02, \
+	0xC0
+static const uint8_t report_map[] = {KBD_MAP, MANDO_MAP};
+static const uint8_t usb_kbd_map[] = {KBD_MAP};
+static const uint8_t usb_mando_map[] = {MANDO_MAP};
+
 
 /* ---- Targets: slot table (targets.c), live links per slot, persisted under "vk/t". ---- */
 
@@ -103,8 +112,8 @@ static K_MUTEX_DEFINE(tg_lock);
 static atomic_t ptt_slots;
 /* App in focus on each target, as its desktop client reports it; sent to the phone on change. */
 #define FOCUS_MAX 32
-static char focus[SLOT_COUNT][FOCUS_MAX];
-static uint8_t focus_len[SLOT_COUNT];
+static char focus[SLOT_COUNT + 1][FOCUS_MAX]; /* the last one is USB_SLOT */
+static uint8_t focus_len[SLOT_COUNT + 1];
 static atomic_t focus_dirty;
 
 /* Panel actions for desktop clients: [target, kind, argument], sent on as [kind, argument]. */
@@ -160,7 +169,7 @@ static void save_fn(struct k_work *w)
 	err |= settings_save_one("vk/active", &copy.active, sizeof(copy.active));
 	err |= copy.has_ctrl ? settings_save_one("vk/ctrl", &copy.ctrl, sizeof(copy.ctrl))
 			     : settings_delete("vk/ctrl");
-	for (int i = 0; i < SLOT_COUNT; i++) {
+	for (int i = 0; i <= USB_SLOT; i++) {
 		for (size_t f = 0; f < ARRAY_SIZE(slot_fields); f++) {
 			snprintk(key, sizeof(key), "vk/%d/%s", i, slot_fields[f].name);
 			err |= settings_save_one(key, (uint8_t *)&copy.s[i] + slot_fields[f].off,
@@ -434,7 +443,7 @@ static int targets_settings_set(const char *name, size_t len, settings_read_cb r
 		return read_into(&tg.ctrl, sizeof(tg.ctrl), len, read, arg);
 	}
 	int slot = name[0] - '0';
-	if (slot < 0 || slot >= SLOT_COUNT || name[1] != '/') {
+	if (slot < 0 || slot > USB_SLOT || name[1] != '/') {
 		return -ENOENT;
 	}
 	rest = &name[2];
@@ -475,6 +484,13 @@ static struct {
 
 static void mando_send(uint8_t slot, const uint8_t report[MANDO_REPORT_LEN])
 {
+	if (slot == TARGET_USB) {
+		int err = vk_usb_send(REPORT_ID_MANDO, report, MANDO_REPORT_LEN);
+		if (err != 0 && err != -ENOTCONN) {
+			LOG_WRN("mando to USB failed (%d)", err);
+		}
+		return;
+	}
 	k_mutex_lock(&tg_lock, K_FOREVER);
 	struct bt_conn *conn = slot_conn[slot] ? bt_conn_ref(slot_conn[slot]) : NULL;
 	k_mutex_unlock(&tg_lock);
@@ -544,13 +560,24 @@ struct typing_job {
 K_MSGQ_DEFINE(typing_q, sizeof(struct typing_job), 2, 4);
 static struct text_rx rx;
 
+/* A target's link: its Bluetooth connection, or NULL for the USB target. A macro, because
+ * bt_conn_dst_str() is a temporary that must live in the caller's log statement.
+ */
+#define link_name(conn) ((conn) ? bt_conn_dst_str(conn) : "USB")
+
+static int send_hid(struct bt_conn *conn, uint8_t id, const uint8_t *report, size_t len)
+{
+	return conn ? bt_hids_report_send(conn, id, report, len, NULL, NULL)
+		    : vk_usb_send(id, report, len);
+}
+
 static void send_report(struct bt_conn *conn, uint8_t mod, uint8_t key)
 {
 	uint8_t report[KBD_REPORT_LEN] = {mod, 0, key};
 
-	int err = bt_hids_report_send(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN, NULL, NULL);
+	int err = send_hid(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN);
 	if (err != 0 && err != -ENOTCONN && err != -EINVAL) {
-		LOG_WRN("report to %s failed (%d)", bt_conn_dst_str(conn), err);
+		LOG_WRN("report to %s failed (%d)", link_name(conn), err);
 	}
 	k_msleep(KEY_GAP_MS);
 }
@@ -580,7 +607,7 @@ static void type_text(struct bt_conn *conn, enum layout layout, const uint8_t *s
 		len -= used;
 	}
 	last_dropped = MAX(last_dropped, MIN(dropped, 255U));
-	LOG_INF("typed to %s, substituted %u, dropped %u", bt_conn_dst_str(conn), substituted, dropped);
+	LOG_INF("typed to %s, substituted %u, dropped %u", link_name(conn), substituted, dropped);
 }
 
 /* Chat mode wraps each message in Enter so games open the chat box, then send it. */
@@ -623,6 +650,15 @@ static void wake_active_target(void)
 	int slot = tg.active;
 	bool asleep = slot < SLOT_COUNT && tg.s[slot].used && slot_conn[slot] == NULL;
 	k_mutex_unlock(&tg_lock);
+	if (slot == TARGET_USB && vk_usb_mounted() && !vk_usb_ready()) {
+		LOG_INF("waking USB host");
+		if (vk_usb_wake(WAKE_WINDOW_S * MSEC_PER_SEC)) {
+			k_msleep(500); /* let the host re-enable input reports */
+		} else {
+			LOG_WRN("USB host did not wake");
+		}
+		return;
+	}
 	if (!asleep) {
 		return;
 	}
@@ -646,8 +682,8 @@ static void typing_thread(void *a, void *b, void *c)
 	static struct typing_job job;
 
 	for (;;) {
-		struct bt_conn *conns[SLOT_COUNT];
-		struct slot slots[SLOT_COUNT];
+		struct bt_conn *conns[SLOT_COUNT + 1]; /* NULL: the USB target */
+		struct slot slots[SLOT_COUNT + 1];
 		int n = 0;
 
 		k_msgq_get(&typing_q, &job, K_FOREVER);
@@ -655,12 +691,13 @@ static void typing_thread(void *a, void *b, void *c)
 			wake_active_target();
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
-		for (int i = 0; i < SLOT_COUNT; i++) {
+		for (int i = 0; i <= USB_SLOT; i++) {
 			bool only = job.is_combo && job.data[0] != TARGET_BROADCAST;
-			bool wanted = only ? job.data[0] == i : targets_slot_gets_keys(&tg, i);
+			bool wanted = only ? targets_index(job.data[0]) == i : targets_slot_gets_keys(&tg, i);
+			bool up = i == USB_SLOT ? vk_usb_mounted() : slot_conn[i] != NULL;
 
-			if (slot_conn[i] && wanted) {
-				conns[n] = bt_conn_ref(slot_conn[i]);
+			if (up && wanted) {
+				conns[n] = i == USB_SLOT ? NULL : bt_conn_ref(slot_conn[i]);
 				slots[n++] = tg.s[i];
 			}
 		}
@@ -673,7 +710,9 @@ static void typing_thread(void *a, void *b, void *c)
 		}
 		for (int i = 0; i < n; i++) {
 			deliver(conns[i], &slots[i], &job);
-			bt_conn_unref(conns[i]);
+			if (conns[i]) {
+				bt_conn_unref(conns[i]);
+			}
 		}
 		typing = false;
 		notify_state();
@@ -787,8 +826,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		}
 		return len;
 	case CMD_SET_TARGET:
-		/* USB (0xFE) arrives with the Pico in PR10. */
-		if (len != 2 || !(valid_slot(p[1]) || p[1] == TARGET_BROADCAST)) {
+		if (len != 2 || !(targets_index(p[1]) != NO_SLOT || p[1] == TARGET_BROADCAST)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
@@ -800,14 +838,15 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		return len;
 	case CMD_SET_LAYOUT:
 	case CMD_SET_CHAT_MODE:
-		if (len != 3 || !valid_slot(p[1]) || p[2] > (p[0] == CMD_SET_LAYOUT ? LAYOUT_US_MAC : 1)) {
+		if (len != 3 || targets_index(p[1]) == NO_SLOT ||
+		    p[2] > (p[0] == CMD_SET_LAYOUT ? LAYOUT_US_MAC : 1)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
 		if (p[0] == CMD_SET_LAYOUT) {
-			tg.s[p[1]].layout = p[2];
+			tg.s[targets_index(p[1])].layout = p[2];
 		} else {
-			tg.s[p[1]].chat = p[2];
+			tg.s[targets_index(p[1])].chat = p[2];
 		}
 		k_mutex_unlock(&tg_lock);
 		k_work_submit(&save_work);
@@ -841,11 +880,12 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		bool is_name = p[0] == CMD_SET_NAME;
 		size_t max = is_name ? NAME_LEN : ICON_LEN;
 
-		if (len < 2 || !valid_slot(p[1]) || len - 2 > max) {
+		if (len < 2 || targets_index(p[1]) == NO_SLOT || len - 2 > max) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
-		uint8_t *dst = is_name ? tg.s[p[1]].name : tg.s[p[1]].icon;
+		int idx = targets_index(p[1]);
+		uint8_t *dst = is_name ? tg.s[idx].name : tg.s[idx].icon;
 		memset(dst, 0, max);
 		memcpy(dst, &p[2], len - 2);
 		k_mutex_unlock(&tg_lock);
@@ -892,7 +932,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		return len;
 	case CMD_KEY_COMBO: /* target, then 1-8 steps of (modifiers, HID key) */
 		if (len < 4 || len > 2 + 2 * COMBO_MAX_STEPS || len % 2 != 0 ||
-		    (!valid_slot(p[1]) && p[1] != TARGET_BROADCAST)) {
+		    (targets_index(p[1]) == NO_SLOT && p[1] != TARGET_BROADCAST)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		for (uint16_t i = 3; i < len; i += 2) {
@@ -908,14 +948,14 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		return len;
 	case CMD_HOST_ACTION: /* target, kind, argument: forwarded to the desktop client */
 		if (len < 3 || len > 3 + HOST_ARG_MAX || p[2] == 0 ||
-		    (!valid_slot(p[1]) && p[1] != TARGET_BROADCAST)) {
+		    (targets_index(p[1]) < 0 && p[1] != TARGET_BROADCAST)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		return queue_host_action(p, len) ? len : BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
 	case CMD_MANDO: { /* slot, then the Mando report */
 		uint8_t slot, report[MANDO_REPORT_LEN];
 
-		if (!mando_parse(&p[1], len - 1, SLOT_COUNT, &slot, report)) {
+		if (!mando_parse(&p[1], len - 1, SLOT_COUNT, TARGET_USB, &slot, report)) {
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		mando_set(slot, report);
@@ -934,7 +974,7 @@ static uint8_t connected_mask(void)
 	for (int i = 0; i < SLOT_COUNT; i++) {
 		m |= slot_conn[i] ? BIT(i) : 0;
 	}
-	return m;
+	return m | (vk_usb_mounted() ? BIT(USB_SLOT) : 0);
 }
 
 static void status_value(uint8_t out[STATUS_LEN])
@@ -1027,29 +1067,30 @@ static int slot_of(struct bt_conn *conn)
 
 static struct k_work data_work;
 
-/* Desktop clients (Mac app, Deck plugin) write here over their keyboard link. */
-static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
-			  uint16_t len, uint16_t offset, uint8_t flags)
+/* The slot's id in messages to the phone: 0-3, or 0xFE for USB. */
+static uint8_t target_id(int slot)
 {
-	const uint8_t *p = buf;
-	int slot = slot_of(conn);
+	return slot == USB_SLOT ? TARGET_USB : slot;
+}
 
-	if (slot < 0) {
-		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
-	}
-	if (offset != 0 || len < 1) {
-		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+/* One `host` message from a slot's desktop client, over Bluetooth or the USB serial port.
+ * Returns 0, -EINVAL (bad length), -ENOTSUP (unknown type) or -ENOMEM (queue full, after
+ * waiting `wait`). */
+static int host_message(int slot, const uint8_t *p, uint16_t len, k_timeout_t wait)
+{
+	if (len < 1) {
+		return -EINVAL;
 	}
 	switch (p[0]) {
 	case HOST_PTT:
 		if (len != 2) {
-			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+			return -EINVAL;
 		}
 		set_ptt(slot, p[1] != 0);
-		return len;
+		return 0;
 	case HOST_FOCUS:
 		if (len - 1 > FOCUS_MAX) {
-			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+			return -EINVAL;
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
 		bool changed = focus_len[slot] != len - 1 || memcmp(focus[slot], &p[1], len - 1) != 0;
@@ -1061,24 +1102,48 @@ static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 			atomic_or(&focus_dirty, BIT(slot));
 			notify_state();
 		}
-		return len;
+		return 0;
 	case HOST_DATA: {
 		if (len < 2 || len - 1 > 1 + DATA_CHUNK_MAX) {
-			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+			return -EINVAL;
 		}
 		struct data_chunk c = {.len = len};
 
-		c.data[0] = slot;
+		c.data[0] = target_id(slot);
 		memcpy(&c.data[1], &p[1], len - 1);
-		/* Full: the client writes with response, so it sees the error and retries. */
-		if (k_msgq_put(&data_q, &c, K_NO_WAIT) != 0) {
-			return BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
+		/* Full: a Bluetooth client sees the error and retries; USB waits instead. */
+		if (k_msgq_put(&data_q, &c, wait) != 0) {
+			return -ENOMEM;
 		}
 		k_work_submit(&data_work);
-		return len;
+		return 0;
 	}
 	default:
+		return -ENOTSUP;
+	}
+}
+
+/* Desktop clients (Mac app, Deck plugin) write here over their keyboard link. */
+static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr, const void *buf,
+			  uint16_t len, uint16_t offset, uint8_t flags)
+{
+	int slot = slot_of(conn);
+
+	if (slot < 0) {
+		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
+	}
+	if (offset != 0) {
+		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+	}
+	switch (host_message(slot, buf, len, K_NO_WAIT)) {
+	case 0:
+		return len;
+	case -ENOTSUP:
 		return BT_GATT_ERR(ATT_ERR_UNKNOWN_TYPE);
+	case -ENOMEM:
+		return BT_GATT_ERR(BT_ATT_ERR_PREPARE_QUEUE_FULL);
+	default:
+		return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 	}
 }
 
@@ -1086,7 +1151,7 @@ static ssize_t write_host(struct bt_conn *conn, const struct bt_gatt_attr *attr,
 static void focus_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 {
 	if (value & BT_GATT_CCC_NOTIFY) {
-		atomic_set(&focus_dirty, BIT_MASK(SLOT_COUNT));
+		atomic_set(&focus_dirty, BIT_MASK(SLOT_COUNT + 1));
 		notify_state();
 	}
 }
@@ -1172,8 +1237,14 @@ static void host_action_fn(struct k_work *w)
 				conns[n++] = bt_conn_ref(slot_conn[i]);
 			}
 		}
+		bool usb = vk_client_open() && (a.data[0] == TARGET_BROADCAST
+							? targets_slot_gets_keys(&tg, USB_SLOT)
+							: a.data[0] == TARGET_USB);
 		k_mutex_unlock(&tg_lock);
-		if (n == 0) {
+		if (usb) {
+			vk_client_send(&a.data[1], a.len - 1);
+		}
+		if (n == 0 && !usb) {
 			LOG_WRN("action %u: no connected client", a.data[1]);
 		}
 		for (int i = 0; i < n; i++) {
@@ -1219,11 +1290,11 @@ static void notify_fn(struct k_work *w)
 	bt_gatt_notify(ctrl, &vozkey.attrs[7], tv, sizeof(tv));
 	/* focus: [slot, app name UTF-8], one notification per target that changed. */
 	atomic_val_t dirty = atomic_clear(&focus_dirty);
-	for (int i = 0; i < SLOT_COUNT; i++) {
+	for (int i = 0; i <= USB_SLOT; i++) {
 		if (dirty & BIT(i)) {
 			uint8_t fv[1 + FOCUS_MAX];
 			k_mutex_lock(&tg_lock, K_FOREVER);
-			fv[0] = i;
+			fv[0] = target_id(i);
 			memcpy(&fv[1], focus[i], focus_len[i]);
 			size_t n = 1 + focus_len[i];
 			k_mutex_unlock(&tg_lock);
@@ -1419,12 +1490,65 @@ static void fatal(const char *what, int err)
 	}
 }
 
+/* ---- USB target ---- */
+
+static void usb_leds(uint8_t leds)
+{
+	set_ptt(USB_SLOT, leds & LED_KANA);
+}
+
+static void usb_changed(void)
+{
+	if (!vk_usb_mounted()) {
+		atomic_and(&ptt_slots, ~BIT(USB_SLOT));
+	}
+	notify_state();
+}
+
+static const struct vk_usb_cb usb_cb = {.leds = usb_leds, .changed = usb_changed};
+
+/* ---- Desktop client over USB (src/client.c) ---- */
+
+static void client_message(const uint8_t *p, size_t len)
+{
+	int err = host_message(USB_SLOT, p, len, K_MSEC(500));
+
+	if (err) {
+		LOG_WRN("USB client message %u dropped: %d", p[0], err);
+	}
+}
+
+/* A closed port is a client that quit: forget its push to talk and its app in focus. */
+static void client_open(bool open)
+{
+	if (open) {
+		return;
+	}
+	set_ptt(USB_SLOT, false);
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	focus_len[USB_SLOT] = 0;
+	k_mutex_unlock(&tg_lock);
+	atomic_or(&focus_dirty, BIT(USB_SLOT));
+	notify_state();
+}
+
+static const struct vk_client_cb client_cb = {.message = client_message, .open = client_open};
+
 int main(void)
 {
 	int err;
 
 	k_work_init(&data_work, data_fn);
 	mando_neutral(mando.report);
+	err = vk_usb_init(usb_kbd_map, sizeof(usb_kbd_map), usb_mando_map, sizeof(usb_mando_map),
+			  &usb_cb);
+	if (err != 0) {
+		LOG_ERR("USB init failed (%d)", err); /* no console either: the log stays empty */
+	}
+	err = vk_client_init(&client_cb);
+	if (err != 0) {
+		LOG_ERR("USB client port failed (%d)", err);
+	}
 
 	/* Give a console up to 5 s to open so boot logs are not lost. */
 	const struct device *con = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));

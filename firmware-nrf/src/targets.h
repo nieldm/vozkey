@@ -11,6 +11,8 @@
 #define TARGET_USB 0xFE
 #define TARGET_BROADCAST 0xFF
 #define NO_SLOT (-1)
+/* The USB target keeps its settings in the slot after the Bluetooth ones. */
+#define USB_SLOT SLOT_COUNT
 
 /* Same layout as Zephyr's bt_addr_le_t (type + 6 bytes), kept free of Zephyr for host tests. */
 struct vk_addr {
@@ -31,7 +33,7 @@ struct slot {
 };
 
 struct targets {
-	struct slot s[SLOT_COUNT];
+	struct slot s[SLOT_COUNT + 1]; /* then USB_SLOT: only layout, chat, icon and name */
 	uint8_t active;
 	bool has_ctrl;
 	struct vk_addr ctrl;
@@ -39,6 +41,9 @@ struct targets {
 };
 
 void targets_init(struct targets *t);
+
+/* The slot index of a target id: 0-3 for Bluetooth, USB_SLOT for TARGET_USB, else NO_SLOT. */
+int targets_index(uint8_t id);
 int targets_find(const struct targets *t, const struct vk_addr *a);
 
 /* An encrypted link from a host. Returns its slot, assigning one when the host is new:
@@ -52,7 +57,7 @@ void targets_set_control(struct targets *t, const struct vk_addr *a);
 
 bool targets_slot_gets_keys(const struct targets *t, int slot);
 
-/* The `targets` characteristic (docs/protocol.md): one 20-byte record per slot, then USB.
+/* The `targets` characteristic (docs/protocol.md): one 28-byte record per slot, then USB.
  * `connected` has bit i set when slot i is connected, bit 4 for USB.
  */
 #define TARGET_RECORD_LEN 28

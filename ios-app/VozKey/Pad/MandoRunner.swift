@@ -1,5 +1,13 @@
 import Foundation
 
+extension VozKeyLink {
+    /// The target a Botón de mando goes to: the active one when it is a single computer, else nil.
+    var mandoSlot: UInt8? {
+        guard let active = status?.activeTarget, VozKeyProtocol.isSingleTarget(active) else { return nil }
+        return active
+    }
+}
+
 enum MandoError: LocalizedError, Equatable {
     case noComputer
 

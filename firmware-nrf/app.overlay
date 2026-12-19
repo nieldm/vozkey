@@ -1,7 +1,33 @@
-/* Console and logs on the board's own USB CDC port (/dev/cu.usbmodem*). */
+/* Console and logs on the board's own USB CDC port (/dev/cu.usbmodem*), the USB target's
+ * keyboard and Mando on the same port (src/usb.c), and a second serial port for the desktop
+ * client (src/client.c).
+ */
+&zephyr_udc0 {
+	vk_client: vk_client {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "VozKey cliente";
+	};
+};
+
 / {
 	chosen {
 		zephyr,console = &board_cdc_acm_uart;
 		zephyr,shell-uart = &board_cdc_acm_uart;
+	};
+
+	vk_hid: vk_hid {
+		compatible = "zephyr,hid-device";
+		label = "VozKey";
+		protocol-code = "none";
+		in-report-size = <16>;
+		in-polling-period-us = <1000>;
+	};
+
+	vk_hid_mando: vk_hid_mando {
+		compatible = "zephyr,hid-device";
+		label = "VozKey Mando";
+		protocol-code = "none";
+		in-report-size = <16>;
+		in-polling-period-us = <1000>;
 	};
 };

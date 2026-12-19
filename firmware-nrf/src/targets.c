@@ -10,11 +10,16 @@ static bool same(const struct vk_addr *x, const struct vk_addr *y)
 void targets_init(struct targets *t)
 {
 	memset(t, 0, sizeof(*t));
-	for (int i = 0; i < SLOT_COUNT; i++) {
+	for (int i = 0; i <= USB_SLOT; i++) {
 		t->s[i].layout = 1; /* ES, the protocol default */
 	}
 	t->active = TARGET_BROADCAST;
 	t->pair_slot = NO_SLOT;
+}
+
+int targets_index(uint8_t id)
+{
+	return id < SLOT_COUNT ? id : id == TARGET_USB ? USB_SLOT : NO_SLOT;
 }
 
 int targets_find(const struct targets *t, const struct vk_addr *a)
@@ -65,7 +70,7 @@ void targets_set_control(struct targets *t, const struct vk_addr *a)
 
 bool targets_slot_gets_keys(const struct targets *t, int slot)
 {
-	return slot != NO_SLOT && (t->active == TARGET_BROADCAST || t->active == slot);
+	return slot != NO_SLOT && (t->active == TARGET_BROADCAST || targets_index(t->active) == slot);
 }
 
 void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARGETS_VALUE_LEN])
@@ -76,13 +81,14 @@ void targets_encode(const struct targets *t, uint8_t connected, uint8_t out[TARG
 		bool usb = i == SLOT_COUNT;
 
 		r[0] = usb ? TARGET_USB : (uint8_t)i;
-		r[1] = (uint8_t)((!usb && t->s[i].used ? 1 : 0) | ((connected >> i) & 1) << 1 |
-				 (usb ? 0 : (t->s[i].chat & 1) << 2 | (t->s[i].wake_only & 1) << 3));
-		r[2] = usb ? 1 : t->s[i].layout;
-		if (!usb) {
-			memcpy(&r[3], t->s[i].icon, ICON_LEN);
-			memcpy(&r[3 + ICON_LEN], t->s[i].name, NAME_LEN);
-		}
+		bool up = (connected >> i) & 1;
+
+		/* USB needs no pairing: plugged in counts as paired. */
+		r[1] = (uint8_t)(((usb ? up : t->s[i].used) ? 1 : 0) | up << 1 | (t->s[i].chat & 1) << 2 |
+				 (usb ? 0 : (t->s[i].wake_only & 1) << 3));
+		r[2] = t->s[i].layout;
+		memcpy(&r[3], t->s[i].icon, ICON_LEN);
+		memcpy(&r[3 + ICON_LEN], t->s[i].name, NAME_LEN);
 	}
 }
 

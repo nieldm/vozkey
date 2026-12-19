@@ -109,4 +109,13 @@ struct CommandRunnerTests {
         #expect(try await r.run(.switchTo("mac")))
         #expect(board.sent == [.command(VozKeyProtocol.setTarget(0))])
     }
+
+    @Test func broadcastGivesUSBItsOwnVariant() async throws {
+        let usb = try Self.target(VozKeyProtocol.usbTarget)
+        let r = runner(active: VozKeyProtocol.broadcastTarget, [try Self.target(0), usb])
+        let quit = Shortcut(phrase: "cerrar app", steps: [cmdQ], variants: [VozKeyProtocol.usbTarget: [altF4]])
+        try await r.press(quit, text: "")
+        #expect(board.sent == [.command(VozKeyProtocol.keyCombo(target: 0, [cmdQ])),
+                               .command(VozKeyProtocol.keyCombo(target: VozKeyProtocol.usbTarget, [altF4]))])
+    }
 }

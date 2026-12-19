@@ -51,6 +51,22 @@ int main(void)
 	targets_encode(&t, 0x02, v);
 	assert(memcmp(&v[28 + 3], "\xF0\x9F\x8E\xAE", 4) == 0 && v[28 + 7] == 0);
 	assert(memcmp(&v[28 + 11], "Deck", 4) == 0 && v[28 + 15] == 0);
+	/* USB: its own settings, paired while plugged in, routed by TARGET_USB */
+	assert(targets_index(TARGET_USB) == USB_SLOT && targets_index(3) == 3);
+	assert(targets_index(TARGET_BROADCAST) == NO_SLOT && targets_index(4) == NO_SLOT);
+	t.s[USB_SLOT].chat = 1;
+	t.s[USB_SLOT].layout = 2;
+	memcpy(t.s[USB_SLOT].name, "Mac", 3);
+	targets_encode(&t, 0x12, v);
+	assert(v[112] == TARGET_USB && v[113] == 0x07 && v[114] == 2);
+	assert(memcmp(&v[112 + 11], "Mac", 3) == 0);
+	t.active = TARGET_USB;
+	assert(targets_slot_gets_keys(&t, USB_SLOT) && !targets_slot_gets_keys(&t, 1));
+	t.active = TARGET_BROADCAST;
+	assert(targets_slot_gets_keys(&t, USB_SLOT));
+	t.active = 1;
+	assert(!targets_slot_gets_keys(&t, USB_SLOT));
+
 	targets_clear_slot(&t, 1);
 	assert(t.s[1].name[0] == 0 && t.s[1].icon[0] == 0 && !t.s[1].used && t.s[1].chat == 1);
 
