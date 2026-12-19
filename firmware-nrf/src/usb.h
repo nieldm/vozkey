@@ -13,7 +13,9 @@ struct vk_usb_cb {
 	void (*changed)(void);      /* mounted, unmounted, suspended or resumed */
 };
 
-int vk_usb_init(const uint8_t *report_map, size_t map_len, const struct vk_usb_cb *cb);
+/* Two HID interfaces: the keyboard (report 1) and the Mando (report 2). */
+int vk_usb_init(const uint8_t *kbd_map, size_t kbd_len, const uint8_t *mando_map, size_t mando_len,
+		const struct vk_usb_cb *cb);
 
 /* The host has configured the keyboard and is awake. */
 bool vk_usb_ready(void);
@@ -24,7 +26,8 @@ bool vk_usb_mounted(void);
 /* Asks a sleeping host to wake up. Returns once it is ready, or false after `timeout_ms`. */
 bool vk_usb_wake(int timeout_ms);
 
-/* Sends one input report with its report ID first. Blocks until the host takes it. */
+/* Sends one input report with its report ID first, on the interface that carries that ID.
+ * Blocks until the host takes it. */
 int vk_usb_send(uint8_t report_id, const uint8_t *data, size_t len);
 
 #endif

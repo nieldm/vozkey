@@ -14,4 +14,12 @@
 		in-report-size = <16>;
 		in-polling-period-us = <1000>;
 	};
+
+	vk_hid_mando: vk_hid_mando {
+		compatible = "zephyr,hid-device";
+		label = "VozKey Mando";
+		protocol-code = "none";
+		in-report-size = <16>;
+		in-polling-period-us = <1000>;
+	};
 };

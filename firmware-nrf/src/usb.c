@@ -24,11 +24,14 @@ USBD_DESC_CONFIG_DEFINE(vk_cfg_desc, "VozKey");
 USBD_CONFIGURATION_DEFINE(vk_config, USB_SCD_REMOTE_WAKEUP, 100, &vk_cfg_desc);
 
 static const struct device *hid = DEVICE_DT_GET(DT_NODELABEL(vk_hid));
+static const struct device *hid_mando = DEVICE_DT_GET(DT_NODELABEL(vk_hid_mando));
 static const struct vk_usb_cb *cbs;
 static atomic_t hid_ready;
 static atomic_t configured;
 static atomic_t suspended;
 static K_SEM_DEFINE(report_done, 0, 1);
+static K_SEM_DEFINE(mando_done, 0, 1);
+static K_MUTEX_DEFINE(send_lock);
 
 static void changed(void)
 {
@@ -62,13 +65,24 @@ static int get_report(const struct device *dev, const uint8_t type, const uint8_
 
 static void report_sent(const struct device *dev, const uint8_t *const report)
 {
-	k_sem_give(&report_done);
+	k_sem_give(dev == hid_mando ? &mando_done : &report_done);
+}
+
+static void mando_ready(const struct device *dev, const bool ready)
+{
+	LOG_INF("USB Mando %s", ready ? "ready" : "gone");
 }
 
 static const struct hid_device_ops hid_ops = {
 	.iface_ready = iface_ready,
 	.get_report = get_report,
 	.set_report = set_report,
+	.input_report_done = report_sent,
+};
+
+static const struct hid_device_ops mando_ops = {
+	.iface_ready = mando_ready,
+	.get_report = get_report,
 	.input_report_done = report_sent,
 };
 
@@ -97,13 +111,14 @@ static void on_msg(struct usbd_context *const ctx, const struct usbd_msg *msg)
 	}
 }
 
-int vk_usb_init(const uint8_t *report_map, size_t map_len, const struct vk_usb_cb *cb)
+int vk_usb_init(const uint8_t *kbd_map, size_t kbd_len, const uint8_t *mando_map, size_t mando_len,
+		const struct vk_usb_cb *cb)
 {
 	int err;
 
 	cbs = cb;
-	err = hid_device_register(hid, report_map, map_len, &hid_ops);
-	if (err) {
+	if ((err = hid_device_register(hid, kbd_map, kbd_len, &hid_ops)) ||
+	    (err = hid_device_register(hid_mando, mando_map, mando_len, &mando_ops))) {
 		return err;
 	}
 	if ((err = usbd_add_descriptor(&vk_usbd, &vk_lang)) ||
@@ -146,16 +161,22 @@ bool vk_usb_wake(int timeout_ms)
 
 int vk_usb_send(uint8_t report_id, const uint8_t *data, size_t len)
 {
-	static uint8_t buf[VK_USB_REPORT_MAX];
+	static uint8_t kbd_buf[VK_USB_REPORT_MAX], mando_buf[VK_USB_REPORT_MAX];
+	bool mando = report_id == 2;
+	uint8_t *buf = mando ? mando_buf : kbd_buf;
+	struct k_sem *done = mando ? &mando_done : &report_done;
 
-	if (!vk_usb_ready() || len + 1 > sizeof(buf)) {
+	if (!vk_usb_ready() || len + 1 > VK_USB_REPORT_MAX) {
 		return -ENOTCONN;
 	}
+	/* The typing thread and the Mando work item may send at once; one buffer each. */
+	k_mutex_lock(&send_lock, K_FOREVER);
 	buf[0] = report_id;
 	memcpy(&buf[1], data, len);
-	k_sem_reset(&report_done);
-	int err = hid_device_submit_report(hid, len + 1, buf);
-	if (err == 0 && k_sem_take(&report_done, K_MSEC(100)) != 0) {
+	k_sem_reset(done);
+	int err = hid_device_submit_report(mando ? hid_mando : hid, len + 1, buf);
+	k_mutex_unlock(&send_lock);
+	if (err == 0 && k_sem_take(done, K_MSEC(100)) != 0) {
 		err = -ETIMEDOUT;
 	}
 	return err;
