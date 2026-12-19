@@ -62,6 +62,16 @@ final class MandoRunner {
         release(button, link: link)
     }
 
+    /// Plays `steps` on `slot`, then releases everything; stops early when the task is cancelled.
+    func sweep(slot: UInt8, link: any BoardSender, steps: [MandoSweep.Step] = MandoSweep.steps) async {
+        for step in steps {
+            guard !Task.isCancelled else { break }
+            update(slot: slot, link: link) { $0 = step.state }
+            try? await Task.sleep(for: step.hold)
+        }
+        releaseAll(link: link)
+    }
+
     func releaseAll(link: any BoardSender) {
         stopRepeating()
         guard !state.isNeutral else { return }
