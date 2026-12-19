@@ -32,11 +32,14 @@ final class VozKeyLink: NSObject {
     /// Open apps and windows per target, from its desktop client.
     private(set) var clients: [UInt8: ClientState] = [:]
     private var assembler = DataAssembler()
+    /// When each target's latest complete app list arrived, and its latest broken one.
+    private(set) var appsReceived: [UInt8: Date] = [:]
+    private(set) var appsBroken: [UInt8: Date] = [:]
 
-    /// The app in front on a target: from its client's app list when it sends one (the Mac),
-    /// else from `focus` (the Deck), so the main card and Apps abiertas always agree.
+    /// The app in front on a target: its client's focus, which stays current; the app list
+    /// only comes when asked for, so it is the fallback.
     func appInFront(slot: UInt8) -> String? {
-        clients[slot]?.apps.first(where: \.active)?.name ?? focus[slot]
+        focus[slot] ?? clients[slot]?.apps.first(where: \.active)?.name
     }
     /// Raw `status` value on every notification (push-to-talk prototype).
     var onStatus: ((Data) -> Void)?
@@ -271,9 +274,15 @@ extension VozKeyLink: CBPeripheralDelegate {
     }
 
     private func receiveData(_ value: Data) {
-        guard let (slot, json) = assembler.feed(value),
-              let state = try? JSONDecoder().decode(ClientState.self, from: json) else { return }
+        let message = assembler.feed(value)
+        if let slot = assembler.dropped { appsBroken[slot] = Date() }
+        guard let (slot, json) = message else { return }
+        guard let state = try? JSONDecoder().decode(ClientState.self, from: json) else {
+            appsBroken[slot] = Date()
+            return
+        }
         clients[slot] = state
+        appsReceived[slot] = Date()
     }
 
     func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
