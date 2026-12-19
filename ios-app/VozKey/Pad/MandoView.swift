@@ -7,6 +7,7 @@ struct MandoView: View {
     let link: VozKeyLink
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
+    @State private var sweep: Task<Void, Never>?
 
     var body: some View {
         GeometryReader { geo in
@@ -18,7 +19,10 @@ struct MandoView: View {
         .ignoresSafeArea()
         .background(theme.palette.background.ignoresSafeArea())
         .statusBarHidden()
-        .onDisappear { MandoRunner.shared.releaseAll(link: link) }
+        .onDisappear {
+            sweep?.cancel()
+            MandoRunner.shared.releaseAll(link: link)
+        }
     }
 
     private var slot: UInt8? { link.mandoSlot }
@@ -56,6 +60,11 @@ struct MandoView: View {
                         MandoKey(button: .rightStick, label: "R3", link: link, slot: slot, width: 44)
                     }
                     .disabled(slot == nil)
+                    Button(sweep == nil ? "Probar todo" : "Parar prueba",
+                           systemImage: sweep == nil ? "play.circle" : "stop.circle") { toggleSweep() }
+                        .font(.caption)
+                        .disabled(slot == nil)
+                        .accessibilityIdentifier("mandoSweep")
                     Button("Cerrar", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
                         .font(.title3)
@@ -71,6 +80,20 @@ struct MandoView: View {
         }
         .padding(.horizontal, 44)
         .padding(.vertical, 16)
+    }
+
+    /// Plays every input through `MandoSweep`, or stops the one playing.
+    private func toggleSweep() {
+        if let sweep {
+            sweep.cancel()
+            self.sweep = nil
+            return
+        }
+        guard let slot else { return }
+        sweep = Task {
+            await MandoRunner.shared.sweep(slot: slot, link: link)
+            sweep = nil
+        }
     }
 
     private var slotLabel: String {

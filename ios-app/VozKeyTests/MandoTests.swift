@@ -126,4 +126,26 @@ struct MandoTests {
         try await runner.press(jump, text: "")
         #expect(board.sent.first == .command(VozKeyProtocol.mando(slot: 0xFE, held: [.a])))
     }
+
+    @MainActor @Test func sweepSendsEveryInputAndEndsNeutral() async {
+        let board = FakeBoard()
+        let runner = MandoRunner(repeatInterval: .seconds(60))
+        let steps = MandoSweep.steps.map { MandoSweep.Step(state: $0.state, hold: .zero) }
+        await runner.sweep(slot: 0xFE, link: board, steps: steps)
+        let reports: [[UInt8]] = board.sent.compactMap {
+            if case .command(let data) = $0 { [UInt8](data) } else { nil }
+        }
+        let buttons = reports.reduce(UInt16(0)) { $0 | UInt16($1[2]) | UInt16($1[3]) << 8 }
+        #expect(buttons == 0x1FFF) // all 13 buttons
+        #expect(Set(reports.map { $0[4] }) == Set(0...8)) // the 8 cross directions and centred
+        for axis in [5, 6, 9, 10] { // both sticks reach both ends
+            #expect(reports.contains { $0[axis] == 0 } && reports.contains { $0[axis] == 255 })
+        }
+        for trigger in [7, 8] {
+            #expect(reports.contains { $0[trigger] == 255 })
+        }
+        #expect(reports.allSatisfy { $0[1] == 0xFE })
+        #expect(board.sent.last == .command(VozKeyProtocol.mando(slot: 0xFE, held: [])))
+        #expect(runner.held.isEmpty)
+    }
 }
