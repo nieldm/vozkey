@@ -41,7 +41,7 @@ VozKey/
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandRunner*, PostProcessor,
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
-  Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*,
+  Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
                PadButtonEditor*, QuickControls*, QuickControlsView,
                MandoRunner, MandoSweep (every input in turn, for testing), MandoHoldView (holding Botones de mando),
                MandoView (the whole Mando on screen)

@@ -36,7 +36,7 @@ Servicio `VozKey`: `59955853-3d47-4faa-be9a-2a65ec739a65`
 
 **`focus`.** `[hueco, nombre UTF-8]`, una notificación por destino cuando cambia. Al desconectarse un destino llega su hueco con nombre vacío.
 
-**`data`.** `[hueco, seq, trozo]`. La placa reenvía cada trozo DATA al iPhone en cuanto llega, sin juntarlos ni leerlos. El iPhone junta los trozos de cada hueco: el trozo 0 empieza un mensaje y un salto en la numeración lo descarta. Si la cola de la placa está llena, la escritura falla y el cliente reintenta. El mensaje es JSON: `{"apps":[{"id":"com.apple.Safari","name":"Safari","active":true,"windows":["Inicio"]}]}`. `windows` sigue el menú Ventana de la app, que lista las ventanas de todos los Spaces; sin él, las del Space actual. El cliente lo manda cuando cambia y cuando recibe la acción 14.
+**`data`.** `[hueco, seq, trozo]`. La placa reenvía cada trozo DATA al iPhone en cuanto llega, sin juntarlos ni leerlos. El iPhone junta los trozos de cada hueco: el trozo 0 empieza un mensaje y un salto en la numeración lo descarta. Si la cola de la placa está llena, la escritura falla y el cliente reintenta. El mensaje es JSON: `{"apps":[{"id":"com.apple.Safari","name":"Safari","active":true,"windows":["Inicio"]}]}`. `windows` sigue el menú Ventana de la app, que lista las ventanas de todos los Spaces; sin él, las del Space actual. El cliente lo manda solo cuando recibe la acción 14 (el iPhone la pide al abrir Apps abiertas o con su botón Actualizar); la app en foco va aparte, por `focus`.
 
 **`action`.** `[acción, argumento UTF-8]`, reenviado desde HOST_ACTION a cada cliente de los destinos pedidos que esté suscrito. Las acciones están en la tabla de HOST_ACTION.
 

@@ -66,23 +66,12 @@ final class Model {
         _ = activate(shortcut)
         link.onAction = { [weak self] action in self?.run(action) }
         client.onAction = { [weak self] action in self?.run(action) }
-        link.onReady = { [weak self] in self?.sendApps(force: true) }
-        client.onReady = { [weak self] in self?.sendApps(force: true) }
         usb.onChange = { [weak self] in self?.client.use(self?.usb.clientPath) }
         client.use(usb.clientPath)
         // Window titles and window switching need Accessibility; ask once at launch.
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.sendApps() }
-            }
-        }
-        // Window titles change without a notification: look every few seconds, send on change.
         Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.sendApps()
-                self?.checkTrust()
-            }
+            MainActor.assumeIsolated { self?.checkTrust() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -94,7 +83,7 @@ final class Model {
         guard actions.isNew(action, at: Date()) else { return }
         let error = HostActions.run(action)
         lastAction = error ?? "\(action.kind) \(action.argument)"
-        sendApps(force: action.kind == .refresh)
+        if action.kind == .refresh { sendApps() }
     }
 
     /// Bluetooth or USB is ready to carry push to talk, the app in focus and the open apps.
@@ -165,14 +154,11 @@ final class Model {
         client.setPTT(on)
     }
 
-    private var sentApps: ClientState?
-
-    /// Sends the open apps and windows when they changed (or always, when forced).
-    func sendApps(force: Bool = false) {
-        let state = OpenApps.snapshot()
-        guard force || state != sentApps, connected,
-              let json = try? JSONEncoder().encode(state) else { return }
-        sentApps = state
+    /// Sends the open apps and windows, only when the phone asks (action 14): the list is
+    /// several data chunks, and sending it on every change crowded the board's Bluetooth.
+    /// The app in front goes out on its own, as focus.
+    func sendApps() {
+        guard connected, let json = try? JSONEncoder().encode(OpenApps.snapshot()) else { return }
         link.send(message: json)
         client.send(message: json)
     }
@@ -184,7 +170,6 @@ final class Model {
         focus = name
         link.setFocus(name)
         client.setFocus(name)
-        sendApps()
     }
 }
 

@@ -101,10 +101,6 @@ struct PadView: View {
                 }
             }
         }
-        .onAppear {
-            // A desktop client answers with its open apps and windows.
-            Task { try? await PadRunner.host(HostAction(kind: .refresh), link: link) }
-        }
     }
 
     private func add(_ button: PadButton, to pageID: PadPage.ID) {

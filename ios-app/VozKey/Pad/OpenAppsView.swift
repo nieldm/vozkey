@@ -11,9 +11,11 @@ struct OpenAppsView: View {
     @Environment(\.theme) private var theme
     @State private var expanded: Set<String> = []
     @State private var saving: PadButton?
+    @State private var refresher = AppsRefresh()
 
+    /// Targets with a desktop client: it reports its focus, and its app list when asked.
     private var reporting: [VozKeyProtocol.Target] {
-        link.targets.filter { link.clients[$0.id] != nil }
+        link.targets.filter { link.clients[$0.id] != nil || link.focus[$0.id] != nil }
     }
 
     /// What the buttons on every page do, to mark apps and windows already saved.
@@ -23,6 +25,7 @@ struct OpenAppsView: View {
 
     var body: some View {
         List {
+            refreshRow.themedRow()
             ForEach(reporting, id: \.id) { target in
                 let apps = link.clients[target.id]?.apps ?? []
                 let front = apps.filter(\.active)
@@ -36,11 +39,21 @@ struct OpenAppsView: View {
                         }
                     }
                 } header: {
-                    Text(target.label)
+                    HStack {
+                        Text(target.label)
+                        Spacer()
+                        if let at = link.appsReceived[target.id] {
+                            UpdatedAgo(date: at)
+                        } else {
+                            Text("Sin lista todavía")
+                        }
+                    }
                 }
                 .themedRow()
             }
         }
+        .refreshable { refresh() }
+        .onAppear { refresh() }
         .contentMargins(.bottom, 56, for: .scrollContent)
         .themedScreen()
         .overlay {
@@ -54,6 +67,52 @@ struct OpenAppsView: View {
             ForEach(pages) { page in
                 Button(page.name) { add(button, page.id) }
             }
+        }
+    }
+
+    /// Desktop clients send their open apps and windows only when asked.
+    private func refresh() {
+        Task { await refresher.refresh(link: link, ready: link.state == .ready, arrivals: { link.appsArrivals }) }
+    }
+
+    private var refreshRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button(refresher.phase == .updating ? "Actualizando…" : "Actualizar apps",
+                   systemImage: "arrow.clockwise") { refresh() }
+                .disabled(refresher.phase == .updating)
+                .accessibilityIdentifier("refreshApps")
+            refreshStatus
+                .font(theme.fonts.caption)
+                .foregroundStyle(theme.palette.secondaryText)
+                .accessibilityIdentifier("refreshAppsStatus")
+        }
+    }
+
+    @ViewBuilder private var refreshStatus: some View {
+        switch refresher.phase {
+        case .idle:
+            if let at = link.appsArrivals.received {
+                UpdatedAgo(date: at)
+            } else {
+                Text("Pide la lista de apps al ordenador")
+            }
+        case .updating:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text("Esperando la lista del ordenador…")
+            }
+        case .updated:
+            if let at = link.appsArrivals.received {
+                UpdatedAgo(date: at)
+            }
+        case .boardOff:
+            Label("La placa no está conectada", systemImage: "exclamationmark.triangle")
+        case .failed(let message):
+            Label("No se pudo pedir la lista: \(message)", systemImage: "exclamationmark.triangle")
+        case .noAnswer:
+            Label("El ordenador no respondió. ¿Está abierta la app de VozKey?", systemImage: "clock.badge.questionmark")
+        case .incomplete:
+            Label("La lista llegó incompleta. Vuelve a intentarlo.", systemImage: "exclamationmark.triangle")
         }
     }
 
@@ -192,5 +251,16 @@ struct Monogram: View {
             .frame(width: Self.size, height: Self.size)
             .background(RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : 8).fill(tint))
             .accessibilityHidden(true)
+    }
+}
+
+/// How long ago a list arrived, redrawn once a minute.
+private struct UpdatedAgo: View {
+    let date: Date
+
+    var body: some View {
+        TimelineView(.periodic(from: date, by: 60)) { context in
+            Text(AppsRefresh.updatedAgo(date, now: context.date))
+        }
     }
 }
