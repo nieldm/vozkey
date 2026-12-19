@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/usb/usb_buf.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/usb/class/usbd_hid.h>
@@ -166,7 +167,9 @@ bool vk_usb_wake(int timeout_ms)
 
 int vk_usb_send(uint8_t report_id, const uint8_t *data, size_t len)
 {
-	static uint8_t kbd_buf[VK_USB_REPORT_MAX], mando_buf[VK_USB_REPORT_MAX];
+	/* The HID class asserts that a report buffer meets the controller's alignment. */
+	UDC_STATIC_BUF_DEFINE(kbd_buf, VK_USB_REPORT_MAX);
+	UDC_STATIC_BUF_DEFINE(mando_buf, VK_USB_REPORT_MAX);
 	bool mando = report_id == 2;
 	uint8_t *buf = mando ? mando_buf : kbd_buf;
 	struct k_sem *done = mando ? &mando_done : &report_done;
