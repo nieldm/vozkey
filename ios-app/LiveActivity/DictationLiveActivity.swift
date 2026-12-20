@@ -43,9 +43,9 @@ struct DictationLiveActivity: Widget {
 private func bodyText(_ s: DictationActivityAttributes.ContentState) -> String {
     if let c = s.command { return c.label }
     return switch s.phase {
-    case .recording: s.transcript.isEmpty ? "Escuchando…" : s.transcript
-    case .sending: "Enviando…"
-    case .sent, .failed: s.message ?? (s.phase == .sent ? "Enviado" : "Error")
+    case .recording: s.transcript.isEmpty ? String(localized: "Escuchando…") : s.transcript
+    case .sending: String(localized: "Enviando…")
+    case .sent, .failed: s.message ?? (s.phase == .sent ? String(localized: "Enviado") : String(localized: "Error"))
     }
 }
 

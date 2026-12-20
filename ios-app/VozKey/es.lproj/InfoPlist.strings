@@ -1,0 +1,15 @@
+/* Bundle display name */
+"CFBundleDisplayName" = "VozKey";
+
+/* Bundle name */
+"CFBundleName" = "VozKey";
+
+/* Privacy - Bluetooth Always Usage Description */
+"NSBluetoothAlwaysUsageDescription" = "VozKey envía el texto dictado a la placa por Bluetooth.";
+
+/* Privacy - Microphone Usage Description */
+"NSMicrophoneUsageDescription" = "VozKey escucha tu voz para convertirla en texto en el iPhone.";
+
+/* Privacy - Speech Recognition Usage Description */
+"NSSpeechRecognitionUsageDescription" = "El dictado se procesa en el iPhone y no sale de él.";
+

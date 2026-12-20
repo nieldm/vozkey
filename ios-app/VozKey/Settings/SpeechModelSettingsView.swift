@@ -107,8 +107,8 @@ struct ModelRow<Model: DownloadableModel>: View {
     private var sizeText: String? { size.map { $0.formatted(.byteCount(style: .file)) } }
 
     private var subtitle: String {
-        if case .failed(let message) = state { return "No se pudo descargar: \(message)" }
-        if let sizeText { return "Descargado, ocupa \(sizeText)." }
+        if case .failed(let message) = state { return String(localized: "No se pudo descargar: \(message)") }
+        if let sizeText { return String(localized: "Descargado, ocupa \(sizeText).") }
         return model.detail
     }
 

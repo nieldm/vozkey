@@ -23,14 +23,14 @@ struct PadButton: Codable, Hashable, Identifiable, Sendable {
     func applies(focus: String?) -> Bool { !isAppSpecific || FocusProfiles.matches(focus, app ?? "") }
 
     static let defaults: [PadButton] = [
-        PadButton(title: "Cambiar app", symbol: "rectangle.on.rectangle",
+        PadButton(title: String(localized: "Cambiar app"), symbol: "rectangle.on.rectangle",
                   action: .keys([KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("Tab"))])),
-        PadButton(title: "Captura", symbol: "camera.viewfinder",
+        PadButton(title: String(localized: "Captura"), symbol: "camera.viewfinder",
                   action: .keys([KeyCombo(modifiers: KeyCombo.gui | KeyCombo.shift, key: HIDKey.code("4"))])),
         PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))])),
-        PadButton(title: "Play / pausa", symbol: "playpause", action: .host(HostAction(kind: .playPause))),
-        PadButton(title: "Volumen −", symbol: "speaker.minus", action: .host(HostAction(kind: .volumeDown))),
-        PadButton(title: "Volumen +", symbol: "speaker.plus", action: .host(HostAction(kind: .volumeUp))),
+        PadButton(title: String(localized: "Play / pausa"), symbol: "playpause", action: .host(HostAction(kind: .playPause))),
+        PadButton(title: String(localized: "Volumen −"), symbol: "speaker.minus", action: .host(HostAction(kind: .volumeDown))),
+        PadButton(title: String(localized: "Volumen +"), symbol: "speaker.plus", action: .host(HostAction(kind: .volumeUp))),
     ]
 }
 
@@ -61,9 +61,9 @@ final class PadStore {
             pages = saved
         } else if let data = defaults.data(forKey: Self.legacyKey),
                   let buttons = try? JSONDecoder().decode([PadButton].self, from: data) {
-            pages = [PadPage(name: "Panel", buttons: buttons)]
+            pages = [PadPage(name: String(localized: "Panel"), buttons: buttons)]
         } else {
-            pages = [PadPage(name: "Panel", buttons: PadButton.defaults)]
+            pages = [PadPage(name: String(localized: "Panel"), buttons: PadButton.defaults)]
         }
     }
 

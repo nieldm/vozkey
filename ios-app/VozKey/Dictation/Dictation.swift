@@ -194,7 +194,10 @@ final class Dictation {
     }
 
     private func handleCommand() {
-        guard let (commands, before, _) = VoiceCommand.parseChain(finalized) else { return }
+        let language = DictationSettings.shared.language
+        guard let (commands, before, _) = VoiceCommand.parseChain(
+            finalized, phrases: VoiceCommandStore.shared.phrases(for: language), language: language
+        ) else { return }
         finalized = ""
         lastCommand = commands.last
         onCommand?(commands, before)
@@ -222,10 +225,10 @@ final class Dictation {
         case modelMissing(SpeechModel)
         var errorDescription: String? {
             switch self {
-            case .noMicrophone: "Sin permiso de micrófono"
-            case .unsupportedLocale: "Este iPhone no tiene dictado local en este idioma"
-            case .noAudioFormat: "No se pudo convertir el audio del micrófono"
-            case .modelMissing(let model): "Descarga \(model.name) en Ajustes > Modelo de voz"
+            case .noMicrophone: String(localized: "Sin permiso de micrófono")
+            case .unsupportedLocale: String(localized: "Este iPhone no tiene dictado local en este idioma")
+            case .noAudioFormat: String(localized: "No se pudo convertir el audio del micrófono")
+            case .modelMissing(let model): String(localized: "Descarga \(model.name) en Ajustes > Modelo de voz")
             }
         }
     }

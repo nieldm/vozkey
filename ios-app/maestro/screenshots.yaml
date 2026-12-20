@@ -4,6 +4,9 @@ appId: com.nieldm.vozkey
 ---
 - launchApp:
     clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
 - extendedWaitUntil:
     visible:
       id: micButton

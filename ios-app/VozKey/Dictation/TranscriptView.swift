@@ -60,6 +60,8 @@ extension VoiceCommand {
         for span in Abbreviation.spans(text, abbreviations) {
             out[range(span)].foregroundColor = .yellow
         }
+        let language = DictationSettings.shared.language
+        let phrases = VoiceCommandStore.shared.phrases(for: language)
         let directed = directed(text, targets: targets)
         if let directed {
             out[range(directed.span)].foregroundColor = .accentColor
@@ -67,12 +69,12 @@ extension VoiceCommand {
         }
         // «Procesa» opens the message, which comes after a «dile a».
         let offset = directed?.messageStart ?? 0
-        if let ask = askSpan(in: String(text.dropFirst(offset))) {
+        if let ask = askSpan(in: String(text.dropFirst(offset)), phrases: phrases) {
             let span = (ask.lowerBound + offset)..<(ask.upperBound + offset)
             out[range(span)].foregroundColor = .purple
             out[range(span)].inlinePresentationIntent = .stronglyEmphasized
         }
-        if let span = parseChain(text)?.span {
+        if let span = parseChain(text, phrases: phrases, language: language)?.span {
             out[range(span)].foregroundColor = .accentColor
             out[range(span)].inlinePresentationIntent = .stronglyEmphasized
         }

@@ -2,6 +2,9 @@ appId: com.nieldm.vozkey
 ---
 - launchApp:
     clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
 - tapOn:
     id: padButton
 - assertVisible: "Cambiar app"

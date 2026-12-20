@@ -64,11 +64,11 @@ extension AppsRefresh {
     nonisolated static func updatedAgo(_ date: Date, now: Date) -> String {
         let minutes = Int(now.timeIntervalSince(date) / 60)
         switch minutes {
-        case ..<1: return "Actualizada hace menos de un minuto"
-        case 1: return "Actualizada hace 1 minuto"
-        case ..<60: return "Actualizada hace \(minutes) minutos"
-        case 60..<120: return "Actualizada hace 1 hora"
-        default: return "Actualizada hace \(minutes / 60) horas"
+        case ..<1: return String(localized: "Actualizada hace menos de un minuto")
+        case 1: return String(localized: "Actualizada hace 1 minuto")
+        case ..<60: return String(localized: "Actualizada hace \(minutes) minutos")
+        case 60..<120: return String(localized: "Actualizada hace 1 hora")
+        default: return String(localized: "Actualizada hace \(minutes / 60) horas")
         }
     }
 }

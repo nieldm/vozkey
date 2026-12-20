@@ -34,7 +34,7 @@ struct StatusCard: View {
                     .foregroundStyle(theme.palette.secondaryText)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("linkState")
-                    Label(focus ?? "Sin app en foco", systemImage: "macwindow")
+                    Label(focus ?? String(localized: "Sin app en foco"), systemImage: "macwindow")
                         .font(theme.fonts.label)
                         .foregroundStyle(focus == nil ? theme.palette.tertiaryText : theme.palette.text)
                         .lineLimit(1)
@@ -48,10 +48,10 @@ struct StatusCard: View {
             if chat || status?.asleep == true || status?.pairingOpen == true {
                 HStack(spacing: 8) {
                     if chat {
-                        VKBadge(text: "Chat", symbol: "bubble.left.fill", tint: theme.palette.accent)
+                        VKBadge(text: String(localized: "Chat"), symbol: "bubble.left.fill", tint: theme.palette.accent)
                     }
                     if status?.asleep == true {
-                        VKBadge(text: "En reposo", symbol: "moon.zzz.fill")
+                        VKBadge(text: String(localized: "En reposo"), symbol: "moon.zzz.fill")
                             .accessibilityIdentifier("asleep")
                     }
                     if let status, status.pairingOpen {

@@ -36,10 +36,10 @@ nonisolated enum PolishModel: String, DownloadableModel {
     /// Sizes as the repositories list them, not measured here.
     var detail: String {
         switch self {
-        case .apple: "Apple Intelligence, del sistema."
-        case .qwen3Small: "Unos 350 MB. El más rápido."
-        case .gemma3: "Unos 700 MB."
-        case .qwen3: "Unos 1 GB. El mejor en español de los tres."
+        case .apple: String(localized: "Apple Intelligence, del sistema.")
+        case .qwen3Small: String(localized: "Unos 350 MB. El más rápido.")
+        case .gemma3: String(localized: "Unos 700 MB.")
+        case .qwen3: String(localized: "Unos 1 GB. El mejor en español de los tres.")
         }
     }
 

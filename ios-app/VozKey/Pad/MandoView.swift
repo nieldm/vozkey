@@ -97,8 +97,8 @@ struct MandoView: View {
     }
 
     private var slotLabel: String {
-        guard let slot else { return "Elige un ordenador" }
-        return link.targets.first { $0.id == slot }?.label ?? "Hueco \(slot + 1)"
+        guard let slot else { return String(localized: "Elige un ordenador") }
+        return link.targets.first { $0.id == slot }?.label ?? String(localized: "Hueco \(slot + 1)")
     }
 
     private var cross: some View {
@@ -240,7 +240,7 @@ private struct MandoStick: View {
                 withAnimation(.snappy(duration: 0.12)) { offset = .zero }
                 send(x: 0, y: 0)
             })
-        .accessibilityLabel(side == .left ? "Stick izquierdo" : "Stick derecho")
+        .accessibilityLabel(side == .left ? String(localized: "Stick izquierdo") : String(localized: "Stick derecho"))
         .accessibilityIdentifier(side == .left ? "mando.leftStickPad" : "mando.rightStickPad")
     }
 

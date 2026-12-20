@@ -45,7 +45,7 @@ struct VoiceCommandsView: View {
     }
 
     private func summary(for kind: BuiltinCommand) -> String {
-        let list = (store.phrases[kind] ?? []).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        let list = (store.phrases(for: .auto)[kind] ?? []).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         return list.isEmpty ? "Desactivado: no tiene ninguna frase" : list.map { "«\($0)»" }.joined(separator: ", ")
     }
 

@@ -1,6 +1,7 @@
 name: VozKey
 options:
   bundleIdPrefix: com.nieldm
+  developmentLanguage: es
   deploymentTarget:
     iOS: "27.0"
 packages:
@@ -20,6 +21,7 @@ settings:
   base:
     DEVELOPMENT_TEAM: XCD7YJUC25
     SWIFT_VERSION: "6.0"
+    SWIFT_EMIT_LOC_STRINGS: YES
     DEVELOPMENT_LANGUAGE: es
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
@@ -48,7 +50,7 @@ targets:
       properties:
         CFBundleDisplayName: VozKey
         CFBundleDevelopmentRegion: es
-        CFBundleLocalizations: [es]
+        CFBundleLocalizations: [es, en]
         UIAppFonts: [VT323-Regular.ttf]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -70,6 +72,8 @@ targets:
       path: LiveActivity/Info.plist
       properties:
         CFBundleDisplayName: VozKey
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -92,3 +96,6 @@ schemes:
         VozKey: all
     test:
       targets: [VozKeyTests]
+      # The tests check the Spanish source text, whatever the simulator's language.
+      language: es
+      region: ES

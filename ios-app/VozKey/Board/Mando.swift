@@ -18,13 +18,13 @@ enum MandoButton: String, Codable, CaseIterable, Hashable, Sendable {
         case .rt: "RT"
         case .back: "Back"
         case .start: "Start"
-        case .leftStick: "Clic stick izquierdo"
-        case .rightStick: "Clic stick derecho"
+        case .leftStick: String(localized: "Clic stick izquierdo")
+        case .rightStick: String(localized: "Clic stick derecho")
         case .guide: "Guide"
-        case .up: "Cruceta arriba"
-        case .down: "Cruceta abajo"
-        case .left: "Cruceta izquierda"
-        case .right: "Cruceta derecha"
+        case .up: String(localized: "Cruceta arriba")
+        case .down: String(localized: "Cruceta abajo")
+        case .left: String(localized: "Cruceta izquierda")
+        case .right: String(localized: "Cruceta derecha")
         }
     }
 

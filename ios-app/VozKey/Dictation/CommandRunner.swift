@@ -119,7 +119,7 @@ final class CommandRunner {
         case .key(let key):
             try await link.send(key: key)
         case .switchTo(let spoken):
-            guard let id = VoiceCommand.resolve(spoken, in: board().targets) else { return false }
+            guard let id = VoiceCommand.resolve(spoken, in: board().targets, language: DictationSettings.shared.language) else { return false }
             try await link.send(command: VozKeyProtocol.setTarget(id))
         }
         return true
@@ -141,12 +141,13 @@ final class CommandRunner {
     /// with "procesa" goes out as the model's answer, or as the bare question if there is none.
     /// The raw dictation is saved to the history first, so a failure never loses it.
     func sendDictated(_ text: String) async throws {
-        if VoiceCommand.question(in: text) == "" { return } // "procesa" alone: nothing to process
+        let phrases = VoiceCommandStore.shared.phrases(for: DictationSettings.shared.language)
+        if VoiceCommand.question(in: text, phrases: phrases) == "" { return } // a leading answer command alone has nothing to process
         let entry = history.record(text)
         do {
             polishing = true
             let expanded: String
-            if let question = VoiceCommand.question(in: text) {
+            if let question = VoiceCommand.question(in: text, phrases: phrases) {
                 expanded = await answer(question) ?? question
             } else {
                 expanded = await polish(text)

@@ -52,3 +52,15 @@ _Avoid_: hueco inactivo, desconectado
 **Placa simulada**:
 Una placa falsa dentro del iPhone que recibe todo lo que la app enviaría a la placa y lo anota con sus tiempos, para probar sin la placa real. Hace de placa, no de destino: tiene sus propios huecos de ejemplo.
 _Avoid_: destino de pruebas, modo debug
+
+**Idioma de la app**:
+El idioma que iOS elige para las etiquetas y explicaciones de VozKey según los idiomas preferidos del sistema.
+_Avoid_: idioma de dictado
+
+**Idioma de dictado**:
+El idioma configurado para reconocer la voz y seleccionar los comandos y prompts predeterminados. Puede ser Automático.
+_Avoid_: idioma de la app
+
+**Catálogo de cadenas**:
+El `Localizable.xcstrings` con el texto fuente y sus traducciones para la app y la Actividad en vivo.
+_Avoid_: strings sueltas

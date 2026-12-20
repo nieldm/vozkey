@@ -9,8 +9,8 @@ struct Theme: Equatable {
         var id: String { rawValue }
         var name: String {
             switch self {
-            case .system: "Sistema"
-            case .retro: "Retro"
+            case .system: String(localized: "Sistema")
+            case .retro: String(localized: "Retro")
             }
         }
         var theme: Theme {

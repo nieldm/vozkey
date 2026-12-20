@@ -145,19 +145,21 @@ struct ContentView: View {
 
     private var placeholder: String {
         switch link.state {
-        case .ready: "Toca el micrófono y habla. Al final puedes decir «enviar», «intro» o un atajo."
-        case .bluetoothOff: "Activa el Bluetooth para conectar con VozKey."
-        case .searching, .connecting: "Enciende la placa VozKey. La app se conecta sola."
+        case .ready: String(localized: "Toca el micrófono y habla. Al final puedes decir «enviar», «intro» o un atajo.")
+        case .bluetoothOff: String(localized: "Activa el Bluetooth para conectar con VozKey.")
+        case .searching, .connecting: String(localized: "Enciende la placa VozKey. La app se conecta sola.")
         }
     }
 
     private var linkLabel: String {
         switch link.state {
-        case .bluetoothOff: "Bluetooth apagado"
-        case .searching: "Buscando VozKey…"
-        case .connecting: "Conectando…"
-        case .ready: runner.polishing ? "Procesando…" : link.sending ? "Enviando…"
-            : link.simulated ? "Placa simulada" : "VozKey conectado"
+        case .bluetoothOff: String(localized: "Bluetooth apagado")
+        case .searching: String(localized: "Buscando VozKey…")
+        case .connecting: String(localized: "Conectando…")
+        case .ready where runner.polishing: String(localized: "Procesando…")
+        case .ready where link.sending: String(localized: "Enviando…")
+        case .ready where link.simulated: String(localized: "Placa simulada")
+        case .ready: String(localized: "VozKey conectado")
         }
     }
 
@@ -165,8 +167,8 @@ struct ContentView: View {
     private func handle(_ commands: [VoiceCommand], _ text: String) {
         activity.update(transcript: "")
         if commands == [.clear] {
-            status = "Borrado"
-            activity.command("Borrado", symbol: "trash")
+            status = String(localized: "Borrado")
+            activity.command(status, symbol: "trash")
             return
         }
         Task { await dispatch(commands, text) }
@@ -179,8 +181,8 @@ struct ContentView: View {
         var message = text
         var target: UInt8?
         if let directed = VoiceCommand.directed(text, targets: link.targets) {
-            guard let id = directed.target else { return refuse(text, "No encuentro el destino «\(directed.spoken)»") }
-            guard !directed.message.isEmpty else { return refuse(text, "Falta el texto para «\(directed.spoken)»") }
+            guard let id = directed.target else { return refuse(text, String(localized: "No encuentro el destino «\(directed.spoken)»")) }
+            guard !directed.message.isEmpty else { return refuse(text, String(localized: "Falta el texto para «\(directed.spoken)»")) }
             message = directed.message
             target = id
         }
@@ -215,20 +217,20 @@ struct ContentView: View {
     private func report(_ command: VoiceCommand, done: Bool) {
         switch command {
         case .stop:
-            status = "Terminado"
+            status = String(localized: "Terminado")
             activity.end(success: true, message: status)
         case .send, .clear:
-            status = "Enviado, sigo escuchando…"
-            activity.command("Enviado", symbol: "paperplane.fill")
+            status = String(localized: "Enviado, sigo escuchando…")
+            activity.command(String(localized: "Enviado"), symbol: "paperplane.fill")
         case .key(let key):
-            status = key == .enter ? "Intro" : "Escape"
+            status = key == .enter ? String(localized: "Intro") : String(localized: "Escape")
             activity.command(status, symbol: key == .enter ? "return" : "escape")
         case .switchTo(let spoken):
             guard done else {
-                status = "No encuentro el destino «\(spoken)»"
+                status = String(localized: "No encuentro el destino «\(spoken)»")
                 return
             }
-            status = "Destino: \(spoken)"
+            status = String(localized: "Destino: \(spoken)")
             activity.command(spoken, symbol: "arrow.left.arrow.right")
         case .shortcut(let shortcut):
             status = shortcut.phrase
@@ -250,7 +252,7 @@ struct ContentView: View {
 }
 
 extension ContentView {
-    static let listening = "Escuchando…"
+    static let listening = String(localized: "Escuchando…")
 
     /// Push to talk: the board's PTT bit starts dictation on press and sends on release.
     private func pushToTalk(_ raw: Data) {
@@ -264,8 +266,8 @@ extension ContentView {
     private func cancel() {
         Task {
             let text = await dictation.stop()
-            HistoryStore.shared.mark(HistoryStore.shared.record(text), sent: false, error: "Cancelado")
-            status = "Cancelado"
+            HistoryStore.shared.mark(HistoryStore.shared.record(text), sent: false, error: String(localized: "Cancelado"))
+            status = String(localized: "Cancelado")
             activity.end(success: false, message: status)
         }
     }
@@ -281,7 +283,7 @@ extension ContentView {
             switch dictation.phase {
             case .idle:
                 let model = DictationSettings.shared.model
-                status = model == .apple ? "Preparando…" : "Cargando \(model.name)…"
+                status = model == .apple ? String(localized: "Preparando…") : String(localized: "Cargando \(model.name)…")
                 let target = activeTarget
                 activity.start(icon: target.icon, name: target.name, symbol: target.symbol)
                 PostProcessor.shared.prewarm()
@@ -301,13 +303,13 @@ extension ContentView {
                         activity.end(success: true, message: command.doneMessage)
                         return
                     }
-                    status = "No se oyó nada"
+                    status = String(localized: "No se oyó nada")
                     activity.end(success: false, message: status)
                     return
                 }
                 activity.sending(text)
                 if await dispatch([], text) {
-                    status = "Enviado"
+                    status = String(localized: "Enviado")
                     activity.end(success: true, message: status)
                 } else {
                     activity.end(success: false, message: status)

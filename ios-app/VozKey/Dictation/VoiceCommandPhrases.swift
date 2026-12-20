@@ -21,23 +21,23 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var name: String {
         switch self {
-        case .send: "Enviar"
-        case .clear: "Borrar"
-        case .enter: "Intro"
-        case .escape: "Escape"
-        case .stop: "Parar"
-        case .ask: "Procesar"
+        case .send: String(localized: "Enviar")
+        case .clear: String(localized: "Borrar")
+        case .enter: String(localized: "Intro")
+        case .escape: String(localized: "Escape")
+        case .stop: String(localized: "Parar")
+        case .ask: String(localized: "Procesar")
         }
     }
 
     var detail: String {
         switch self {
-        case .send: "Envía lo oído y sigue escuchando."
-        case .clear: "Descarta lo oído y sigue escuchando."
-        case .enter: "Envía lo oído y pulsa Intro."
-        case .escape: "Envía lo oído y pulsa Escape."
-        case .stop: "Envía lo oído y deja de escuchar."
-        case .ask: "Al principio de la frase: el modelo de Pulir lo procesa y se envía solo su respuesta."
+        case .send: String(localized: "Envía lo oído y sigue escuchando.")
+        case .clear: String(localized: "Descarta lo oído y sigue escuchando.")
+        case .enter: String(localized: "Envía lo oído y pulsa Intro.")
+        case .escape: String(localized: "Envía lo oído y pulsa Escape.")
+        case .stop: String(localized: "Envía lo oído y deja de escuchar.")
+        case .ask: String(localized: "Al principio de la frase: el modelo de Pulir lo procesa y se envía solo su respuesta.")
         }
     }
 
@@ -62,6 +62,17 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .stop: ["parar", "terminar", "dejar de escuchar", "deja de escuchar", "parar de escuchar", "para de escuchar"]
         }
     }
+
+    var englishPhrases: [String] {
+        switch self {
+        case .send: ["send"]
+        case .clear: ["delete", "clear", "cancel"]
+        case .enter: ["enter", "return"]
+        case .escape: ["escape"]
+        case .ask: ["process", "answer"]
+        case .stop: ["stop", "finish", "stop listening"]
+        }
+    }
 }
 
 /// The phrases that trigger each built-in command. A command missing from the saved data keeps its defaults,
@@ -84,6 +95,13 @@ final class VoiceCommandStore {
 
     func reset() {
         phrases = Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, $0.defaultPhrases) })
+    }
+
+    func phrases(for language: SpeechLanguage) -> [BuiltinCommand: [String]] {
+        guard language == .english || language == .auto else { return phrases }
+        return Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { command in
+            (command, (phrases[command] ?? []) + command.englishPhrases)
+        })
     }
 
     private func save() {

@@ -115,10 +115,10 @@ struct TargetsView: View {
     /// What went wrong with the last switch, if it did.
     private var switchMessage: String? {
         switch switcher.phase {
-        case .failed(let message): "No se pudo cambiar de destino: \(message)"
-        case .noAnswer: "La placa no confirmó el cambio. Vuelve a intentarlo."
+        case .failed(let message): String(localized: "No se pudo cambiar de destino: \(message)")
+        case .noAnswer: String(localized: "La placa no confirmó el cambio. Vuelve a intentarlo.")
         case .didNotWake(let id):
-            "\(link.targets.first { $0.id == id }?.title ?? "El equipo") no despertó. ¿Está encendido y cerca?"
+            String(localized: "\(link.targets.first { $0.id == id }?.title ?? String(localized: "El equipo")) no despertó. ¿Está encendido y cerca?")
         default: nil
         }
     }
@@ -126,24 +126,24 @@ struct TargetsView: View {
     /// State, then the app in front when its client reports one.
     private func detail(_ t: P.Target) -> String {
         switch switcher.phase {
-        case .switching(t.id): return "Cambiando…"
-        case .waking(t.id): return "Despertando…"
+        case .switching(t.id): return String(localized: "Cambiando…")
+        case .waking(t.id): return String(localized: "Despertando…")
         default: break
         }
-        let state = t.connected ? "Conectado"
-            : t.isUSB ? "Desenchufado"
-            : t.wakeOnly ? "Dormido, despierta al dictarle"
-            : "Dormido, despierta al elegirlo"
+        let state = t.connected ? String(localized: "Conectado")
+            : t.isUSB ? String(localized: "Desenchufado")
+            : t.wakeOnly ? String(localized: "Dormido, despierta al dictarle")
+            : String(localized: "Dormido, despierta al elegirlo")
         guard t.connected, let app = link.appInFront(slot: t.id) else { return state }
         return "\(state) · \(app)"
     }
 
     private var pairingFooter: String {
         let total = Int(P.slotCount)
-        let live = "\(P.liveSlots) se mantienen conectados; al elegir uno dormido se duerme el que lleva más tiempo sin usarse"
+        let live = String(localized: "\(P.liveSlots) se mantienen conectados; al elegir uno dormido se duerme el que lleva más tiempo sin usarse")
         return freeSlots == 0 && !link.targets.isEmpty
-            ? "Los \(total) huecos están ocupados. Olvida un equipo para emparejar otro. \(live)."
-            : "\(freeSlots) de \(total) huecos libres. El emparejamiento dura 60 s. \(live)."
+            ? String(localized: "Los \(total) huecos están ocupados. Olvida un equipo para emparejar otro. \(live).")
+            : String(localized: "\(freeSlots) de \(total) huecos libres. El emparejamiento dura 60 s. \(live).")
     }
 
     private func send(_ data: Data) {
