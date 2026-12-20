@@ -1,7 +1,7 @@
 import Foundation
 
 /// Spoken commands recognized at the end of a finalized dictation segment.
-enum VoiceCommand: Equatable {
+enum VoiceCommand: Codable, Hashable, Sendable {
     /// "enviar": send what was heard so far and keep listening.
     case send
     /// "borrar": discard what was heard so far.
@@ -163,5 +163,30 @@ enum VoiceCommand: Equatable {
     private static func clean<S: StringProtocol>(_ s: S) -> String {
         s.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: #"[\s,;:¿¡«(\"]+$"#, with: "", options: .regularExpression)
+    }
+}
+
+extension VoiceCommand {
+    /// The words that say this command, as the Historial shows it: «cambiar a mac», «intro».
+    func phrase(in lexicon: CommandLexicon = .current) -> String {
+        func builtin(_ kind: BuiltinCommand) -> String { lexicon.phrases[kind]?.first ?? kind.name }
+        switch self {
+        case .send: return builtin(.send)
+        case .clear: return builtin(.clear)
+        case .stop: return builtin(.stop)
+        case .key(.enter): return builtin(.enter)
+        case .key(.escape): return builtin(.escape)
+        case .key(.backspace): return "⌫"
+        case .switchTo(let spoken): return "\(lexicon.grammars.first?.switchWords ?? "cambiar a") \(spoken)"
+        case .shortcut(let shortcut): return shortcut.phrase
+        }
+    }
+
+    /// Running it again from the Historial does something: «enviar», «borrar» and «parar» only act on a dictation.
+    var canRepeat: Bool {
+        switch self {
+        case .key, .switchTo, .shortcut: true
+        case .send, .clear, .stop: false
+        }
     }
 }

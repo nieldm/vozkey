@@ -29,4 +29,22 @@ struct HistoryTests {
         #expect(store.record("   ") == nil)
         #expect(store.items.isEmpty)
     }
+
+    @Test func historySavedBeforeCommandsStillLoads() throws {
+        let defaults = UserDefaults(suiteName: "HistoryTests-\(UUID())")!
+        let old = #"[{"id":"9C1F3C1E-6E0B-4E43-9C0B-1D2C3B4A5F60","date":0,"text":"hola","state":"sent"}]"#
+        defaults.set(Data(old.utf8), forKey: "VozKeyHistory")
+        let store = HistoryStore(defaults: defaults)
+        #expect(store.items.map(\.text) == ["hola"])
+        #expect(store.items.first?.command == nil)
+    }
+
+    @Test func aCommandSurvivesRelaunch() {
+        let (store, defaults) = freshStore()
+        store.record(.switchTo("mac"), target: 2)
+        let reopened = HistoryStore(defaults: defaults)
+        #expect(reopened.items.first?.command == .switchTo("mac"))
+        #expect(reopened.items.first?.target == 2)
+        #expect(reopened.items.first?.state == .sent)
+    }
 }
