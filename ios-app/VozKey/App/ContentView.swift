@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: Hashable { case settings, paste, history, targets, pad }
+enum Screen: Hashable { case settings, paste, history, targets, pad, boardLog }
 
 struct ContentView: View {
     @Environment(\.theme) private var theme
@@ -27,11 +27,12 @@ struct ContentView: View {
                     switch screen {
                     case .settings:
                         SettingsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
-                                      postProcessor: PostProcessor.shared, targets: link.targets)
+                                      postProcessor: PostProcessor.shared, targets: link.targets, link: link)
                     case .paste: PasteView(link: link)
                     case .history: HistoryView(link: link, store: HistoryStore.shared)
                     case .targets: TargetsView(link: link)
                     case .pad: PadView(link: link, focus: activeFocus, store: PadStore.shared)
+                    case .boardLog: SimulatedBoardView(link: link)
                     }
                 }
                 .toolbar {
@@ -42,6 +43,9 @@ struct ContentView: View {
                             Button("Mando", systemImage: "gamecontroller") { showingMando = true }
                             Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
                             Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
+                            if link.simulated {
+                                Button("Registro", systemImage: "list.bullet.rectangle") { path.append(.boardLog) }
+                            }
                             Button("Ajustes", systemImage: "gearshape") { path.append(.settings) }
                         } label: {
                             Image(systemName: "line.3.horizontal")
@@ -152,7 +156,8 @@ struct ContentView: View {
         case .bluetoothOff: "Bluetooth apagado"
         case .searching: "Buscando VozKey…"
         case .connecting: "Conectando…"
-        case .ready: runner.polishing ? "Procesando…" : link.sending ? "Enviando…" : "VozKey conectado"
+        case .ready: runner.polishing ? "Procesando…" : link.sending ? "Enviando…"
+            : link.simulated ? "Placa simulada" : "VozKey conectado"
         }
     }
 

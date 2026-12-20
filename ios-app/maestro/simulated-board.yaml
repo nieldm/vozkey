@@ -1,0 +1,26 @@
+# The Placa simulada stands in for the board: what the app sends shows in the Registro.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: simulatedBoardToggle
+# The switch itself: a tap on the row's label does not flip it (#50).
+- tapOn:
+    id: simulatedBoardToggle
+    point: "90%,50%"
+- runFlow: back.yaml
+- assertVisible: "Placa simulada"
+# The A control on the main screen (Enter by default) sends without a keyboard in the way.
+- tapOn:
+    id: quick.a
+- tapOn:
+    id: menuButton
+- tapOn: "Registro"
+- assertVisible: "KEY_COMBO"
+- assertVisible: "Todos: Enter"
+- assertVisible: "Destino activo: Mac"

@@ -4,3 +4,4 @@ flows:
   - chat-apps.yaml
   - pad.yaml
   - mando.yaml
+  - simulated-board.yaml

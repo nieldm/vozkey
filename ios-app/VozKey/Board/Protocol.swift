@@ -55,6 +55,22 @@ enum VozKeyProtocol {
 
         static let length = 8
 
+        /// The state a board would report, built in place (the Placa simulada).
+        init(activeTarget: UInt8, connectedMask: UInt8, usbConnected: Bool) {
+            version = 3
+            self.activeTarget = activeTarget
+            self.connectedMask = connectedMask
+            self.usbConnected = usbConnected
+            battery = nil
+            typing = false
+            pairingOpen = false
+            physicalKeyboard = false
+            droppedChars = 0
+            droppedChunks = 0
+            asleep = false
+            pairingSecondsLeft = 0
+        }
+
         init(_ data: Data) throws {
             let b = [UInt8](data)
             guard b.count == Self.length else { throw ParseError.wrongLength(b.count) }
@@ -90,6 +106,18 @@ enum VozKeyProtocol {
         static let count = Int(VozKeyProtocol.slotCount) + 1
 
         var isUSB: Bool { id == VozKeyProtocol.usbTarget }
+
+        /// A paired slot built in place (the Placa simulada).
+        init(id: UInt8, connected: Bool, wakeOnly: Bool = false, icon: String, name: String) {
+            self.id = id
+            paired = true
+            self.connected = connected
+            chat = false
+            self.wakeOnly = wakeOnly
+            layout = nil
+            self.icon = icon
+            self.name = name
+        }
 
         init(_ data: Data) throws {
             let b = [UInt8](data)
