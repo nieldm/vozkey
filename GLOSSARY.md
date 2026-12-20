@@ -4,6 +4,10 @@ El iPhone maneja uno o más ordenadores a través de la placa VozKey: teclea, ca
 
 ## Language
 
+**Ordenador**:
+Cualquier aparato que recibe el teclado de la placa, tenga o no la app de escritorio. Sin ella, como en unas gafas Meta Quest, solo recibe el texto dictado y los atajos de teclado.
+_Avoid_: host, dispositivo
+
 **App abierta**:
 Una app con icono en el Dock de un ordenador, tal como la ve la página «Apps abiertas» del iPhone.
 _Avoid_: proceso, aplicación en ejecución
