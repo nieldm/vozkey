@@ -6,7 +6,14 @@ nonisolated enum DefaultPrompts {
     static func polish(english: Bool) -> String { english ? polishEnglish : polishSpanish }
     static func answer(english: Bool) -> String { english ? answerEnglish : answerSpanish }
 
-    /// Every language's default, to tell a saved default from an edited prompt.
+    /// Every language's default: a prompt saved before nil meant «Original» that is one of these becomes nil.
+    /// Added after the polish prompt when the person has a vocabulary.
+    static func vocabulary(_ words: [String], english: Bool) -> String {
+        let list = words.joined(separator: ", ")
+        return english ? "If a word sounds like one of these, write it this way: \(list)."
+            : "Si aparece una palabra parecida a una de estas, escríbela así: \(list)."
+    }
+
     static let allPolish = [polishSpanish, polishEnglish]
     static let allAnswer = [answerSpanish, answerEnglish]
 

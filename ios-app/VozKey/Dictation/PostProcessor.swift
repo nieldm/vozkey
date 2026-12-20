@@ -16,50 +16,71 @@ final class PostProcessor {
     private static let answerPromptKey = "VozKeyAnswerPrompt"
 
     var enabled: Bool {
-        didSet { UserDefaults.standard.set(enabled, forKey: Self.enabledKey) }
+        didSet { defaults.set(enabled, forKey: Self.enabledKey) }
     }
     /// Spellings the model should prefer ("Ragnaros", "SwiftUI", "nieldm").
     var vocabulary: [String] {
         didSet {
-            UserDefaults.standard.set(vocabulary, forKey: Self.vocabularyKey)
+            defaults.set(vocabulary, forKey: Self.vocabularyKey)
             ready = nil // its instructions carry the old vocabulary
         }
     }
     var model: PolishModel {
         didSet {
-            UserDefaults.standard.set(model.rawValue, forKey: Self.modelKey)
+            defaults.set(model.rawValue, forKey: Self.modelKey)
             ready = nil
         }
     }
-    /// What the model is told to do. The vocabulary is added after it.
-    var prompt: String {
+    /// The person's own prompt; nil uses the default of the dictation language (`defaultPrompt`),
+    /// so a saved «Original» follows the language and any change to the default text.
+    private(set) var customPrompt: String? {
         didSet {
-            UserDefaults.standard.set(prompt, forKey: Self.promptKey)
+            save(customPrompt, Self.promptKey)
             ready = nil
         }
     }
-    /// What the model is told when you say "procesa" first. See `answer`.
+    /// What the person's own "procesa" prompt says; nil uses `defaultAnswerPrompt`. See `answer`.
+    private(set) var customAnswerPrompt: String? {
+        didSet { save(customAnswerPrompt, Self.answerPromptKey) }
+    }
+
+    /// What the model is told to do. The vocabulary is added after it. Setting the default text
+    /// goes back to the default.
+    var prompt: String {
+        get { customPrompt ?? Self.defaultPrompt }
+        set { customPrompt = newValue == Self.defaultPrompt ? nil : newValue }
+    }
+    /// What the model is told when you say "procesa" first.
     var answerPrompt: String {
-        didSet { UserDefaults.standard.set(answerPrompt, forKey: Self.answerPromptKey) }
+        get { customAnswerPrompt ?? Self.defaultAnswerPrompt }
+        set { customAnswerPrompt = newValue == Self.defaultAnswerPrompt ? nil : newValue }
     }
     /// Rejects replies that change the words (see `plausible`). Off for prompts that rewrite.
     var filter: Bool {
-        didSet { UserDefaults.standard.set(filter, forKey: Self.filterKey) }
+        didSet { defaults.set(filter, forKey: Self.filterKey) }
     }
     /// Which model polished the last text and how long it took, for the latency label.
     var lastRun: (model: PolishModel, duration: Duration)?
 
-    var isDefaultPrompt: Bool { Self.isDefaultPrompt(prompt) }
-    var isDefaultAnswerPrompt: Bool { Self.isDefaultAnswerPrompt(answerPrompt) }
+    var isDefaultPrompt: Bool { customPrompt == nil }
+    var isDefaultAnswerPrompt: Bool { customAnswerPrompt == nil }
 
-    init() {
-        let defaults = UserDefaults.standard
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         enabled = defaults.bool(forKey: Self.enabledKey)
         vocabulary = defaults.stringArray(forKey: Self.vocabularyKey) ?? []
         model = defaults.string(forKey: Self.modelKey).flatMap(PolishModel.init) ?? .apple
-        prompt = defaults.string(forKey: Self.promptKey) ?? Self.defaultPrompt
         filter = defaults.object(forKey: Self.filterKey) as? Bool ?? true
-        answerPrompt = defaults.string(forKey: Self.answerPromptKey) ?? Self.defaultAnswerPrompt
+        // Before nil meant the default, the default text itself was saved: it becomes nil.
+        customPrompt = defaults.string(forKey: Self.promptKey).flatMap { DefaultPrompts.allPolish.contains($0) ? nil : $0 }
+        customAnswerPrompt = defaults.string(forKey: Self.answerPromptKey)
+            .flatMap { DefaultPrompts.allAnswer.contains($0) ? nil : $0 }
+    }
+
+    private let defaults: UserDefaults
+
+    private func save(_ value: String?, _ key: String) {
+        if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
     }
 
     /// Why the model cannot run, or nil when it can.
@@ -129,15 +150,12 @@ final class PostProcessor {
     /// The default for the current dictation language.
     static var defaultPrompt: String { DefaultPrompts.polish(english: DictationSettings.shared.language.promptsInEnglish) }
 
-    static func isDefaultPrompt(_ value: String) -> Bool { DefaultPrompts.allPolish.contains(value) }
-
     private var instructions: String {
         let language = DictationSettings.shared.language
-        let selected = isDefaultPrompt ? DefaultPrompts.polish(english: language.promptsInEnglish) : prompt
-        var s = language.instructions(from: selected)
+        var s = language.instructions(from: prompt)
         let words = vocabulary.filter { !$0.isEmpty }
         if !words.isEmpty {
-            s += "\nSi aparece una palabra parecida a una de estas, escríbela así: " + words.joined(separator: ", ") + "."
+            s += "\n" + DefaultPrompts.vocabulary(words, english: language.promptsInEnglish)
         }
         return s + model.instructionSuffix
     }

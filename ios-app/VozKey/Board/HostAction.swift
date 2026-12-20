@@ -11,25 +11,6 @@ struct HostAction: Codable, Hashable, Sendable {
         static let editable: [Kind] = [.openApp, .runShortcut, .volumeUp, .volumeDown, .mute, .setVolume,
                                        .audioOutput, .playPause, .next, .previous, .openURL]
 
-        var name: String {
-            switch self {
-            case .openApp: String(localized: "Abrir app")
-            case .runShortcut: String(localized: "Ejecutar atajo o comando")
-            case .volumeUp: String(localized: "Subir volumen")
-            case .volumeDown: String(localized: "Bajar volumen")
-            case .mute: String(localized: "Silenciar")
-            case .setVolume: String(localized: "Fijar volumen")
-            case .audioOutput: String(localized: "Salida de audio")
-            case .playPause: String(localized: "Play / pausa")
-            case .next: String(localized: "Siguiente")
-            case .previous: String(localized: "Anterior")
-            case .openURL: String(localized: "Abrir enlace")
-            case .activateApp: String(localized: "Cambiar a app")
-            case .focusWindow: String(localized: "Cambiar a ventana")
-            case .refresh: String(localized: "Actualizar apps")
-            }
-        }
-
         var symbol: String {
             switch self {
             case .openApp: "app"
@@ -49,18 +30,6 @@ struct HostAction: Codable, Hashable, Sendable {
             }
         }
 
-        /// What the argument means, or nil when the action takes none.
-        var argument: (label: String, example: String)? {
-            switch self {
-            case .openApp: (String(localized: "App"), "Safari")
-            case .runShortcut: (String(localized: "Atajo (Mac) o comando (Deck)"), String(localized: "Modo concentración"))
-            case .setVolume: (String(localized: "Volumen 0–100"), "30")
-            case .audioOutput: (String(localized: "Dispositivo"), "AirPods")
-            case .openURL: (String(localized: "Enlace"), "steam://rungameid/570")
-            case .activateApp: (String(localized: "Identificador de la app"), "com.apple.Safari")
-            default: nil
-            }
-        }
     }
 
     var kind: Kind

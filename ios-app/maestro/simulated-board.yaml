@@ -25,5 +25,5 @@ appId: com.nieldm.vozkey
     id: menuButton
 - tapOn: "Registro"
 - assertVisible: "KEY_COMBO"
-- assertVisible: "Todos: Enter"
+- assertVisible: "all: Enter"
 - assertVisible: "Destino activo: Mac"

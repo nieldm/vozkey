@@ -44,10 +44,27 @@ struct DictationSettingsTests {
         #expect(SpeechLanguage.english.instructions(from: "in {idioma}").hasPrefix("in English"))
     }
 
-    @Test func aSavedDefaultInEitherLanguageCountsAsOriginal() {
-        #expect(PostProcessor.isDefaultPrompt(DefaultPrompts.polishSpanish))
-        #expect(PostProcessor.isDefaultPrompt(DefaultPrompts.polishEnglish))
-        #expect(PostProcessor.isDefaultAnswerPrompt(DefaultPrompts.answerEnglish))
-        #expect(!PostProcessor.isDefaultPrompt(DefaultPrompts.polishSpanish + " Sé breve."))
+    @Test func aSavedDefaultInEitherLanguageBecomesOriginal() {
+        let defaults = UserDefaults(suiteName: "PromptTests.\(UUID())")!
+        defaults.set(DefaultPrompts.polishEnglish, forKey: "VozKeyPolishPrompt")
+        defaults.set(DefaultPrompts.answerSpanish, forKey: "VozKeyAnswerPrompt")
+        let processor = PostProcessor(defaults: defaults)
+        #expect(processor.isDefaultPrompt && processor.isDefaultAnswerPrompt)
+        #expect(processor.prompt == PostProcessor.defaultPrompt)
+    }
+
+    @Test func anEditedPromptIsSavedAndTheDefaultTextGoesBackToNil() {
+        let defaults = UserDefaults(suiteName: "PromptTests.\(UUID())")!
+        let processor = PostProcessor(defaults: defaults)
+        processor.prompt = DefaultPrompts.polishSpanish + " Sé breve."
+        #expect(!PostProcessor(defaults: defaults).isDefaultPrompt)
+        #expect(PostProcessor(defaults: defaults).prompt.hasSuffix("Sé breve."))
+        processor.prompt = PostProcessor.defaultPrompt
+        #expect(processor.isDefaultPrompt && defaults.string(forKey: "VozKeyPolishPrompt") == nil)
+    }
+
+    @Test func theVocabularyLineFollowsTheDictationLanguage() {
+        #expect(DefaultPrompts.vocabulary(["Ragnaros"], english: true) == "If a word sounds like one of these, write it this way: Ragnaros.")
+        #expect(DefaultPrompts.vocabulary(["Ragnaros"], english: false).hasPrefix("Si aparece una palabra parecida"))
     }
 }

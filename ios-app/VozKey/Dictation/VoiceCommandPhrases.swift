@@ -63,7 +63,8 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
-    var englishPhrases: [String] {
+    /// The phrases in English, heard when dictating in English or in Automático.
+    var defaultEnglishPhrases: [String] {
         switch self {
         case .send: ["send"]
         case .clear: ["delete", "clear", "cancel"]
@@ -75,13 +76,16 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
-/// The phrases that trigger each built-in command. A command missing from the saved data keeps its defaults,
-/// so a command added in a later version works without the user doing anything.
+/// The phrases that trigger each built-in command, in two editable lists: `phrases` (Spanish, also
+/// used for the languages without command words of their own) and `englishPhrases`. A command
+/// missing from the saved data keeps its defaults, so a command added in a later version works
+/// without the user doing anything. An empty list turns the command off in that language.
 @Observable
 final class VoiceCommandStore {
     static let shared = VoiceCommandStore()
 
     var phrases: [BuiltinCommand: [String]] { didSet { save() } }
+    var englishPhrases: [BuiltinCommand: [String]] { didSet { save() } }
 
     private let defaults: UserDefaults
     private let key: String
@@ -89,22 +93,41 @@ final class VoiceCommandStore {
     init(defaults: UserDefaults = .standard, key: String = "voiceCommands") {
         self.defaults = defaults
         self.key = key
-        let saved = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([BuiltinCommand: [String]].self, from: $0) } ?? [:]
-        phrases = Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, saved[$0] ?? $0.defaultPhrases) })
+        phrases = Self.load(defaults, key, \.defaultPhrases)
+        englishPhrases = Self.load(defaults, key + ".en", \.defaultEnglishPhrases)
     }
 
     func reset() {
-        phrases = Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, $0.defaultPhrases) })
+        phrases = Self.filled(\.defaultPhrases)
+        englishPhrases = Self.filled(\.defaultEnglishPhrases)
     }
 
+    /// The list a grammar edits.
+    subscript(grammar grammar: CommandLexicon.Grammar) -> [BuiltinCommand: [String]] {
+        get { grammar == .english ? englishPhrases : phrases }
+        set { if grammar == .english { englishPhrases = newValue } else { phrases = newValue } }
+    }
+
+    /// The phrases heard when dictating in `language`: those of each of its grammars.
     func phrases(for language: SpeechLanguage) -> [BuiltinCommand: [String]] {
-        guard language == .english || language == .auto else { return phrases }
+        let grammars = CommandLexicon.grammars(for: language)
         return Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { command in
-            (command, (phrases[command] ?? []) + command.englishPhrases)
+            (command, grammars.flatMap { self[grammar: $0][command] ?? [] })
         })
+    }
+
+    private static func filled(_ phrases: KeyPath<BuiltinCommand, [String]>) -> [BuiltinCommand: [String]] {
+        Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, $0[keyPath: phrases]) })
+    }
+
+    private static func load(_ defaults: UserDefaults, _ key: String,
+                             _ fallback: KeyPath<BuiltinCommand, [String]>) -> [BuiltinCommand: [String]] {
+        let saved = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([BuiltinCommand: [String]].self, from: $0) } ?? [:]
+        return Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, saved[$0] ?? $0[keyPath: fallback]) })
     }
 
     private func save() {
         if let data = try? JSONEncoder().encode(phrases) { defaults.set(data, forKey: key) }
+        if let data = try? JSONEncoder().encode(englishPhrases) { defaults.set(data, forKey: key + ".en") }
     }
 }

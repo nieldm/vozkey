@@ -98,7 +98,7 @@ struct MandoView: View {
 
     private var slotLabel: String {
         guard let slot else { return String(localized: "Elige un ordenador") }
-        return link.targets.first { $0.id == slot }?.label ?? String(localized: "Hueco \(slot + 1)")
+        return link.targets.first { $0.id == slot }?.label ?? VozKeyProtocol.Target.title(slot)
     }
 
     private var cross: some View {

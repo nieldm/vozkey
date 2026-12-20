@@ -38,7 +38,7 @@ struct SimulatedBoardTests {
         #expect(text.active == 1)
         #expect(text.writes == [Data([0x01, 0x80]) + Data("hola".utf8)])
         try board.receive(text: String(repeating: "a", count: 300), chatMaxChars: nil)
-        #expect(board.log.last?.summary.hasSuffix("(2 trozos)") == true)
+        #expect(board.log.last?.summary.hasSuffix("(2 chunks)") == true)
     }
 
     @Test func decodesKeysCombosAndActions() {
@@ -48,8 +48,8 @@ struct SimulatedBoardTests {
         board.receive(P.hostAction(target: 0, HostAction(kind: .openApp, argument: "Safari")))
         #expect(board.log.map(\.kind) == ["KEY", "KEY_COMBO", "HOST_ACTION"])
         #expect(board.log[0].summary == "enter")
-        #expect(board.log[1].summary.hasPrefix("Todos: "))
-        #expect(board.log[2].summary == "Mac: Abrir app «Safari»")
+        #expect(board.log[1].summary.hasPrefix("all: "))
+        #expect(board.log[2].summary == "Mac: openApp «Safari»")
     }
 
     @Test func refreshAnswersWithSampleAppsAtOnce() {

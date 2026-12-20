@@ -92,10 +92,11 @@ struct VoiceCommandHighlightTests {
 
     @Test func procesa_firstTakesTheRestAsTheQuestion() {
         let phrases = BuiltinCommand.allCases.reduce(into: [BuiltinCommand: [String]]()) { $0[$1] = $1.defaultPhrases }
-        #expect(VoiceCommand.question(in: "Procesa, suma dos más dos.", phrases: phrases) == "suma dos más dos")
-        #expect(VoiceCommand.question(in: "procesa", phrases: phrases) == "")
-        #expect(VoiceCommand.question(in: "la pregunta es si vienes", phrases: phrases) == nil)
-        #expect(VoiceCommand.askSpan(in: "  Procesa, suma", phrases: phrases) == 2..<9)
-        #expect(VoiceCommand.parse("procesa", phrases: phrases) == nil) // not a command at the end
+        let lexicon = CommandLexicon(phrases: phrases, grammars: [.spanish])
+        #expect(VoiceCommand.question(in: "Procesa, suma dos más dos.", lexicon: lexicon) == "suma dos más dos")
+        #expect(VoiceCommand.question(in: "procesa", lexicon: lexicon) == "")
+        #expect(VoiceCommand.question(in: "la pregunta es si vienes", lexicon: lexicon) == nil)
+        #expect(VoiceCommand.askSpan(in: "  Procesa, suma", lexicon: lexicon) == 2..<9)
+        #expect(VoiceCommand.parse("procesa", lexicon: lexicon) == nil) // not a command at the end
     }
 }

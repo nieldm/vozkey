@@ -51,7 +51,7 @@ extension VoiceCommand {
     /// `text` with abbreviations in yellow, a «procesa» in purple, and a leading «dile a <objetivo>»
     /// and the trailing command, if any, in the accent color.
     static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items,
-                            targets: [VozKeyProtocol.Target] = []) -> AttributedString {
+                            targets: [VozKeyProtocol.Target] = [], lexicon: CommandLexicon = .current) -> AttributedString {
         var out = AttributedString(text)
         func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
             out.characters.index(out.startIndex, offsetBy: span.lowerBound)
@@ -60,21 +60,19 @@ extension VoiceCommand {
         for span in Abbreviation.spans(text, abbreviations) {
             out[range(span)].foregroundColor = .yellow
         }
-        let language = DictationSettings.shared.language
-        let phrases = VoiceCommandStore.shared.phrases(for: language)
-        let directed = directed(text, targets: targets)
+        let directed = directed(text, targets: targets, lexicon: lexicon)
         if let directed {
             out[range(directed.span)].foregroundColor = .accentColor
             out[range(directed.span)].inlinePresentationIntent = .stronglyEmphasized
         }
         // «Procesa» opens the message, which comes after a «dile a».
         let offset = directed?.messageStart ?? 0
-        if let ask = askSpan(in: String(text.dropFirst(offset)), phrases: phrases) {
+        if let ask = askSpan(in: String(text.dropFirst(offset)), lexicon: lexicon) {
             let span = (ask.lowerBound + offset)..<(ask.upperBound + offset)
             out[range(span)].foregroundColor = .purple
             out[range(span)].inlinePresentationIntent = .stronglyEmphasized
         }
-        if let span = parseChain(text, phrases: phrases, language: language)?.span {
+        if let span = parseChain(text, lexicon: lexicon)?.span {
             out[range(span)].foregroundColor = .accentColor
             out[range(span)].inlinePresentationIntent = .stronglyEmphasized
         }

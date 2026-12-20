@@ -26,6 +26,14 @@ La búsqueda inicial halló 692 literales candidatos en Swift. Ese total es una 
 - Las etiquetas de teclas y del mando se revisan una a una: los grupos y explicaciones se localizan; los nombres grabados de teclas y controles se mantienen si describen el valor que recibe el host.
 - Cambiar la localización no debe migrar ni reescribir datos personalizados almacenados en `UserDefaults`.
 
+## Revisión tras #51 ([#52](https://github.com/nieldm/vozkey/issues/52))
+
+- **Board no conoce texto de interfaz.** Expone casos (`VozKeyLink.LinkError`, `HIDKey.Group`) e ids; `Text/BoardText.swift`, en Features, pone las palabras. El Registro de la Placa simulada anota en notación de protocolo («all: Enter», «Mac: openApp «Safari»»), como ya hacía con `TEXT` o `KEY_COMBO`.
+- **Los nombres sembrados se quedan en el idioma del primer arranque.** Los botones por defecto del Panel, la página «Panel», la disposición «Principal» y «Copia de…» se guardan traducidos la primera vez y no siguen al idioma de la app si cambia después. Son datos que la persona renombra y edita, como cualquier otro; traducirlos al mostrarlos obligaría a distinguir un nombre por defecto de uno escrito igual a mano. Se acepta.
+- **Las frases de los comandos viven en un `CommandLexicon`** con la gramática de «cambiar a» / «switch to» y de los destinos («hueco dos», «slot two», artículos). Se construye entero a partir del idioma de dictado, y por defecto sigue el de Ajustes: nadie se queda en español por olvidar un parámetro.
+- **Las frases inglesas son una lista editable más.** Español usa las españolas, Inglés solo las inglesas y Automático las dos. Vaciar una lista desactiva el comando en ese idioma, así que «cancel» o «clear» se pueden quitar del Automático. La pantalla de comandos muestra las del idioma de dictado.
+- **«Original» es `nil`.** Un prompt sin editar no se guarda: se usa el predeterminado del idioma de dictado. Al arrancar, un prompt guardado que coincide con un predeterminado pasa a `nil`.
+
 ## Referencias
 
 - [Inventario de localización iOS](../design/ios-localization-inventory.md)

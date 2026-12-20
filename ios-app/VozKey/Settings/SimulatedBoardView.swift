@@ -49,7 +49,7 @@ struct SimulatedBoardView: View {
             }
             .font(theme.fonts.caption.monospacedDigit())
             Text(entry.summary).font(theme.fonts.body)
-            Text("Destino activo: \(link.simulator?.name(entry.active) ?? "")")
+            Text("Destino activo: \(targetName(entry.active))")
                 .font(theme.fonts.caption)
                 .foregroundStyle(theme.palette.secondaryText)
             if expanded.contains(entry.id), let simulator = link.simulator {
@@ -58,6 +58,11 @@ struct SimulatedBoardView: View {
                 }
             }
         }
+    }
+
+    /// "Mac", "Hueco 4", "USB" or "Todos".
+    private func targetName(_ id: UInt8) -> String {
+        link.simulator?.targets.first { $0.id == id }?.title ?? VozKeyProtocol.Target.title(id)
     }
 
     /// "+120 ms" since the write before, empty for the first.
