@@ -15,6 +15,7 @@ Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data fro
 Design     Theme and the VK* components
 ```
 
+- **Board** knows nothing about features or languages: it exposes cases and ids (`LinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
 - **Board** knows nothing about features. Features reach the board only through `VozKeyLink` and the message builders in `VozKeyProtocol`.
 - **Design** knows nothing about features or the board.
 - **A view never builds or sends a board message itself.** It calls a runner (`PadRunner`, `CommandRunner`) that does. Runners hold no UI and are testable with a fake link.
@@ -38,7 +39,7 @@ VozKey/
   Board/       Protocol, VozKeyLink, ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme
-  Dictation/   Dictation, DictationActivity, VoiceCommand, CommandRunner*, PostProcessor,
+  Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor,
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
@@ -46,6 +47,7 @@ VozKey/
                MandoRunner, MandoSweep (every input in turn, for testing), MandoHoldView (holding Botones de mando),
                MandoView (the whole Mando on screen)
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles
+  Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension

@@ -128,7 +128,7 @@ struct ContentView: View {
                 activity.end(success: false, message: dictation.lastError ?? "Error")
             }
         }
-        .onChange(of: link.lastError) { _, error in if let error { status = error } }
+        .onChange(of: link.lastError) { _, error in if let error { status = error.localizedDescription } }
         .onChange(of: activeFocus, initial: true) { _, app in FocusProfiles.shared.current = app }
         .onChange(of: link.focus, initial: true) { _, focus in runner.followChat(focus) }
         .onChange(of: activeTarget) { _, t in

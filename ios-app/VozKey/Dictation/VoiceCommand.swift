@@ -19,25 +19,23 @@ enum VoiceCommand: Equatable {
     /// If `text` ends with a command, returns it and the text before it, trimmed.
     /// Case, accents and trailing punctuation are ignored.
     static func parse(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
-                      phrases: [BuiltinCommand: [String]] = VoiceCommandStore.shared.phrases,
-                      language: SpeechLanguage = .spanish)
+                      lexicon: CommandLexicon = .current)
         -> (command: VoiceCommand, before: String)? {
-        match(text, shortcuts: shortcuts, phrases: phrases, language: language).map { ($0.command, $0.before) }
+        match(text, shortcuts: shortcuts, lexicon: lexicon).map { ($0.command, $0.before) }
     }
 
     /// Every command at the end of `text`, in spoken order: "haz esto intro enviar" gives
     /// [intro, enviar] and "haz esto". "cambiar a" ends a chain (it takes the rest as the name),
     /// and "borrar" only counts alone, since it discards the text.
     static func parseChain(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
-                           phrases: [BuiltinCommand: [String]] = VoiceCommandStore.shared.phrases,
-                           language: SpeechLanguage = .spanish)
+                           lexicon: CommandLexicon = .current)
         -> (commands: [VoiceCommand], before: String, span: Range<Int>)? {
         var commands: [VoiceCommand] = []
         var before = text
         var start = 0
         var end = 0
         var rest = text
-        while let m = match(rest, shortcuts: shortcuts, phrases: phrases, language: language) {
+        while let m = match(rest, shortcuts: shortcuts, lexicon: lexicon) {
             if case .switchTo = m.command, !commands.isEmpty { break }
             commands.insert(m.command, at: 0)
             if commands.count == 1 { end = m.span.upperBound }
@@ -49,15 +47,14 @@ enum VoiceCommand: Equatable {
         guard !commands.isEmpty else { return nil }
         // "borrar" inside a chain is a word, not a command: only the last command counts.
         if commands.count > 1, commands.contains(.clear) {
-            return match(text, shortcuts: shortcuts, phrases: phrases, language: language).map { ([$0.command], $0.before, $0.span) }
+            return match(text, shortcuts: shortcuts, lexicon: lexicon).map { ([$0.command], $0.before, $0.span) }
         }
         return (commands, before, start..<end)
     }
 
     /// Like `parse`, plus where the command sits in `text` as character offsets, for highlighting.
     static func match(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
-                      phrases: [BuiltinCommand: [String]] = VoiceCommandStore.shared.phrases,
-                      language: SpeechLanguage = .spanish)
+                      lexicon: CommandLexicon = .current)
         -> (command: VoiceCommand, before: String, span: Range<Int>)? {
         let lead = text.prefix { $0.isWhitespace || $0.isNewline }.count
         // Only trailing punctuation goes: a leading "¿" or "¡" belongs to the text.
@@ -73,18 +70,13 @@ enum VoiceCommand: Equatable {
         }.map(\.element)
         // Built-in phrases, longest first. Those of several words go before "cambiar a", as
         // "dejar de escuchar" always did; single words after, so "cambiar a mac enviar" names "mac enviar".
-        let builtins = phrases.flatMap { kind, list in kind.command.map { command in list.map { ($0, command) } } ?? [] }
+        let builtins = lexicon.phrases.flatMap { kind, list in kind.command.map { command in list.map { ($0, command) } } ?? [] }
             .sorted { $0.0.count > $1.0.count }
         let candidates = ordered.map { ($0.phrase, VoiceCommand.shortcut($0)) }
             + builtins.filter { $0.0.contains(" ") }
         if let m = tailMatch(candidates, in: trimmed, words: spokenWords, lead: lead) { return m }
 
-        let switchPatterns: [String] = switch language {
-        case .english: [#"(^|\s)switch\s+to\s+\S.*$"#]
-        case .auto: [#"(^|\s)cambia(r)?\s+a(l)?\s+\S.*$"#, #"(^|\s)switch\s+to\s+\S.*$"#]
-        default: [#"(^|\s)cambia(r)?\s+a(l)?\s+\S.*$"#]
-        }
-        for pattern in switchPatterns {
+        for pattern in lexicon.grammars.map(\.switchPattern) {
             guard let m = trimmed.range(of: pattern, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) else { continue }
             let phrase = trimmed[m].trimmingCharacters(in: .whitespaces)
             let spoken = phrase.replacingOccurrences(of: #"^\S+\s+\S+\s+"#, with: "", options: .regularExpression)
@@ -111,15 +103,15 @@ enum VoiceCommand: Equatable {
 
     /// "Procesa, suma dos más dos" → "suma dos más dos": the request after a leading "procesa",
     /// empty when nothing follows it, nil when the text does not start with one of its phrases.
-    static func question(in text: String, phrases: [BuiltinCommand: [String]] = VoiceCommandStore.shared.phrases) -> String? {
-        guard let span = askSpan(in: text, phrases: phrases) else { return nil }
+    static func question(in text: String, lexicon: CommandLexicon = .current) -> String? {
+        guard let span = askSpan(in: text, lexicon: lexicon) else { return nil }
         return String(text.dropFirst(span.upperBound)).trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
     }
 
     /// Where the leading "procesa" sits in `text`, as character offsets, for highlighting.
-    static func askSpan(in text: String, phrases: [BuiltinCommand: [String]] = VoiceCommandStore.shared.phrases) -> Range<Int>? {
+    static func askSpan(in text: String, lexicon: CommandLexicon = .current) -> Range<Int>? {
         let spoken = text.split(whereSeparator: \.isWhitespace)
-        for phrase in phrases[.ask] ?? [] {
+        for phrase in lexicon.phrases[.ask] ?? [] {
             let words = fold(phrase).split(separator: " ")
             guard !words.isEmpty, words.count <= spoken.count,
                   spoken.prefix(words.count).map({ fold($0) }) == words.map(String.init) else { continue }
@@ -146,16 +138,17 @@ enum VoiceCommand: Equatable {
         }
     }
 
-    /// The target id a spoken name refers to: "todos", a slot's name, "hueco N", or "usb".
-    static func resolve(_ spoken: String, in targets: [VozKeyProtocol.Target], language: SpeechLanguage = .spanish) -> UInt8? {
-        let articles = language == .english ? #"^(the)\s+"# : #"^(el|la|los|las|the)\s+"#
-        let s = fold(spoken).replacingOccurrences(of: articles, with: "", options: .regularExpression)
-        if ["todos", "todas", "broadcast", "all", "everyone"].contains(s) { return VozKeyProtocol.broadcastTarget }
+    /// The target id a spoken name refers to: «todos», a slot's name, «hueco N» or «usb»
+    /// (in English «all», «slot N»), with or without an article.
+    static func resolve(_ spoken: String, in targets: [VozKeyProtocol.Target], lexicon: CommandLexicon = .current) -> UInt8? {
+        let grammars = lexicon.grammars
+        let articles = grammars.flatMap(\.articles).joined(separator: "|")
+        let s = fold(spoken).replacingOccurrences(of: #"^(\#(articles))\s+"#, with: "", options: .regularExpression)
+        if s == "broadcast" || grammars.contains(where: { $0.allWords.contains(s) }) { return VozKeyProtocol.broadcastTarget }
         if s == "usb" { return VozKeyProtocol.usbTarget }
-        let numbers = ["1": 0, "one": 0, "uno": 0, "2": 1, "two": 1, "dos": 1, "3": 2, "three": 2, "tres": 2, "4": 3, "four": 3, "cuatro": 3]
-        let prefixes = language == .english ? ["slot "] : ["hueco ", "slot "]
-        for prefix in prefixes where s.hasPrefix(prefix) {
-            if let n = numbers[String(s.dropFirst(prefix.count))] { return UInt8(n) }
+        for grammar in grammars where s.hasPrefix(grammar.slotWord + " ") {
+            let n = String(s.dropFirst(grammar.slotWord.count + 1))
+            if let i = grammar.numbers.firstIndex(of: n) ?? Int(n).map({ $0 - 1 }), (0..<4).contains(i) { return UInt8(i) }
         }
         let named = targets.filter { !$0.isUSB && !$0.name.isEmpty }
         return (named.first { fold($0.name) == s } ?? named.first { fold($0.name).contains(s) })?.id

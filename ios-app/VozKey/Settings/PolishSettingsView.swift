@@ -35,14 +35,14 @@ struct PolishSettingsView: View {
                     NavigationLink {
                         PromptEditor(title: "Prompt", prompt: $postProcessor.prompt, original: PostProcessor.defaultPrompt)
                     } label: {
-                        LabeledContent("Prompt", value: postProcessor.isDefaultPrompt ? "Original" : "Editado")
+                        LabeledContent("Prompt", value: postProcessor.isDefaultPrompt ? String(localized: "Original") : String(localized: "Editado"))
                     }
                     NavigationLink {
                         PromptEditor(title: "Prompt de respuesta", prompt: $postProcessor.answerPrompt,
                                      original: PostProcessor.defaultAnswerPrompt)
                     } label: {
                         LabeledContent("Prompt de respuesta",
-                                       value: postProcessor.isDefaultAnswerPrompt ? "Original" : "Editado")
+                                       value: postProcessor.isDefaultAnswerPrompt ? String(localized: "Original") : String(localized: "Editado"))
                     }
                     NavigationLink {
                         VocabularyEditor(words: $postProcessor.vocabulary)

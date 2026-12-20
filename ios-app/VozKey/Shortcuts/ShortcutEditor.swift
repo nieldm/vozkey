@@ -145,9 +145,9 @@ private struct ComboEditor: View {
                 modifier("⌘", "Cmd", KeyCombo.gui)
             }
             Picker("Tecla", selection: $combo.key) {
-                ForEach(HIDKey.groups, id: \.self) { group in
-                    Section(HIDKey.localizedGroup(group)) {
-                        ForEach(HIDKey.all.filter { $0.group == group }, id: \.code) { Text($0.label).tag($0.code) }
+                ForEach(HIDKey.Group.allCases, id: \.self) { group in
+                    Section(group.name) {
+                        ForEach(HIDKey.all.filter { $0.group == group }, id: \.code) { Text($0.title).tag($0.code) }
                     }
                 }
             }

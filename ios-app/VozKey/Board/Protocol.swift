@@ -137,12 +137,6 @@ enum VozKeyProtocol {
             String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
         }
 
-        /// The name, falling back to "Hueco N" (or "USB") when unnamed.
-        var title: String { name.isEmpty ? (isUSB ? "USB" : String(localized: "Hueco \(id + 1)")) : name }
-
-        /// "icon name", falling back to "Hueco N" (or "USB") when unnamed.
-        var label: String { icon.isEmpty ? title : "\(icon) \(title)" }
-
         /// Parses whole records: a read gives all of them (slots 0-7, then USB), a notification
         /// as many as fit the MTU.
         static func list(_ data: Data) throws -> [Target] {

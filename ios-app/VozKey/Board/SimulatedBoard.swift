@@ -57,7 +57,7 @@ struct SimulatedBoard {
     mutating func receive(text: String, chatMaxChars: Int?, at date: Date = Date()) throws {
         for part in VozKeyProtocol.textMessages(text, maxChars: chatMaxChars) {
             let chunks = try VozKeyProtocol.textChunks(part, maxWrite: Self.maxWrite)
-            let pieces = chunks.count == 1 ? "" : " (\(chunks.count) trozos)"
+            let pieces = chunks.count == 1 ? "" : " (\(chunks.count) chunks)"
             note("TEXT", "«\(part)»\(pieces)", chunks, at: date)
         }
     }
@@ -81,12 +81,12 @@ struct SimulatedBoard {
             note("KEY", key, [data], at: date)
         case 0x0D:
             let steps = stride(from: 2, to: b.count - 1, by: 2)
-                .map { KeyCombo(modifiers: b[$0], key: b[$0 + 1]).display }.joined(separator: " → ")
+                .map { KeyCombo(modifiers: b[$0], key: b[$0 + 1]).symbols }.joined(separator: " → ")
             note("KEY_COMBO", "\(name(arg)): \(steps)", [data], at: date)
         case 0x0E:
             let kind = b.count > 2 ? HostAction.Kind(rawValue: b[2]) : nil
             let argument = String(decoding: b.dropFirst(3), as: UTF8.self)
-            let what = (kind?.name ?? "acción \(b.count > 2 ? b[2] : 0)") + (argument.isEmpty ? "" : " «\(argument)»")
+            let what = (kind.map { "\($0)" } ?? "\(b.count > 2 ? b[2] : 0)") + (argument.isEmpty ? "" : " «\(argument)»")
             note("HOST_ACTION", "\(name(arg)): \(what)", [data], at: date)
             if kind == .refresh { return apps(for: arg) }
         case 0x0F:
@@ -112,10 +112,13 @@ struct SimulatedBoard {
         date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute().second().secondFraction(.fractional(3)))
     }
 
-    /// "Mac", "Hueco 4", "USB" or "Todos".
+    /// The log names targets the way the protocol does: "Mac", "slot 4", "USB" or "all".
+    /// The Registro screen puts the interface names on top (`SimulatedBoardView`).
     func name(_ id: UInt8) -> String {
-        if id == VozKeyProtocol.broadcastTarget { return "Todos" }
-        return targets.first { $0.id == id }?.title ?? (id == VozKeyProtocol.usbTarget ? "USB" : "Hueco \(id + 1)")
+        if id == VozKeyProtocol.broadcastTarget { return "all" }
+        if id == VozKeyProtocol.usbTarget { return "USB" }
+        let name = targets.first { $0.id == id }?.name ?? ""
+        return name.isEmpty ? "slot \(id + 1)" : name
     }
 
     func hex(_ data: Data) -> String { data.map { hex($0) }.joined(separator: " ") }

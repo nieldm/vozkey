@@ -194,10 +194,7 @@ final class Dictation {
     }
 
     private func handleCommand() {
-        let language = DictationSettings.shared.language
-        guard let (commands, before, _) = VoiceCommand.parseChain(
-            finalized, phrases: VoiceCommandStore.shared.phrases(for: language), language: language
-        ) else { return }
+        guard let (commands, before, _) = VoiceCommand.parseChain(finalized) else { return }
         finalized = ""
         lastCommand = commands.last
         onCommand?(commands, before)

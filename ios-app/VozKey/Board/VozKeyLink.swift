@@ -24,7 +24,7 @@ final class VozKeyLink: NSObject {
     }
 
     private(set) var state: State = .bluetoothOff
-    private(set) var lastError: String?
+    private(set) var lastError: LinkError?
     private(set) var sending = false
     /// Last values the board notified. Never edited locally.
     private(set) var status: VozKeyProtocol.Status?
@@ -235,15 +235,11 @@ final class VozKeyLink: NSObject {
         focus = [:]
     }
 
-    enum LinkError: LocalizedError {
-        case notConnected, busy, typingTimeout
-        var errorDescription: String? {
-            switch self {
-            case .notConnected: String(localized: "VozKey no está conectado")
-            case .busy: String(localized: "Ya se está enviando un mensaje")
-            case .typingTimeout: String(localized: "La placa no terminó de escribir")
-            }
-        }
+    /// What went wrong; the interface words it (Features).
+    enum LinkError: Error, Equatable {
+        case notConnected, busy, typingTimeout, noService, noCommand, invalidResponse
+        /// An error from Core Bluetooth, already in the system's language.
+        case system(String)
     }
 }
 
@@ -274,7 +270,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        lastError = error?.localizedDescription
+        lastError = error.map { .system($0.localizedDescription) }
         startSearching()
     }
 
@@ -292,7 +288,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
 extension VozKeyLink: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let service = peripheral.services?.first(where: { $0.uuid == VozKeyProtocol.service }) else {
-            lastError = String(localized: "La placa no expone el servicio VozKey")
+            lastError = .noService
             return
         }
         peripheral.discoverCharacteristics(
@@ -304,7 +300,7 @@ extension VozKeyLink: CBPeripheralDelegate {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         command = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.command })
         state = command == nil ? .connecting : .ready
-        lastError = command == nil ? String(localized: "Falta la característica command") : nil
+        lastError = command == nil ? .noCommand : nil
         for c in service.characteristics ?? [] where c.uuid == VozKeyProtocol.status || c.uuid == VozKeyProtocol.targets {
             peripheral.setNotifyValue(true, for: c)
             peripheral.readValue(for: c)
@@ -331,7 +327,7 @@ extension VozKeyLink: CBPeripheralDelegate {
             default: break
             }
         } catch {
-            lastError = String(localized: "Respuesta no válida de la placa")
+            lastError = .invalidResponse
         }
     }
 
@@ -359,7 +355,7 @@ extension VozKeyLink: CBPeripheralDelegate {
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         if let error {
-            lastError = error.localizedDescription
+            lastError = .system(error.localizedDescription)
             finishSend(error)
         } else {
             writeNext()

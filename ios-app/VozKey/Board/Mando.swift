@@ -6,28 +6,6 @@ enum MandoButton: String, Codable, CaseIterable, Hashable, Sendable {
     case a, b, x, y, lb, rb, lt, rt, back, start, leftStick, rightStick, guide
     case up, down, left, right
 
-    var name: String {
-        switch self {
-        case .a: "A"
-        case .b: "B"
-        case .x: "X"
-        case .y: "Y"
-        case .lb: "LB"
-        case .rb: "RB"
-        case .lt: "LT"
-        case .rt: "RT"
-        case .back: "Back"
-        case .start: "Start"
-        case .leftStick: String(localized: "Clic stick izquierdo")
-        case .rightStick: String(localized: "Clic stick derecho")
-        case .guide: "Guide"
-        case .up: String(localized: "Cruceta arriba")
-        case .down: String(localized: "Cruceta abajo")
-        case .left: String(localized: "Cruceta izquierda")
-        case .right: String(localized: "Cruceta derecha")
-        }
-    }
-
     /// Bit in the report's 16 button bits; nil for a cross arm.
     var bit: Int? {
         switch self {
