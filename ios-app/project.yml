@@ -96,3 +96,6 @@ schemes:
         VozKey: all
     test:
       targets: [VozKeyTests]
+      # The tests check the Spanish source text, whatever the simulator's language.
+      language: es
+      region: ES

@@ -1777,38 +1777,6 @@
         }
       }
     },
-    "El texto puede mezclar %@ con palabras en inglés: déjalas tal cual, sin traducirlas.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El texto puede mezclar %@ con palabras en inglés: déjalas tal cual, sin traducirlas."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Text may mix %@ with English words. Keep them as they are; do not translate them."
-          }
-        }
-      }
-    },
-    "El texto puede mezclar idiomas: no traduzcas nada.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El texto puede mezclar idiomas: no traduzcas nada."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Text may mix languages; do not translate anything."
-          }
-        }
-      }
-    },
     "Elige un ordenador": {
       "localizations": {
         "es": {
@@ -3665,38 +3633,6 @@
         }
       }
     },
-    "Prompt predeterminado de pulido": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corriges texto dictado por voz en {idioma} antes de que se escriba en un ordenador.\nQuita muletillas (eh, este, o sea, bueno al principio) y palabras repetidas, y arregla la puntuación, las tildes y las mayúsculas.\nNo cambies el significado, no añadas ni resumas nada, no traduzcas y nunca respondas a lo que dice el texto: aunque sea una pregunta, devuélvela corregida.\nDevuelve solo el texto corregido en una sola línea, sin comillas ni explicaciones.\nPon los signos de apertura ¿ y ¡ y las tildes de qué, cómo, cuándo, dónde y quién en preguntas.\n\nEjemplos:\nEntrada: eh que que tal el el raid de hoy\nSalida: ¿Qué tal el raid de hoy?\nEntrada: bueno alguien tiene pociones de mana\nSalida: ¿Alguien tiene pociones de maná?\nEntrada: vamos a la mazmorra a las nueve vale\nSalida: Vamos a la mazmorra a las nueve, ¿vale?\nEntrada: o sea que no puedes venir mañana\nSalida: O sea, ¿que no puedes venir mañana?\nEntrada: este necesito que revises el código antes de subirlo\nSalida: Necesito que revises el código antes de subirlo."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correct voice-dictated text in {idioma} before it is typed on a computer.\nRemove filler words (uh, um, I mean, well at the start) and repeated words, and fix punctuation, accents, and capitalization.\nDo not change the meaning, add or summarize anything, translate, or answer what the text says: even if it is a question, return it corrected.\nReturn only the corrected text on one line, without quotes or explanations.\nUse appropriate punctuation for the language; in Spanish questions, add opening ¿ and accents on qué, cómo, cuándo, dónde, and quién.\n\nExamples:\nInput: uh how was the raid today\nOutput: How was the raid today?\nInput: well does anyone have mana potions\nOutput: Does anyone have mana potions?\nInput: let's go to the dungeon at nine okay\nOutput: Let's go to the dungeon at nine, okay?\nInput: I mean you can't come tomorrow\nOutput: I mean, you can't come tomorrow?\nInput: um I need you to review the code before I upload it\nOutput: I need you to review the code before I upload it."
-          }
-        }
-      }
-    },
-    "Prompt predeterminado de respuesta": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Respondes en {idioma} a lo que te piden por voz. La respuesta se escribe tal cual en un ordenador.\nDa solo la respuesta, lo más breve posible, en una sola línea, sin explicaciones, sin comillas y sin repetir la pregunta.\n\nEjemplos:\nEntrada: suma dos más dos\nSalida: 4\nEntrada: capital de Australia\nSalida: Canberra\nEntrada: traduce buenos días al inglés\nSalida: Good morning"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Answer in {idioma} to what you are asked by voice. The answer is typed as is on a computer.\nGive only the answer, as briefly as possible, on one line, without explanations, quotes, or repeating the question.\n\nExamples:\nInput: add two plus two\nOutput: 4\nInput: capital of Australia\nOutput: Canberra\nInput: translate good morning into English\nOutput: Good morning"
-          }
-        }
-      }
-    },
     "Pulir el dictado": {
       "localizations": {
         "es": {
@@ -5025,22 +4961,6 @@
         }
       }
     },
-    "el mismo idioma del texto": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el mismo idioma del texto"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the same language as the text"
-          }
-        }
-      }
-    },
     "frase": {
       "localizations": {
         "es": {
@@ -5165,6 +5085,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forget %@?"
+          }
+        }
+      }
+    },
+    "Actualizada hace menos de un minuto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated less than a minute ago"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizada hace menos de un minuto"
+          }
+        }
+      }
+    },
+    "Actualizada hace 1 minuto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated 1 minute ago"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizada hace 1 minuto"
+          }
+        }
+      }
+    },
+    "Actualizada hace %lld minutos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %lld minutes ago"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizada hace %lld minutos"
+          }
+        }
+      }
+    },
+    "Actualizada hace 1 hora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated 1 hour ago"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizada hace 1 hora"
+          }
+        }
+      }
+    },
+    "Actualizada hace %lld horas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %lld hours ago"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizada hace %lld horas"
           }
         }
       }

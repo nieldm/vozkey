@@ -35,4 +35,19 @@ struct DictationSettingsTests {
         #expect(SpeechLanguage.auto.instructions(from: "en {idioma}").hasPrefix("en el mismo idioma del texto"))
         #expect(SpeechLanguage.auto.code == nil && SpeechLanguage.english.code == "en")
     }
+
+    @Test func defaultPromptsFollowTheDictationLanguageNotTheAppLanguage() {
+        #expect(SpeechLanguage.english.promptsInEnglish)
+        #expect(!SpeechLanguage.spanish.promptsInEnglish && !SpeechLanguage.french.promptsInEnglish)
+        #expect(DefaultPrompts.polish(english: true).hasPrefix("Correct voice-dictated text"))
+        #expect(DefaultPrompts.answer(english: false).hasPrefix("Respondes en {idioma}"))
+        #expect(SpeechLanguage.english.instructions(from: "in {idioma}").hasPrefix("in English"))
+    }
+
+    @Test func aSavedDefaultInEitherLanguageCountsAsOriginal() {
+        #expect(PostProcessor.isDefaultPrompt(DefaultPrompts.polishSpanish))
+        #expect(PostProcessor.isDefaultPrompt(DefaultPrompts.polishEnglish))
+        #expect(PostProcessor.isDefaultAnswerPrompt(DefaultPrompts.answerEnglish))
+        #expect(!PostProcessor.isDefaultPrompt(DefaultPrompts.polishSpanish + " Sé breve."))
+    }
 }

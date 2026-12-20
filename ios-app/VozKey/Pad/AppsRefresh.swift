@@ -62,7 +62,14 @@ final class AppsRefresh {
 extension AppsRefresh {
     /// "Actualizada hace …" in whole minutes, so the screen redraws once a minute, not every second.
     nonisolated static func updatedAgo(_ date: Date, now: Date) -> String {
-        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
+        let minutes = Int(now.timeIntervalSince(date) / 60)
+        switch minutes {
+        case ..<1: return String(localized: "Actualizada hace menos de un minuto")
+        case 1: return String(localized: "Actualizada hace 1 minuto")
+        case ..<60: return String(localized: "Actualizada hace \(minutes) minutos")
+        case 60..<120: return String(localized: "Actualizada hace 1 hora")
+        default: return String(localized: "Actualizada hace \(minutes / 60) horas")
+        }
     }
 }
 

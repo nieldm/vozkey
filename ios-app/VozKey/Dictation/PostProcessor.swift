@@ -50,7 +50,7 @@ final class PostProcessor {
     var lastRun: (model: PolishModel, duration: Duration)?
 
     var isDefaultPrompt: Bool { Self.isDefaultPrompt(prompt) }
-    var isDefaultAnswerPrompt: Bool { isDefaultAnswerPrompt(answerPrompt) }
+    var isDefaultAnswerPrompt: Bool { Self.isDefaultAnswerPrompt(answerPrompt) }
 
     init() {
         let defaults = UserDefaults.standard
@@ -126,18 +126,14 @@ final class PostProcessor {
 
     // MARK: Model
 
-    private static let defaultPromptKey = "Prompt predeterminado de pulido"
-    static var defaultPromptSource: String { String(localized: defaultPromptKey, locale: Locale(identifier: "es")) }
-    static var defaultPrompt: String { String(localized: defaultPromptKey) }
-    static func defaultPrompt(locale: Locale) -> String { String(localized: defaultPromptKey, locale: locale) }
+    /// The default for the current dictation language.
+    static var defaultPrompt: String { DefaultPrompts.polish(english: DictationSettings.shared.language.promptsInEnglish) }
 
-    static func isDefaultPrompt(_ value: String) -> Bool {
-        value == defaultPromptSource || value == defaultPrompt || value == defaultPrompt(locale: Locale(identifier: "en"))
-    }
+    static func isDefaultPrompt(_ value: String) -> Bool { DefaultPrompts.allPolish.contains(value) }
 
     private var instructions: String {
         let language = DictationSettings.shared.language
-        let selected = isDefaultPrompt ? Self.defaultPrompt(locale: language.promptLocale) : prompt
+        let selected = isDefaultPrompt ? DefaultPrompts.polish(english: language.promptsInEnglish) : prompt
         var s = language.instructions(from: selected)
         let words = vocabulary.filter { !$0.isEmpty }
         if !words.isEmpty {

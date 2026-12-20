@@ -2,15 +2,10 @@ import Foundation
 
 /// "procesa suma dos más dos" → "4": the model answers instead of correcting.
 extension PostProcessor {
-    private static let defaultAnswerPromptKey = "Prompt predeterminado de respuesta"
-    static var defaultAnswerPromptSource: String { String(localized: defaultAnswerPromptKey, locale: Locale(identifier: "es")) }
-    static var defaultAnswerPrompt: String { String(localized: defaultAnswerPromptKey) }
-    static func defaultAnswerPrompt(locale: Locale) -> String { String(localized: defaultAnswerPromptKey, locale: locale) }
+    /// The default for the current dictation language.
+    static var defaultAnswerPrompt: String { DefaultPrompts.answer(english: DictationSettings.shared.language.promptsInEnglish) }
 
-    func isDefaultAnswerPrompt(_ value: String) -> Bool {
-        value == Self.defaultAnswerPromptSource || value == Self.defaultAnswerPrompt
-            || value == Self.defaultAnswerPrompt(locale: Locale(identifier: "en"))
-    }
+    static func isDefaultAnswerPrompt(_ value: String) -> Bool { DefaultPrompts.allAnswer.contains(value) }
 
     /// Answers can be longer than corrections, so they get more time.
     static let answerTimeout: Duration = .seconds(10)
@@ -21,7 +16,7 @@ extension PostProcessor {
         guard unavailableReason == nil else { return nil }
         let start = ContinuousClock.now
         let language = DictationSettings.shared.language
-        let selected = isDefaultAnswerPrompt ? Self.defaultAnswerPrompt(locale: language.promptLocale) : answerPrompt
+        let selected = isDefaultAnswerPrompt ? DefaultPrompts.answer(english: language.promptsInEnglish) : answerPrompt
         let session = makeSession(instructions: language.instructions(from: selected) + model.instructionSuffix)
         let reply = await Self.respond(to: question, in: session, within: Self.answerTimeout)
         lastRun = (model, ContinuousClock.now - start)

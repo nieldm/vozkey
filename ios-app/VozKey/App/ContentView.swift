@@ -152,7 +152,9 @@ struct ContentView: View {
         case .bluetoothOff: String(localized: "Bluetooth apagado")
         case .searching: String(localized: "Buscando VozKey…")
         case .connecting: String(localized: "Conectando…")
-        case .ready: runner.polishing ? String(localized: "Procesando…") : link.sending ? String(localized: "Enviando…") : String(localized: "VozKey conectado")
+        case .ready where runner.polishing: String(localized: "Procesando…")
+        case .ready where link.sending: String(localized: "Enviando…")
+        case .ready: String(localized: "VozKey conectado")
         }
     }
 
