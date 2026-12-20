@@ -33,6 +33,14 @@ struct DirectedMessageTests {
         #expect(VoiceCommand.directed("dile a pc juegos ¿vienes?", targets: targets)?.message == "¿vienes?")
     }
 
+    @Test func recognizerJoinsDileAIntoDilia() {
+        let d = VoiceCommand.directed("Dilia PC Juegos Hola", targets: targets)
+        #expect(d?.target == 1)
+        #expect(d?.message == "Hola")
+        #expect(VoiceCommand.directed("dilial usb listo", targets: targets)?.target == P.usbTarget)
+        #expect(VoiceCommand.directed("Dalia vino", targets: targets) == nil)
+    }
+
     @Test func onlyAtTheStart() {
         #expect(VoiceCommand.directed("hola, dile a Mac que sí", targets: targets) == nil)
         #expect(VoiceCommand.directed("dile", targets: targets) == nil)

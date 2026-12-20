@@ -20,9 +20,10 @@ extension VoiceCommand {
     private static let maxTargetWords = 4
 
     /// The «dile a <objetivo> <mensaje>» at the start of `text`, or nil when it does not start so.
+    /// Speech recognition often joins it into «Dilia», which counts too.
     /// The target is the longest run of words that names one target; a comma ends it early.
     static func directed(_ text: String, targets: [VozKeyProtocol.Target]) -> DirectedMessage? {
-        guard let prefix = text.range(of: #"^\s*d[ií]le\s+al?\s+"#,
+        guard let prefix = text.range(of: #"^\s*d[ií](le\s+a|lia)l?\s+"#,
                                       options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) else { return nil }
         let start = text.distance(from: text.startIndex, to: text[prefix].firstIndex { !$0.isWhitespace } ?? prefix.lowerBound)
         let rest = text[prefix.upperBound...]
