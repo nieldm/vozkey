@@ -52,11 +52,66 @@ final class VozKeyLink: NSObject {
     private var latest: Data?
 
     private static let savedPeripheralKey = "VozKeyControlPeripheral" // the board's control identity (firmware v3)
+    private static let simulatedKey = "simulatedBoard"
+
+    /// The Placa simulada while it stands in for the board; nil when the real board is used.
+    private(set) var simulator: SimulatedBoard?
+
+    /// Switches between the real board and the Placa simulada, and remembers the choice.
+    var simulated: Bool {
+        get { simulator != nil }
+        set {
+            guard newValue != simulated else { return }
+            UserDefaults.standard.set(newValue, forKey: Self.simulatedKey)
+            if newValue { startSimulating() } else { stopSimulating() }
+        }
+    }
 
     override init() {
         super.init()
         central = CBCentralManager(delegate: self, queue: nil)
+        if UserDefaults.standard.bool(forKey: Self.simulatedKey) { startSimulating() }
     }
+
+    private func startSimulating() {
+        central.stopScan()
+        if let peripheral { central.cancelPeripheralConnection(peripheral) }
+        peripheral = nil
+        command = nil
+        finishSend(LinkError.notConnected)
+        clearBoardState()
+        clients = [:]
+        simulator = SimulatedBoard()
+        lastError = nil
+        state = .ready
+        publishSimulator()
+    }
+
+    private func stopSimulating() {
+        simulator = nil
+        clearBoardState()
+        clients = [:]
+        if central.state == .poweredOn { startSearching() } else { state = .bluetoothOff }
+    }
+
+    /// Copies what the Placa simulada would notify into the published state.
+    private func publishSimulator() {
+        guard let simulator else { return }
+        status = simulator.status
+        targets = simulator.targets
+    }
+
+    /// A write to the Placa simulada; app lists it answers arrive as a client's would.
+    private func simulate(_ data: Data) {
+        guard let replies = simulator?.receive(data) else { return }
+        for (slot, state) in replies {
+            clients[slot] = state
+            appsReceived[slot] = Date()
+        }
+        publishSimulator()
+    }
+
+    func clearSimulatorLog() { simulator?.clear() }
 
     /// Times the board finished typing a message, from `status` notifications.
     private var typedCount = 0
@@ -65,6 +120,10 @@ final class VozKeyLink: NSObject {
     /// Text longer than the board's buffer goes as several messages, each sent
     /// once the board has typed the previous one (its queue holds only two).
     func send(text: String) async throws {
+        if simulator != nil {
+            try simulator?.receive(text: text, chatMaxChars: chatBound ? VozKeyProtocol.chatMaxChars : nil)
+            return
+        }
         guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
         // .withResponse reports 512 (a long write), which the board refuses with
         // "request not supported"; .withoutResponse is the real ATT MTU - 3.
@@ -101,11 +160,13 @@ final class VozKeyLink: NSObject {
 
     /// Sends one prebuilt command write (SET_TARGET, SET_LAYOUT, ...).
     func send(command data: Data) async throws {
+        if simulator != nil { return simulate(data) }
         guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
         try await write([data], to: command, on: peripheral)
     }
 
     func sendLatest(command data: Data) {
+        if simulator != nil { return simulate(data) }
         latest = data
         flushLatest()
     }
@@ -190,6 +251,7 @@ extension VozKeyLink: BoardSender {}
 
 extension VozKeyLink: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        guard simulator == nil else { return } // the Placa simulada stands in for the board
         if central.state == .poweredOn {
             startSearching()
         } else {
@@ -201,10 +263,12 @@ extension VozKeyLink: CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        guard simulator == nil else { return } // the Placa simulada stands in for the board
         connect(peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard simulator == nil else { return } // the Placa simulada stands in for the board
         UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: Self.savedPeripheralKey)
         peripheral.discoverServices([VozKeyProtocol.service])
     }
@@ -215,6 +279,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        guard simulator == nil else { return } // the Placa simulada stands in for the board
         command = nil
         clearBoardState()
         finishSend(LinkError.notConnected)
@@ -236,6 +301,7 @@ extension VozKeyLink: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard simulator == nil else { return } // the Placa simulada stands in for the board
         command = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.command })
         state = command == nil ? .connecting : .ready
         lastError = command == nil ? "Falta la característica command" : nil
@@ -249,6 +315,7 @@ extension VozKeyLink: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard simulator == nil else { return } // the Placa simulada stands in for the board
         guard error == nil, let value = characteristic.value else { return }
         do {
             switch characteristic.uuid {

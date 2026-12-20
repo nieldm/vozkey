@@ -6,6 +6,8 @@ struct SettingsView: View {
     @Bindable var abbreviations: AbbreviationStore
     @Bindable var postProcessor: PostProcessor
     let targets: [VozKeyProtocol.Target]
+    /// For the Placa simulada switch; nil hides it.
+    var link: VozKeyLink?
     @Bindable var profiles = FocusProfiles.shared
     @Bindable var ptt = PushToTalk.shared
     @Bindable var dictationSettings = DictationSettings.shared
@@ -73,6 +75,19 @@ struct SettingsView: View {
                 Text("Apariencia")
             }
             .themedRow()
+            if let link {
+                Section {
+                    Toggle(isOn: Binding { link.simulated } set: { link.simulated = $0 }) {
+                        Label("Placa simulada", systemImage: "cpu")
+                    }
+                    .accessibilityIdentifier("simulatedBoardToggle")
+                } header: {
+                    Text("Pruebas")
+                } footer: {
+                    Text("Lo que la app enviaría a la placa se anota en el Registro del menú, sin Bluetooth.")
+                }
+                .themedRow()
+            }
         }
         .themedScreen()
         .navigationTitle("Ajustes")
