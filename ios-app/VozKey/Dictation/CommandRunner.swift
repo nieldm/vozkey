@@ -13,6 +13,8 @@ final class CommandRunner {
     private(set) var polishing = false
     /// The last queued job; each new one waits for it.
     private var tail: Task<Void, Never>?
+    /// While a «dile a» runs, the target its text, keys and shortcuts go to in place of the active one.
+    private var directedTarget: UInt8?
 
     private let link: any BoardSender
     private let board: () -> (active: UInt8?, targets: [VozKeyProtocol.Target])
@@ -43,9 +45,65 @@ final class CommandRunner {
 
     /// Chat mode wraps every message in Enter, so messages never run together there.
     var chatMode: Bool {
-        let (active, targets) = board()
+        let (active, targets) = current()
         guard let active else { return false }
         return targets.first { $0.id == active }?.chat ?? false
+    }
+
+    /// The board as the next text sees it: a «dile a» target stands in for the active one.
+    private func current() -> (active: UInt8?, targets: [VozKeyProtocol.Target]) {
+        let state = board()
+        return (directedTarget ?? state.active, state.targets)
+    }
+
+    /// Sends `text` and runs `commands` in spoken order. The text goes where the first shortcut puts it,
+    /// or else before any other command. With a `target` («dile a»), the text and every command but a
+    /// final «cambiar a» go to that target, and the active one is put back before that «cambiar a» runs.
+    /// `report` hears each command once it ran, with false for a «cambiar a» that names no target.
+    func perform(_ commands: [VoiceCommand], text: String, to target: UInt8? = nil,
+                 report: (VoiceCommand, Bool) async -> Void = { _, _ in }) async throws {
+        var body = commands
+        var switchAfter: VoiceCommand?
+        if target != nil, case .switchTo = body.last { switchAfter = body.removeLast() }
+        try await directed(to: target) {
+            var pending = text
+            if !body.contains(where: \.isShortcut), !pending.isEmpty {
+                try await sendDictated(pending)
+                pending = ""
+            }
+            for command in body {
+                if case .shortcut(let shortcut) = command {
+                    try await press(shortcut, text: pending)
+                    pending = ""
+                    await report(command, true)
+                } else {
+                    if !pending.isEmpty {
+                        try await sendDictated(pending)
+                        pending = ""
+                    }
+                    await report(command, try await run(command))
+                }
+            }
+        }
+        if let switchAfter { await report(switchAfter, try await run(switchAfter)) }
+    }
+
+    /// Runs `work` with `target` chosen on the board, then chooses the previous active target again.
+    /// TEXT always follows the active target, so this is how a «dile a» reaches another one.
+    private func directed(to target: UInt8?, _ work: () async throws -> Void) async throws {
+        guard let target else { return try await work() }
+        let previous = board().active
+        let moves = previous != target
+        if moves { try await link.send(command: VozKeyProtocol.setTarget(target)) }
+        directedTarget = target
+        defer { directedTarget = nil }
+        do {
+            try await work()
+        } catch {
+            if moves, let previous { try? await link.send(command: VozKeyProtocol.setTarget(previous)) }
+            throw error
+        }
+        if moves, let previous { try await link.send(command: VozKeyProtocol.setTarget(previous)) }
     }
 
     /// Runs a command other than a shortcut (see `press`). False when `switchTo` names no target.
@@ -107,7 +165,7 @@ final class CommandRunner {
     /// One target: its variant, following the active selection (so a sleeping target wakes).
     /// Broadcast: each connected slot gets its own variant.
     func press(_ shortcut: Shortcut, text: String) async throws {
-        let (status, targets) = board()
+        let (status, targets) = current()
         let active = status ?? VozKeyProtocol.broadcastTarget
         if let mando = shortcut.mando { return try await tap(mando, on: active, text: text) }
         let slots = targets.filter(\.connected).map(\.id)
