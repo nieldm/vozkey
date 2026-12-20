@@ -14,7 +14,7 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
     /// An Atajo de mando: taps this Mando button on the active computer instead of pressing keys.
     var mando: MandoButton?
 
-    var summary: String { mando.map { "Mando: \($0.name)" } ?? Self.display(steps) }
+    var summary: String { mando.map { String(localized: "Mando: \($0.name)") } ?? Self.display(steps) }
 
     var isAppSpecific: Bool { !(app ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
 

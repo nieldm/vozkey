@@ -7,10 +7,10 @@ enum QuickSlot: String, Codable, CaseIterable, Sendable {
 
     var name: String {
         switch self {
-        case .up: "Arriba"
-        case .down: "Abajo"
-        case .left: "Izquierda"
-        case .right: "Derecha"
+        case .up: String(localized: "Arriba")
+        case .down: String(localized: "Abajo")
+        case .left: String(localized: "Izquierda")
+        case .right: String(localized: "Derecha")
         case .a: "A"
         case .b: "B"
         }
@@ -64,7 +64,7 @@ final class QuickControls {
             saved = s
         } else {
             let old = defaults.data(forKey: Self.legacyKey).flatMap { try? JSONDecoder().decode([QuickSlot: PadButton].self, from: $0) }
-            let first = QuickLayout(name: "Principal", assigned: old ?? [:])
+            let first = QuickLayout(name: String(localized: "Principal"), assigned: old ?? [:])
             saved = Saved(layouts: [first], activeID: first.id)
         }
     }
@@ -82,7 +82,7 @@ final class QuickControls {
     }
 
     func add(name: String) { insert(QuickLayout(name: name)) }
-    func duplicateActive() { insert(QuickLayout(name: "\(active.name) (copia)", assigned: active.assigned)) }
+    func duplicateActive() { insert(QuickLayout(name: String(localized: "Copia de \(active.name)"), assigned: active.assigned)) }
 
     func rename(_ id: QuickLayout.ID, to name: String) {
         if let i = saved.layouts.firstIndex(where: { $0.id == id }) { saved.layouts[i].name = name }

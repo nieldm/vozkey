@@ -13,20 +13,20 @@ struct HostAction: Codable, Hashable, Sendable {
 
         var name: String {
             switch self {
-            case .openApp: "Abrir app"
-            case .runShortcut: "Ejecutar atajo o comando"
-            case .volumeUp: "Subir volumen"
-            case .volumeDown: "Bajar volumen"
-            case .mute: "Silenciar"
-            case .setVolume: "Fijar volumen"
-            case .audioOutput: "Salida de audio"
-            case .playPause: "Play / pausa"
-            case .next: "Siguiente"
-            case .previous: "Anterior"
-            case .openURL: "Abrir enlace"
-            case .activateApp: "Cambiar a app"
-            case .focusWindow: "Cambiar a ventana"
-            case .refresh: "Actualizar apps"
+            case .openApp: String(localized: "Abrir app")
+            case .runShortcut: String(localized: "Ejecutar atajo o comando")
+            case .volumeUp: String(localized: "Subir volumen")
+            case .volumeDown: String(localized: "Bajar volumen")
+            case .mute: String(localized: "Silenciar")
+            case .setVolume: String(localized: "Fijar volumen")
+            case .audioOutput: String(localized: "Salida de audio")
+            case .playPause: String(localized: "Play / pausa")
+            case .next: String(localized: "Siguiente")
+            case .previous: String(localized: "Anterior")
+            case .openURL: String(localized: "Abrir enlace")
+            case .activateApp: String(localized: "Cambiar a app")
+            case .focusWindow: String(localized: "Cambiar a ventana")
+            case .refresh: String(localized: "Actualizar apps")
             }
         }
 
@@ -52,12 +52,12 @@ struct HostAction: Codable, Hashable, Sendable {
         /// What the argument means, or nil when the action takes none.
         var argument: (label: String, example: String)? {
             switch self {
-            case .openApp: ("App", "Safari")
-            case .runShortcut: ("Atajo (Mac) o comando (Deck)", "Modo concentración")
-            case .setVolume: ("Volumen 0–100", "30")
-            case .audioOutput: ("Dispositivo", "AirPods")
-            case .openURL: ("Enlace", "steam://rungameid/570")
-            case .activateApp: ("Identificador de la app", "com.apple.Safari")
+            case .openApp: (String(localized: "App"), "Safari")
+            case .runShortcut: (String(localized: "Atajo (Mac) o comando (Deck)"), String(localized: "Modo concentración"))
+            case .setVolume: (String(localized: "Volumen 0–100"), "30")
+            case .audioOutput: (String(localized: "Dispositivo"), "AirPods")
+            case .openURL: (String(localized: "Enlace"), "steam://rungameid/570")
+            case .activateApp: (String(localized: "Identificador de la app"), "com.apple.Safari")
             default: nil
             }
         }

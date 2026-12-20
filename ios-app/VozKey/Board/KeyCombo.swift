@@ -23,7 +23,7 @@ struct KeyCombo: Codable, Hashable, Sendable {
 
     /// Modifiers in the order macOS menus show them, then the key: "⌃⌥⇧⌘Q".
     var display: String {
-        if isDictatedText { return "texto" }
+        if isDictatedText { return String(localized: "texto") }
         if let text, key == 0 { return "«\(text)»" }
         var s = ""
         if modifiers & Self.ctrl != 0 { s += "⌃" }
@@ -42,6 +42,17 @@ struct HIDKey: Hashable, Sendable {
 
     static let groups = ["Edición", "Navegación", "Letras", "Números", "Función"]
 
+    static func localizedGroup(_ group: String) -> String {
+        switch group {
+        case "Edición": String(localized: "Edición")
+        case "Navegación": String(localized: "Navegación")
+        case "Letras": String(localized: "Letras")
+        case "Números": String(localized: "Números")
+        case "Función": String(localized: "Función")
+        default: group
+        }
+    }
+
     static let all: [HIDKey] = {
         var keys: [HIDKey] = [
             HIDKey(label: "Enter", code: 0x28, group: "Edición"),
@@ -49,7 +60,7 @@ struct HIDKey: Hashable, Sendable {
             HIDKey(label: "Backspace ⌫", code: 0x2A, group: "Edición"),
             HIDKey(label: "Del ⌦", code: 0x4C, group: "Edición"),
             HIDKey(label: "Tab", code: 0x2B, group: "Edición"),
-            HIDKey(label: "Espacio", code: 0x2C, group: "Edición"),
+            HIDKey(label: String(localized: "Espacio"), code: 0x2C, group: "Edición"),
             HIDKey(label: "Insert", code: 0x49, group: "Edición"),
             HIDKey(label: "→", code: 0x4F, group: "Navegación"),
             HIDKey(label: "←", code: 0x50, group: "Navegación"),

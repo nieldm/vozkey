@@ -146,7 +146,7 @@ private struct ComboEditor: View {
             }
             Picker("Tecla", selection: $combo.key) {
                 ForEach(HIDKey.groups, id: \.self) { group in
-                    Section(group) {
+                    Section(HIDKey.localizedGroup(group)) {
                         ForEach(HIDKey.all.filter { $0.group == group }, id: \.code) { Text($0.label).tag($0.code) }
                     }
                 }

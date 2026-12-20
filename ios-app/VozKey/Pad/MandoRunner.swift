@@ -11,7 +11,7 @@ extension VozKeyLink {
 enum MandoError: LocalizedError, Equatable {
     case noComputer
 
-    var errorDescription: String? { "Elige un ordenador para el mando" }
+    var errorDescription: String? { String(localized: "Elige un ordenador para el mando") }
 }
 
 /// Drives the Mando on one slot: buttons held under fingers, sticks and triggers. Every change

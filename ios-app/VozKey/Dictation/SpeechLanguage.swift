@@ -9,18 +9,26 @@ nonisolated enum SpeechLanguage: String, CaseIterable, Identifiable, Sendable {
 
     var name: String {
         switch self {
-        case .auto: "Automático"
-        case .spanish: "Español"
-        case .english: "Inglés"
-        case .portuguese: "Portugués"
-        case .french: "Francés"
-        case .italian: "Italiano"
-        case .german: "Alemán"
+        case .auto: String(localized: "Automático")
+        case .spanish: String(localized: "Español")
+        case .english: String(localized: "Inglés")
+        case .portuguese: String(localized: "Portugués")
+        case .french: String(localized: "Francés")
+        case .italian: String(localized: "Italiano")
+        case .german: String(localized: "Alemán")
         }
     }
 
     /// The ISO code Parakeet and Whisper take; nil lets them detect it.
     var code: String? { self == .auto ? nil : rawValue }
+
+    var promptLocale: Locale {
+        switch self {
+        case .spanish: Locale(identifier: "es")
+        case .english: Locale(identifier: "en")
+        default: .autoupdatingCurrent
+        }
+    }
 
     /// Apple's dictation needs one locale: Auto uses the iPhone's language.
     var locale: Locale {
@@ -37,15 +45,20 @@ nonisolated enum SpeechLanguage: String, CaseIterable, Identifiable, Sendable {
 
     /// What `{idioma}` becomes in the prompts.
     var promptName: String {
-        self == .auto ? "el mismo idioma del texto" : name.lowercased()
+        switch self {
+        case .auto: String(localized: "el mismo idioma del texto", locale: promptLocale)
+        case .spanish: "español"
+        case .english: "English"
+        default: name.lowercased()
+        }
     }
 
     /// Added after every prompt so English terms are not translated away.
     var mixingNote: String {
         switch self {
-        case .auto: "El texto puede mezclar idiomas: no traduzcas nada."
+        case .auto: String(localized: "El texto puede mezclar idiomas: no traduzcas nada.", locale: promptLocale)
         case .english: "The text may include words in other languages: keep them as they are."
-        default: "El texto puede mezclar \(promptName) con palabras en inglés: déjalas tal cual, sin traducirlas."
+        default: String(localized: "El texto puede mezclar \(promptName) con palabras en inglés: déjalas tal cual, sin traducirlas.", locale: promptLocale)
         }
     }
 

@@ -48,3 +48,15 @@ _Avoid_: hueco USB
 **Hueco dormido**:
 Un hueco emparejado que la placa no mantiene conectado, porque ya hay 4 conectados o porque es "solo al despertar". Se despierta al elegirlo o al dictarle.
 _Avoid_: hueco inactivo, desconectado
+
+**Idioma de la app**:
+El idioma que iOS elige para las etiquetas y explicaciones de VozKey según los idiomas preferidos del sistema.
+_Avoid_: idioma de dictado
+
+**Idioma de dictado**:
+El idioma configurado para reconocer la voz y seleccionar los comandos y prompts predeterminados. Puede ser Automático.
+_Avoid_: idioma de la app
+
+**Catálogo de cadenas**:
+El `Localizable.xcstrings` con el texto fuente y sus traducciones para la app y la Actividad en vivo.
+_Avoid_: strings sueltas

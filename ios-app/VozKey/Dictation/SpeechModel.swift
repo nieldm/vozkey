@@ -69,14 +69,14 @@ nonisolated enum SpeechModel: String, DownloadableModel, Codable {
     /// Sizes and trade-offs as the libraries document them, not measured here.
     var detail: String {
         switch self {
-        case .apple: "Del sistema. Muestra el texto mientras hablas."
-        case .parakeet: "Unos 460 MB. La referencia de Parakeet."
-        case .parakeetPhonon: "Unos 360 MB. Precisión parecida a v3."
-        case .parakeetRedux: "Unos 220 MB, el más pequeño. Más lento, y la primera carga tarda minutos."
-        case .whisperTiny: "Unos 75 MB. El más rápido y el menos preciso."
-        case .whisperBase: "Unos 145 MB. Rápido, precisión justa."
-        case .whisperSmall: "Unos 480 MB. Equilibrado."
-        case .whisper: "Unos 630 MB. El más preciso de Whisper."
+        case .apple: String(localized: "Del sistema. Muestra el texto mientras hablas.")
+        case .parakeet: String(localized: "Unos 460 MB. La referencia de Parakeet.")
+        case .parakeetPhonon: String(localized: "Unos 360 MB. Precisión parecida a v3.")
+        case .parakeetRedux: String(localized: "Unos 220 MB, el más pequeño. Más lento, y la primera carga tarda minutos.")
+        case .whisperTiny: String(localized: "Unos 75 MB. El más rápido y el menos preciso.")
+        case .whisperBase: String(localized: "Unos 145 MB. Rápido, precisión justa.")
+        case .whisperSmall: String(localized: "Unos 480 MB. Equilibrado.")
+        case .whisper: String(localized: "Unos 630 MB. El más preciso de Whisper.")
         }
     }
 }

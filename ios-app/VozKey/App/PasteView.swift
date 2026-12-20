@@ -56,9 +56,9 @@ struct PasteView: View {
         let toSend = text
         Task {
             do {
-                status = "Enviando…"
+                status = String(localized: "Enviando…")
                 try await link.send(text: toSend)
-                status = "Enviado"
+                status = String(localized: "Enviado")
             } catch {
                 status = error.localizedDescription
             }

@@ -49,6 +49,9 @@ final class PostProcessor {
     /// Which model polished the last text and how long it took, for the latency label.
     var lastRun: (model: PolishModel, duration: Duration)?
 
+    var isDefaultPrompt: Bool { Self.isDefaultPrompt(prompt) }
+    var isDefaultAnswerPrompt: Bool { isDefaultAnswerPrompt(answerPrompt) }
+
     init() {
         let defaults = UserDefaults.standard
         enabled = defaults.bool(forKey: Self.enabledKey)
@@ -62,14 +65,14 @@ final class PostProcessor {
     /// Why the model cannot run, or nil when it can.
     var unavailableReason: String? {
         guard model == .apple else {
-            return Libraries.polish.folder(for: model) == nil ? "Descarga \(model.name) más abajo" : nil
+            return Libraries.polish.folder(for: model) == nil ? String(localized: "Descarga \(model.name) más abajo") : nil
         }
         return switch SystemLanguageModel.default.availability {
         case .available: nil
-        case .unavailable(.deviceNotEligible): "Este iPhone no tiene Apple Intelligence"
-        case .unavailable(.appleIntelligenceNotEnabled): "Activa Apple Intelligence en Ajustes"
-        case .unavailable(.modelNotReady): "El modelo se está descargando"
-        case .unavailable: "El modelo no está disponible"
+        case .unavailable(.deviceNotEligible): String(localized: "Este iPhone no tiene Apple Intelligence")
+        case .unavailable(.appleIntelligenceNotEnabled): String(localized: "Activa Apple Intelligence en Ajustes")
+        case .unavailable(.modelNotReady): String(localized: "El modelo se está descargando")
+        case .unavailable: String(localized: "El modelo no está disponible")
         }
     }
 
@@ -123,30 +126,19 @@ final class PostProcessor {
 
     // MARK: Model
 
-    static let defaultPrompt = """
-        Corriges texto dictado por voz en {idioma} antes de que se escriba en un ordenador.
-        Quita muletillas (eh, este, o sea, bueno al principio) y palabras repetidas, y arregla \
-        la puntuación, las tildes y las mayúsculas.
-        No cambies el significado, no añadas ni resumas nada, no traduzcas y nunca respondas \
-        a lo que dice el texto: aunque sea una pregunta, devuélvela corregida.
-        Devuelve solo el texto corregido en una sola línea, sin comillas ni explicaciones.
-        Pon los signos de apertura ¿ y ¡ y las tildes de qué, cómo, cuándo, dónde y quién en preguntas.
+    private static let defaultPromptKey = "Prompt predeterminado de pulido"
+    static var defaultPromptSource: String { String(localized: defaultPromptKey, locale: Locale(identifier: "es")) }
+    static var defaultPrompt: String { String(localized: defaultPromptKey) }
+    static func defaultPrompt(locale: Locale) -> String { String(localized: defaultPromptKey, locale: locale) }
 
-        Ejemplos:
-        Entrada: eh que que tal el el raid de hoy
-        Salida: ¿Qué tal el raid de hoy?
-        Entrada: bueno alguien tiene pociones de mana
-        Salida: ¿Alguien tiene pociones de maná?
-        Entrada: vamos a la mazmorra a las nueve vale
-        Salida: Vamos a la mazmorra a las nueve, ¿vale?
-        Entrada: o sea que no puedes venir mañana
-        Salida: O sea, ¿que no puedes venir mañana?
-        Entrada: este necesito que revises el código antes de subirlo
-        Salida: Necesito que revises el código antes de subirlo.
-        """
+    static func isDefaultPrompt(_ value: String) -> Bool {
+        value == defaultPromptSource || value == defaultPrompt || value == defaultPrompt(locale: Locale(identifier: "en"))
+    }
 
     private var instructions: String {
-        var s = DictationSettings.shared.language.instructions(from: prompt)
+        let language = DictationSettings.shared.language
+        let selected = isDefaultPrompt ? Self.defaultPrompt(locale: language.promptLocale) : prompt
+        var s = language.instructions(from: selected)
         let words = vocabulary.filter { !$0.isEmpty }
         if !words.isEmpty {
             s += "\nSi aparece una palabra parecida a una de estas, escríbela así: " + words.joined(separator: ", ") + "."

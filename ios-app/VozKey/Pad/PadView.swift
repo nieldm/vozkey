@@ -106,7 +106,7 @@ struct PadView: View {
     private func add(_ button: PadButton, to pageID: PadPage.ID) {
         guard let i = store.pages.firstIndex(where: { $0.id == pageID }) else { return }
         store.pages[i].buttons.append(button)
-        status = "«\(button.title)» añadido a \(store.pages[i].name)"
+        status = String(localized: "«\(button.title)» añadido a \(store.pages[i].name)")
     }
 }
 

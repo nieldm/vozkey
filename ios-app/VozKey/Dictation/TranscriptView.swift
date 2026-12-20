@@ -58,7 +58,7 @@ extension VoiceCommand {
         for span in Abbreviation.spans(text, abbreviations) {
             out[range(span)].foregroundColor = .yellow
         }
-        if let span = askSpan(in: text) {
+        if let span = VoiceCommand.askSpan(in: text, phrases: VoiceCommandStore.shared.phrases(for: DictationSettings.shared.language)) {
             out[range(span)].foregroundColor = .purple
             out[range(span)].inlinePresentationIntent = .stronglyEmphasized
         }

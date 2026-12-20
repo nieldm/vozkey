@@ -178,9 +178,9 @@ final class VozKeyLink: NSObject {
         case notConnected, busy, typingTimeout
         var errorDescription: String? {
             switch self {
-            case .notConnected: "VozKey no está conectado"
-            case .busy: "Ya se está enviando un mensaje"
-            case .typingTimeout: "La placa no terminó de escribir"
+            case .notConnected: String(localized: "VozKey no está conectado")
+            case .busy: String(localized: "Ya se está enviando un mensaje")
+            case .typingTimeout: String(localized: "La placa no terminó de escribir")
             }
         }
     }
@@ -227,7 +227,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
 extension VozKeyLink: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let service = peripheral.services?.first(where: { $0.uuid == VozKeyProtocol.service }) else {
-            lastError = "La placa no expone el servicio VozKey"
+            lastError = String(localized: "La placa no expone el servicio VozKey")
             return
         }
         peripheral.discoverCharacteristics(
@@ -238,7 +238,7 @@ extension VozKeyLink: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         command = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.command })
         state = command == nil ? .connecting : .ready
-        lastError = command == nil ? "Falta la característica command" : nil
+        lastError = command == nil ? String(localized: "Falta la característica command") : nil
         for c in service.characteristics ?? [] where c.uuid == VozKeyProtocol.status || c.uuid == VozKeyProtocol.targets {
             peripheral.setNotifyValue(true, for: c)
             peripheral.readValue(for: c)
@@ -264,7 +264,7 @@ extension VozKeyLink: CBPeripheralDelegate {
             default: break
             }
         } catch {
-            lastError = "Respuesta no válida de la placa"
+            lastError = String(localized: "Respuesta no válida de la placa")
         }
     }
 

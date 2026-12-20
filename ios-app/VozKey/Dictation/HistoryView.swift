@@ -52,10 +52,10 @@ struct HistoryView: View {
     private func resend(_ entry: HistoryEntry) {
         Task {
             do {
-                status = "Enviando…"
+                status = String(localized: "Enviando…")
                 try await link.send(text: entry.text)
                 store.mark(entry.id, sent: true)
-                status = "Enviado"
+                status = String(localized: "Enviado")
             } catch {
                 status = error.localizedDescription
             }

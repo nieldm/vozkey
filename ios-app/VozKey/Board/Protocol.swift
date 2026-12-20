@@ -110,7 +110,7 @@ enum VozKeyProtocol {
         }
 
         /// The name, falling back to "Hueco N" (or "USB") when unnamed.
-        var title: String { name.isEmpty ? (isUSB ? "USB" : "Hueco \(id + 1)") : name }
+        var title: String { name.isEmpty ? (isUSB ? "USB" : String(localized: "Hueco \(id + 1)")) : name }
 
         /// "icon name", falling back to "Hueco N" (or "USB") when unnamed.
         var label: String { icon.isEmpty ? title : "\(icon) \(title)" }

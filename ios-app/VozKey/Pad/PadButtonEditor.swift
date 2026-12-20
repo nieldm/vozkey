@@ -31,9 +31,9 @@ struct PadButtonEditor: View {
 
     private var kindFooter: String {
         switch kind.wrappedValue {
-        case .keys: "La placa las pulsa como teclado. Funciona en cualquier destino."
-        case .host: "La ejecuta la app de VozKey en el Mac o el plugin de la Deck."
-        case .mando: "Mantiene pulsado un botón del Mando mientras lo tocas. Solo con un ordenador elegido, no con todos."
+        case .keys: String(localized: "La placa las pulsa como teclado. Funciona en cualquier destino.")
+        case .host: String(localized: "La ejecuta la app de VozKey en el Mac o el plugin de la Deck.")
+        case .mando: String(localized: "Mantiene pulsado un botón del Mando mientras lo tocas. Solo con un ordenador elegido, no con todos.")
         }
     }
 
