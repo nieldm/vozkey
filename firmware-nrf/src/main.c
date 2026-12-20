@@ -607,11 +607,20 @@ static int send_hid(struct bt_conn *conn, uint8_t id, const uint8_t *report, siz
 		    : vk_usb_send(id, report, len);
 }
 
+/* Full TX buffers would drop a key: a lost press loses a character, a lost release leaves the
+ * key down and the host repeats it ("teneeeee"). Wait and try again, at most ~200 ms. */
 static void send_report(struct bt_conn *conn, uint8_t mod, uint8_t key)
 {
 	uint8_t report[KBD_REPORT_LEN] = {mod, 0, key};
+	int err;
 
-	int err = send_hid(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN);
+	for (int i = 0; i < 20; i++) {
+		err = send_hid(conn, REPORT_ID_KBD, report, KBD_REPORT_LEN);
+		if (err != -ENOMEM && err != -ENOBUFS && err != -EAGAIN && err != -EBUSY) {
+			break;
+		}
+		k_msleep(10);
+	}
 	if (err != 0 && err != -ENOTCONN && err != -EINVAL) {
 		LOG_WRN("report to %s failed (%d)", link_name(conn), err);
 	}
