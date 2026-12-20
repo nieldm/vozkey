@@ -48,3 +48,7 @@ _Avoid_: hueco USB
 **Hueco dormido**:
 Un hueco emparejado que la placa no mantiene conectado, porque ya hay 4 conectados o porque es "solo al despertar". Se despierta al elegirlo o al dictarle.
 _Avoid_: hueco inactivo, desconectado
+
+**Placa simulada**:
+Una placa falsa dentro del iPhone que recibe todo lo que la app enviaría a la placa y lo anota con sus tiempos, para probar sin la placa real. Hace de placa, no de destino: tiene sus propios huecos de ejemplo.
+_Avoid_: destino de pruebas, modo debug
