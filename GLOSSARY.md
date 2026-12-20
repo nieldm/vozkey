@@ -25,7 +25,7 @@ Un botón del pad que pone delante una Ventana concreta, reconocida por su app y
 _Avoid_: atajo de ventana
 
 **Comando de voz**:
-Una frase dictada que hace algo en lugar de escribirse: «enviar», «borrar», «intro», «escape», «parar», «cambiar a» o un atajo. El Historial los guarda junto a los textos, en el orden en que se dijeron.
+Una frase dictada que hace algo en lugar de escribirse: «enviar», «borrar», «intro», «escape», «parar», «cambiar a» o un atajo. El Historial y la pantalla principal los muestran junto a los textos, en el orden en que se dijeron.
 _Avoid_: orden, acción, macro
 
 **Atajo de push to talk**:
