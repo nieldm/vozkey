@@ -14,6 +14,10 @@ La nice!nano v2 con batería, carga rápida por su propio USB-C, dos Botones fí
 
 ## Conexiones
 
+![Diagrama de cables](protoboard.svg)
+
+El diagrama sale de `protoboard.yml`; regenéralo con `scripts/circuit.sh` al cambiar una conexión.
+
 | Desde | Hasta |
 |---|---|
 | VBUS del USB-C de la nice!nano, antes del diodo / GND | HW-107 IN+ / IN- |
