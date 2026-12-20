@@ -13,6 +13,15 @@ struct TranscriptView: View {
 
     private var past: ArraySlice<HistoryEntry> { history.dropFirst(idle ? 1 : 0).prefix(6) }
 
+    /// A Comando de voz shows with the command symbol, as in the Historial.
+    @ViewBuilder private func row(_ entry: HistoryEntry) -> some View {
+        if entry.command != nil {
+            Label(entry.text, systemImage: "command")
+        } else {
+            Text(entry.text)
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -20,7 +29,7 @@ struct TranscriptView: View {
                     .font(theme.fonts.transcript)
                     .accessibilityIdentifier("transcript")
                 ForEach(Array(past.enumerated()), id: \.element.id) { index, entry in
-                    Text(entry.text)
+                    row(entry)
                         .font(theme.fonts.body)
                         .foregroundStyle(theme.palette.secondaryText)
                         .opacity(0.6 - Double(index) * 0.09)
@@ -38,7 +47,7 @@ struct TranscriptView: View {
         if !idle {
             Text(VoiceCommand.highlighted(transcript, targets: targets)).foregroundStyle(theme.palette.text)
         } else if let last = history.first {
-            Text(last.text).foregroundStyle(theme.palette.text)
+            row(last).foregroundStyle(theme.palette.text)
                 .id(last.id)
                 .transition(.move(edge: .top).combined(with: .opacity))
         } else {
