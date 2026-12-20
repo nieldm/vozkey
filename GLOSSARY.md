@@ -24,6 +24,10 @@ _Avoid_: atajo de app
 Un botón del pad que pone delante una Ventana concreta, reconocida por su app y su título exacto.
 _Avoid_: atajo de ventana
 
+**Comando de voz**:
+Una frase dictada que hace algo en lugar de escribirse: «enviar», «borrar», «intro», «escape», «parar», «cambiar a» o un atajo. El Historial los guarda junto a los textos, en el orden en que se dijeron.
+_Avoid_: orden, acción, macro
+
 **Atajo de push to talk**:
 La combinación que, en un ordenador, empieza y para el dictado del iPhone. Es una Tecla con modificadores o un Modificador solo.
 _Avoid_: hotkey, shortcut

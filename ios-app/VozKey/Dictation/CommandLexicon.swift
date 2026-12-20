@@ -24,6 +24,14 @@ struct CommandLexicon: Equatable, Sendable {
             }
         }
 
+        /// The words of «cambiar a <destino>», as written in the Historial.
+        var switchWords: String {
+            switch self {
+            case .spanish: "cambiar a"
+            case .english: "switch to"
+            }
+        }
+
         /// The word before a slot number: «hueco dos».
         var slotWord: String {
             switch self {

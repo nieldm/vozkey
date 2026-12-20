@@ -118,4 +118,26 @@ struct CommandRunnerTests {
         #expect(board.sent == [.command(VozKeyProtocol.keyCombo(target: 0, [cmdQ])),
                                .command(VozKeyProtocol.keyCombo(target: VozKeyProtocol.usbTarget, [altF4]))])
     }
+
+    @Test func historyListsCommandsAfterTheTextTheyFollowedNewestFirst() async throws {
+        let history = HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!)
+        let r = CommandRunner(link: board, board: { (0, [try! Self.target(0)]) }, stopDictation: { "" },
+                              history: history, polish: { $0 })
+        let close = Shortcut(phrase: "cerrar app", steps: [cmdQ])
+        try await r.perform([.key(.enter)], text: "hola")
+        try await r.perform([.shortcut(close)], text: "adiós")
+        #expect(history.items.map(\.text) == ["cerrar app", "adiós", "intro", "hola"])
+        #expect(history.items.map { $0.command } == [.shortcut(close), nil, .key(.enter), nil])
+        #expect(history.items.allSatisfy { $0.state == .sent })
+    }
+
+    @Test func aSwitchToNoTargetIsAFailedCommandInTheHistory() async throws {
+        let history = HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!)
+        let r = CommandRunner(link: board, board: { (0, [try! Self.target(0, name: "mac")]) }, stopDictation: { "" },
+                              history: history, polish: { $0 })
+        try await r.perform([.switchTo("nadie")], text: "")
+        #expect(history.items.first?.text == "cambiar a nadie")
+        #expect(history.items.first?.state == .failed)
+        #expect(history.items.first?.error == "Sin destino")
+    }
 }

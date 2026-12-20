@@ -29,7 +29,10 @@ struct ContentView: View {
                         SettingsView(store: ShortcutStore.shared, abbreviations: AbbreviationStore.shared,
                                       postProcessor: PostProcessor.shared, targets: link.targets, link: link)
                     case .paste: PasteView(link: link)
-                    case .history: HistoryView(link: link, store: HistoryStore.shared)
+                    case .history:
+                        HistoryView(link: link, store: HistoryStore.shared) { command, target in
+                            try await runner.inOrder { try await runner.perform([command], text: "", to: target) }
+                        }
                     case .targets: TargetsView(link: link)
                     case .pad: PadView(link: link, focus: activeFocus, store: PadStore.shared)
                     case .boardLog: SimulatedBoardView(link: link)
@@ -78,7 +81,7 @@ struct ContentView: View {
             .accessibilityIdentifier("targetsButton")
 
             TranscriptView(idle: dictation.phase == .idle, transcript: dictation.transcript,
-                           history: HistoryStore.shared.items, placeholder: placeholder, targets: link.targets)
+                           history: HistoryStore.shared.items.filter { $0.command == nil }, placeholder: placeholder, targets: link.targets)
                 .frame(maxHeight: .infinity)
 
             HStack {
@@ -167,6 +170,7 @@ struct ContentView: View {
     private func handle(_ commands: [VoiceCommand], _ text: String) {
         activity.update(transcript: "")
         if commands == [.clear] {
+            HistoryStore.shared.record(.clear)
             status = String(localized: "Borrado")
             activity.command(status, symbol: "trash")
             return

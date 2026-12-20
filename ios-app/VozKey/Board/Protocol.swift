@@ -209,7 +209,7 @@ enum VozKeyProtocol {
         return out
     }
 
-    enum SpecialKey: UInt8 {
+    enum SpecialKey: UInt8, Codable, Sendable {
         case enter = 0x01, backspace = 0x02, escape = 0x03
     }
 

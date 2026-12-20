@@ -73,19 +73,32 @@ final class CommandRunner {
             }
             for command in body {
                 if case .shortcut(let shortcut) = command {
-                    try await press(shortcut, text: pending)
+                    let text = pending
                     pending = ""
+                    _ = try await logged(command, to: target) { try await press(shortcut, text: text); return true }
                     await report(command, true)
                 } else {
                     if !pending.isEmpty {
                         try await sendDictated(pending)
                         pending = ""
                     }
-                    await report(command, try await run(command))
+                    await report(command, try await logged(command, to: target) { try await run(command) })
                 }
             }
         }
-        if let switchAfter { await report(switchAfter, try await run(switchAfter)) }
+        if let switchAfter { await report(switchAfter, try await logged(switchAfter, to: nil) { try await run(switchAfter) }) }
+    }
+
+    /// Runs `work` and adds `command` to the history after it, so the text it typed comes first.
+    private func logged(_ command: VoiceCommand, to target: UInt8?, _ work: () async throws -> Bool) async throws -> Bool {
+        do {
+            let done = try await work()
+            history.record(command, target: target, error: done ? nil : String(localized: "Sin destino"))
+            return done
+        } catch {
+            history.record(command, target: target, error: error.localizedDescription)
+            throw error
+        }
     }
 
     /// Runs `work` with `target` chosen on the board, then chooses the previous active target again.
