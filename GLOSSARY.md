@@ -64,3 +64,7 @@ _Avoid_: idioma de la app
 **Catálogo de cadenas**:
 El `Localizable.xcstrings` con el texto fuente y sus traducciones para la app y la Actividad en vivo.
 _Avoid_: strings sueltas
+
+**Botón físico**:
+Uno de los dos pulsadores de la propia placa: el de push to talk y el de siguiente destino. No confundir con los botones del pad del iPhone.
+_Avoid_: tecla, botón de la placa

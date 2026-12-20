@@ -1,0 +1,34 @@
+# Circuito en protoboard
+
+La nice!nano v2 con batería, carga rápida por su propio USB-C, dos Botones físicos y una OLED SH1106 de 1,3" por I2C.
+
+## Piezas
+
+- nice!nano v2
+- LiPo 103450, 1 celda, 2000 mAh
+- Cargador HW-107 (TP4056 con protección DW01, 6 pads), a 1 A de fábrica: unas 3 h de carga
+- OLED SH1106 1,3" I2C de 4 pines, dirección 0x3C
+- 2 pulsadores
+- Interruptor deslizante SPDT
+- Condensadores de 10 µF y 100 nF
+
+## Conexiones
+
+| Desde | Hasta |
+|---|---|
+| VBUS del USB-C de la nice!nano, antes del diodo / GND | HW-107 IN+ / IN- |
+| Celda + / − | HW-107 B+ / B- |
+| HW-107 OUT+ | interruptor → nice!nano B+ |
+| HW-107 OUT- | nice!nano B- (GND común) |
+| OLED VCC / GND | nice!nano VCC / GND, con 10 µF y 100 nF entre ambos junto a la OLED |
+| OLED SDA / SCL | P0.17 (D2) / P0.20 (D3) |
+| Botón de push to talk | P0.09 ↔ GND |
+| Botón de siguiente destino | P0.10 ↔ GND |
+
+## Notas
+
+- Un solo USB-C, el de la nice!nano, lleva datos (log, flasheo, Destino USB) y alimenta el HW-107. El micro-USB del HW-107 queda sin usar. La carga de la placa (~100 mA) y la del HW-107 van en paralelo.
+- El punto de VBUS se busca con el multímetro: 5 V con el cable puesto y 0 V sin él. Después del diodo, la batería podría volver hacia el pin.
+- El pin VCC de la nice!nano lo corta P0.13: el firmware tiene que ponerlo a 1 para encender la OLED, y puede apagarla del todo.
+- P0.09 y P0.10 son los pines NFC: necesitan `CONFIG_NFCT_PINS_AS_GPIOS=y`. Los botones usan el pull-up interno y el antirrebote va por firmware, sin componentes.
+- El nivel de batería se lee por la medición interna de VDDH, sin divisor externo.
