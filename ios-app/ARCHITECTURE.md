@@ -14,7 +14,7 @@ Features   Dictation, Shortcuts, Pad, Targets, Settings: models, stores, runners
 Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data from desktop clients)
 Design     Theme and the VK* components
   ↓
-Storage    SettingsStorage and StorageKey: where every setting is saved
+Storage    SettingsStorage and StorageKey: where every setting is saved; SecretStore: secrets in the Keychain
 ```
 
 - **Board** knows nothing about features or languages: it exposes cases and ids (`LinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
@@ -42,7 +42,7 @@ VozKey/
   Board/       Protocol, VozKeyLink, ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme
-  Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage)
+  Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain)
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor,
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
