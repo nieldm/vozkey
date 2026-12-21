@@ -73,6 +73,10 @@ _Avoid_: idioma de la app
 El `Localizable.xcstrings` con el texto fuente y sus traducciones para la app y la Actividad en vivo.
 _Avoid_: strings sueltas
 
+**Plugin**:
+Un módulo de la app que añade Comandos de voz, botones del pad, ajustes o respuestas propias, como el de Spotify. Se registra en la app y el usuario lo activa o lo desactiva; desactivado, sus frases dejan de reconocerse.
+_Avoid_: extensión, integración, add-on
+
 **Botón físico**:
 Uno de los dos pulsadores de la propia placa: el de push to talk y el de siguiente destino. No confundir con los botones del pad del iPhone.
 _Avoid_: tecla, botón de la placa
