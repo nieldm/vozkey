@@ -207,7 +207,7 @@ struct VocabularyEditor: View {
                 Button("Añadir palabra", systemImage: "plus") { words.append("") }
             } footer: {
                 Text("Nombres, jerga o términos técnicos tal como quieres que se escriban. "
-                     + "Whisper los oye mientras transcribe, y Pulir el dictado los usa al corregir.")
+                     + "Whisper los oye mientras transcribe, Parakeet y Whisper corrigen las palabras parecidas, y Pulir el dictado los usa al corregir.")
             }
         }
         .navigationTitle("Vocabulario")
