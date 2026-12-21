@@ -77,6 +77,14 @@ _Avoid_: strings sueltas
 Un módulo de la app que añade Comandos de voz, botones del pad, ajustes o respuestas propias, como el de Spotify. Se registra en la app y el usuario lo activa o lo desactiva; desactivado, sus frases dejan de reconocerse.
 _Avoid_: extensión, integración, add-on
 
+**Agente**:
+Un agente de IA, como Claude Code, abierto en una sesión de Herdr en un ordenador. Tiene un estado: trabajando, esperando respuesta, terminado o inactivo.
+_Avoid_: bot, asistente, pane
+
+**Sesión de Herdr**:
+Un espacio de trabajo de Herdr que agrupa pestañas y Agentes, normalmente uno por proyecto.
+_Avoid_: workspace, ventana
+
 **Botón físico**:
 Uno de los dos pulsadores de la propia placa: el de push to talk y el de siguiente destino. No confundir con los botones del pad del iPhone.
 _Avoid_: tecla, botón de la placa
