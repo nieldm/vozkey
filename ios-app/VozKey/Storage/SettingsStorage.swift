@@ -78,9 +78,28 @@ private enum StoredValue {
     }
 }
 
-/// Settings in `UserDefaults`. `app` is the one the app uses.
+/// Settings in `UserDefaults`. `app` is the one the app uses: the App Group shared with the
+/// Live Activity extension, filled once from the app's own defaults where settings lived before.
 final class UserDefaultsStorage: SettingsStorage {
-    static let app = UserDefaultsStorage(.standard)
+    static let appGroup = "group.com.nieldm.vozkey"
+    static let app: UserDefaultsStorage = {
+        guard let group = UserDefaults(suiteName: appGroup) else { return UserDefaultsStorage(.standard) }
+        let appDomain = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) } ?? [:]
+        copyOnce(appDomain, into: group)
+        return UserDefaultsStorage(group)
+    }()
+
+    /// Set in the App Group once the app's old settings are copied into it.
+    static let migratedMarker = "storage.appGroupMigrated"
+
+    /// Copies `old` into `group` the first time, without overwriting what `group` already holds.
+    /// The old values stay where they are for one version; the next one removes them.
+    static func copyOnce(_ old: [String: Any], into group: UserDefaults) {
+        guard !group.bool(forKey: migratedMarker) else { return }
+        for (name, value) in old where group.object(forKey: name) == nil { group.set(value, forKey: name) }
+        group.set(true, forKey: migratedMarker)
+    }
+
     private let defaults: UserDefaults
 
     init(_ defaults: UserDefaults) { self.defaults = defaults }
