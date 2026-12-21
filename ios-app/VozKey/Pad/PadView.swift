@@ -5,7 +5,6 @@ import SwiftUI
 /// open on the target, as its client reports them.
 struct PadView: View {
     let link: VozKeyLink
-    let focus: String?
     @Bindable var store: PadStore
     @Environment(\.theme) private var theme
     @State private var page: String
@@ -18,9 +17,8 @@ struct PadView: View {
 
     static let appsPage = "apps"
 
-    init(link: VozKeyLink, focus: String?, store: PadStore) {
+    init(link: VozKeyLink, store: PadStore) {
         self.link = link
-        self.focus = focus
         self.store = store
         _page = State(initialValue: store.pages.first?.id.uuidString ?? Self.appsPage)
     }
@@ -34,7 +32,7 @@ struct PadView: View {
             OpenAppsView(link: link, pages: store.pages, status: $status, add: add)
                 .tag(Self.appsPage)
             ForEach($store.pages) { $p in
-                PadGrid(link: link, focus: focus, page: $p, editing: editing, status: $status) { id in
+                PadGrid(link: link, page: $p, editing: editing, status: $status) { id in
                     editingButton = ButtonRef(page: p.id, button: id)
                 }
                 .tag(p.id.uuidString)
@@ -93,10 +91,13 @@ struct PadView: View {
             Button("Cancelar", role: .cancel) {}
         }
         .navigationDestination(item: $editingButton) { ref in
-            if let p = store.pages.firstIndex(where: { $0.id == ref.page }),
-               let b = store.pages[p].buttons.firstIndex(where: { $0.id == ref.button }) {
-                PadButtonEditor(button: $store.pages[p].buttons[b]) {
-                    store.pages[p].buttons.remove(at: b)
+            if let current = store.button(page: ref.page, id: ref.button) {
+                PadButtonEditor(button: Binding {
+                    store.button(page: ref.page, id: ref.button) ?? current
+                } set: {
+                    store.set($0, page: ref.page, id: ref.button)
+                }) {
+                    store.set(nil, page: ref.page, id: ref.button)
                     editingButton = nil
                 }
             }
@@ -113,7 +114,6 @@ struct PadView: View {
 /// One page of buttons.
 private struct PadGrid: View {
     let link: VozKeyLink
-    let focus: String?
     @Binding var page: PadPage
     let editing: Bool
     @Binding var status: String
@@ -121,6 +121,9 @@ private struct PadGrid: View {
     @Environment(\.theme) private var theme
 
     private let columns = [GridItem(.adaptive(minimum: 100), spacing: 12)]
+
+    /// Read live: the panel stays open while the app in front changes.
+    private var focus: String? { link.activeFocus }
 
     var body: some View {
         ScrollView {
@@ -180,6 +183,13 @@ private struct PadGrid: View {
     private func run(_ button: PadButton) {
         Task {
             do {
+                if let app = PadRunner.appToSwitch(button, focus: link.activeFocus) {
+                    let target = link.status?.activeTarget ?? VozKeyProtocol.broadcastTarget
+                    guard try await PadRunner.bringForward(app, target: target, link: link, focus: { link.activeFocus }) else {
+                        status = String(localized: "«\(app)» no está abierta")
+                        return
+                    }
+                }
                 try await PadRunner.run(button, link: link)
                 status = button.title
             } catch {

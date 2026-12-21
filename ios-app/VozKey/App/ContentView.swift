@@ -34,7 +34,7 @@ struct ContentView: View {
                             try await runner.inOrder { try await runner.perform([command], text: "", to: target) }
                         }
                     case .targets: TargetsView(link: link)
-                    case .pad: PadView(link: link, focus: activeFocus, store: PadStore.shared)
+                    case .pad: PadView(link: link, store: PadStore.shared)
                     case .boardLog: SimulatedBoardView(link: link)
                     }
                 }
@@ -210,13 +210,7 @@ struct ContentView: View {
     }
 
     /// App in focus on the active target (the first reporting one in broadcast).
-    private var activeFocus: String? {
-        guard let active = link.status?.activeTarget else { return nil }
-        if active == VozKeyProtocol.broadcastTarget {
-            return link.targets.lazy.compactMap { link.appInFront(slot: $0.id) }.first
-        }
-        return link.appInFront(slot: active)
-    }
+    private var activeFocus: String? { link.activeFocus }
 
     /// The status for a command that ran; `done` is false for a «cambiar a» that named no target.
     private func report(_ command: VoiceCommand, done: Bool) {

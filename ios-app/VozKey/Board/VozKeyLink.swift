@@ -41,6 +41,15 @@ final class VozKeyLink: NSObject {
     func appInFront(slot: UInt8) -> String? {
         focus[slot] ?? clients[slot]?.apps.first(where: \.active)?.name
     }
+    /// The app in front on the active target (the first known one when it is every target).
+    var activeFocus: String? {
+        guard let active = status?.activeTarget else { return nil }
+        if active == VozKeyProtocol.broadcastTarget {
+            return targets.lazy.compactMap { self.appInFront(slot: $0.id) }.first
+        }
+        return appInFront(slot: active)
+    }
+
     /// Raw `status` value on every notification (push-to-talk prototype).
     var onStatus: ((Data) -> Void)?
 

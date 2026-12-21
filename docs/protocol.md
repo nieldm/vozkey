@@ -89,7 +89,7 @@ El primer byte es el tipo.
 | 7 | Salida de audio | parte del nombre | CoreAudio | `pactl set-default-sink` |
 | 8, 9, 10 | Play/pausa, siguiente, anterior | — | teclas multimedia (Accesibilidad) | MPRIS |
 | 11 | Abrir enlace | URL | NSWorkspace | `steam` o `xdg-open` |
-| 12 | Cambiar a app | identificador de la app | activar o abrir | — |
+| 12 | Cambiar a app | identificador o nombre de la app | activar o abrir; por nombre, solo una app abierta | — |
 | 13 | Cambiar a ventana | `id⇥índice⇥título`; índice `-1` en un botón guardado | Accesibilidad: el elemento del menú Ventana (o la ventana) con ese título, si no el del índice. Si no está, activa o abre la app y avisa | — |
 | 14 | Actualizar | — | manda `data` con las apps abiertas | — |
 

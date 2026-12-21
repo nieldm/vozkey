@@ -28,6 +28,14 @@ _Avoid_: atajo de ventana
 Una frase dictada que hace algo en lugar de escribirse: «enviar», «borrar», «intro», «escape», «parar», «cambiar a» o un atajo. El Historial y la pantalla principal los muestran junto a los textos, en el orden en que se dijeron.
 _Avoid_: orden, acción, macro
 
+**Atajo**:
+Una frase dictada que ejecuta una serie de Pasos en orden. También puede ir en un botón del pad. Si un Paso falla, el Atajo se para.
+_Avoid_: macro, rutina, secuencia
+
+**Paso**:
+Una acción dentro de un Atajo: teclas, texto fijo, el texto dictado, la acción de un botón del pad, un Comando de voz como «cambiar a» o una espera corta.
+_Avoid_: instrucción, acción
+
 **Atajo de push to talk**:
 La combinación que, en un ordenador, empieza y para el dictado del iPhone. Es una Tecla con modificadores o un Modificador solo.
 _Avoid_: hotkey, shortcut
