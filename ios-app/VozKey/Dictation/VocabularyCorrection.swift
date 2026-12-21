@@ -1,13 +1,7 @@
 import Foundation
 
-/// Rewrites words that sound like a vocabulary entry with its spelling, for models that take no
-/// prompt (Parakeet) and as a second chance for those that do. No language model: words that
-/// are the entry split apart («swift ui»), the entry in another case, or a near miss of a long
-/// entry with the same first letter («Ragnaroz»). Short entries need an exact match, so
-/// ordinary words are not caught.
 nonisolated enum VocabularyCorrection {
-    /// Entries shorter than this are only matched exactly.
-    static let fuzzyLength = 5
+    static let minimumFuzzyKeyLength = 5
 
     static func correct(_ text: String, vocabulary: [String]) -> String {
         let entries = vocabulary.map { $0.trimmingCharacters(in: .whitespaces) }
@@ -29,25 +23,26 @@ nonisolated enum VocabularyCorrection {
         return out.joined(separator: " ")
     }
 
-    /// The longest run of words from `start` that names an entry: several words only when
-    /// joined they are the entry exactly, one word also when it is a near miss.
     private static func match(_ tokens: [Token], at start: Int, _ entries: [(spelling: String, key: String)]) -> (String, Int)? {
         for span in stride(from: min(3, tokens.count - start), through: 1, by: -1) {
             let run = tokens[start..<start + span]
-            // Punctuation inside the run means separate words.
-            if span > 1, run.dropLast().contains(where: { !$0.trail.isEmpty }) || run.dropFirst().contains(where: { !$0.lead.isEmpty }) { continue }
+            if isSplitByPunctuation(run) { continue }
             let joined = run.map(\.key).joined()
             guard !joined.isEmpty else { continue }
             if let exact = entries.first(where: { $0.key == joined }) { return (exact.spelling, span) }
-            guard span == 1, joined.count >= fuzzyLength else { continue }
+            guard span == 1, joined.count >= minimumFuzzyKeyLength else { continue }
             let near = entries
-                .filter { $0.key.count >= fuzzyLength && $0.key.first == joined.first }
+                .filter { $0.key.count >= minimumFuzzyKeyLength && $0.key.first == joined.first }
                 .map { (entry: $0, distance: distance($0.key, joined)) }
                 .filter { $0.distance <= max($0.entry.key.count, joined.count) / 5 }
                 .min { $0.distance < $1.distance }
             if let near { return (near.entry.spelling, 1) }
         }
         return nil
+    }
+
+    private static func isSplitByPunctuation(_ run: ArraySlice<Token>) -> Bool {
+        run.dropLast().contains { !$0.trail.isEmpty } || run.dropFirst().contains { !$0.lead.isEmpty }
     }
 
     private struct Token {
