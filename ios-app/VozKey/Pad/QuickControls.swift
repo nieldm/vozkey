@@ -115,7 +115,10 @@ final class QuickControls {
     var active: QuickLayout { saved.layouts.first { $0.id == saved.activeID } ?? saved.layouts[0] }
     private var activeIndex: Int { saved.layouts.firstIndex { $0.id == active.id }! }
 
-    func button(_ slot: QuickSlot) -> PadButton { active.assigned[slot] ?? slot.defaultButton }
+    func button(_ slot: QuickSlot, pages: [PadPage]) -> PadButton {
+        guard let assigned = active.assigned[slot] else { return slot.defaultButton }
+        return pages.lazy.flatMap(\.buttons).first { $0.id == assigned.id } ?? assigned
+    }
     func isDefault(_ slot: QuickSlot) -> Bool { active.assigned[slot] == nil }
     func assign(_ button: PadButton?, to slot: QuickSlot) { saved.layouts[activeIndex].assigned[slot] = button }
 

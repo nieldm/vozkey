@@ -80,9 +80,9 @@ struct DataAssemblerTests {
 struct QuickControlsTests {
     @Test func defaultsAreArrowsEnterAndEsc() {
         let q = QuickControls(storage: InMemoryStorage())
-        #expect(q.button(.a).action == .keys([KeyCombo(modifiers: 0, key: 0x28)]))
-        #expect(q.button(.b).action == .keys([KeyCombo(modifiers: 0, key: 0x29)]))
-        #expect(q.button(.up).action == .keys([KeyCombo(modifiers: 0, key: 0x52)]))
+        #expect(q.button(.a, pages: []).action == .keys([KeyCombo(modifiers: 0, key: 0x28)]))
+        #expect(q.button(.b, pages: []).action == .keys([KeyCombo(modifiers: 0, key: 0x29)]))
+        #expect(q.button(.up, pages: []).action == .keys([KeyCombo(modifiers: 0, key: 0x52)]))
     }
 
     @Test func assignedButtonPersistsAndResets() {
@@ -90,7 +90,7 @@ struct QuickControlsTests {
         let mute = PadButton(title: "Silenciar", symbol: "speaker.slash", action: .host(HostAction(kind: .mute)))
         QuickControls(storage: storage).assign(mute, to: .b)
         let reloaded = QuickControls(storage: storage)
-        #expect(reloaded.button(.b) == mute)
+        #expect(reloaded.button(.b, pages: []) == mute)
         reloaded.assign(nil, to: .b)
         #expect(reloaded.isDefault(.b))
     }
@@ -102,7 +102,7 @@ struct QuickControlsTests {
         defaults.set(try JSONEncoder().encode([QuickSlot.b: Self.mute]), forKey: "VozKeyQuick.v1")
         let q = QuickControls(storage: UserDefaultsStorage(defaults))
         #expect(q.layouts.map(\.name) == ["Principal"])
-        #expect(q.button(.b) == Self.mute)
+        #expect(q.button(.b, pages: []) == Self.mute)
     }
 
     @Test func eachLayoutKeepsItsOwnAssignments() {
@@ -113,7 +113,7 @@ struct QuickControlsTests {
         #expect(q.active.name == "Juegos")
         #expect(q.isDefault(.b))
         q.select(main)
-        #expect(q.button(.b) == Self.mute)
+        #expect(q.button(.b, pages: []) == Self.mute)
         q.cycle()
         #expect(q.active.name == "Juegos")
         q.cycle()
@@ -149,7 +149,7 @@ struct QuickControlsTests {
         q.setDistribution(.squares)
         let reloaded = QuickControls(storage: storage)
         #expect(reloaded.active.distribution == .squares)
-        #expect(reloaded.button(.a) == Self.mute)
+        #expect(reloaded.button(.a, pages: []) == Self.mute)
         reloaded.duplicateActive()
         #expect(reloaded.active.distribution == .squares)
     }
@@ -158,8 +158,23 @@ struct QuickControlsTests {
         #expect(QuickDistribution.squares.left == [.up, .left, .right, .down])
         #expect(QuickDistribution.squares.right == [.a, .b, .c, .d])
         let q = QuickControls(storage: InMemoryStorage())
-        #expect(q.button(.c).action == .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Tab"))]))
-        #expect(q.button(.d).action == .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Space"))]))
+        #expect(q.button(.c, pages: []).action == .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Tab"))]))
+        #expect(q.button(.d, pages: []).action == .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Space"))]))
+    }
+
+    @Test func anAssignedButtonFollowsItsEditsOnThePanel() {
+        let q = QuickControls(storage: InMemoryStorage())
+        var herdr = PadButton(title: "Herdr", symbol: "terminal", action: .host(HostAction(kind: .openApp)))
+        q.assign(herdr, to: .c)
+        herdr.symbol = "🦀"
+        herdr.title = "Herdr.app"
+        #expect(q.button(.c, pages: [PadPage(name: "Apps", buttons: [herdr])]) == herdr)
+    }
+
+    @Test func anAssignedButtonDeletedFromThePanelKeepsItsLastCopy() {
+        let q = QuickControls(storage: InMemoryStorage())
+        q.assign(Self.mute, to: .a)
+        #expect(q.button(.a, pages: []) == Self.mute)
     }
 
     @Test func activeLayoutSurvivesReload() {
@@ -169,7 +184,16 @@ struct QuickControlsTests {
         q.assign(Self.mute, to: .a)
         let reloaded = QuickControls(storage: storage)
         #expect(reloaded.active.name == "Edición")
-        #expect(reloaded.button(.a) == Self.mute)
+        #expect(reloaded.button(.a, pages: []) == Self.mute)
         #expect(reloaded.layouts.count == 2)
     }
+}
+
+struct PadIconTests {
+    @Test func aSymbolNameIsAnIcon() { #expect(PadIcon.Content("terminal") == .symbol("terminal")) }
+    @Test func anythingElseIsText() {
+        #expect(PadIcon.Content("🦀") == .text("🦀"))
+        #expect(PadIcon.Content("Hd") == .text("Hd"))
+    }
+    @Test func blankIsNothing() { #expect(PadIcon.Content("  ") == .none) }
 }

@@ -31,7 +31,7 @@ struct DPadView: View {
     }
 
     private func arm(_ slot: QuickSlot) -> some View {
-        let button = controls.button(slot)
+        let button = controls.button(slot, pages: pages)
         let symbol = switch slot {
         case .up: "chevron.up"
         case .down: "chevron.down"
@@ -76,7 +76,7 @@ struct FaceButton: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let button = controls.button(slot)
+        let button = controls.button(slot, pages: pages)
         Button { if !button.isMando { run(button) } } label: {
             Group {
                 if theme.id == .retro {
@@ -131,17 +131,17 @@ struct SquareButton: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let button = controls.button(slot)
+        let button = controls.button(slot, pages: pages)
         Button { if !button.isMando { run(button) } } label: {
             Group {
-                if button.symbol.isEmpty {
+                if PadIcon.Content(button.symbol) == .none {
                     Text(button.title)
                         .font(theme.fonts.caption.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .padding(.horizontal, 4)
                 } else {
-                    Image(systemName: button.symbol).font(.body.weight(.semibold))
+                    PadIcon(button.symbol).font(.body.weight(.semibold))
                 }
             }
             .foregroundStyle(theme.palette.text)
@@ -164,11 +164,11 @@ private struct AssignMenu: View {
     let pages: [PadPage]
 
     var body: some View {
-        Text("\(controls.active.name) · \(slot.name): \(controls.button(slot).title)")
+        Text("\(controls.active.name) · \(slot.name): \(controls.button(slot, pages: pages).title)")
         ForEach(pages) { page in
             Menu(page.name) {
                 ForEach(page.buttons) { b in
-                    Button(b.title, systemImage: b.symbol) { controls.assign(b, to: slot) }
+                    Button { controls.assign(b, to: slot) } label: { Label { Text(b.title) } icon: { PadIcon(b.symbol) } }
                 }
             }
         }

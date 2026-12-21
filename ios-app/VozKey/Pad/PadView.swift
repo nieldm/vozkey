@@ -255,7 +255,7 @@ struct PadTile: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : 16)
         VStack(spacing: 6) {
-            Image(systemName: symbol)
+            PadIcon(symbol)
                 .font(.title)
                 .frame(height: 34)
             Text(title)
