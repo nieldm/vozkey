@@ -59,6 +59,12 @@ targets:
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
         NSSupportsLiveActivities: true
         UIBackgroundModes: [audio, bluetooth-central]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.nieldm.vozkey.backup
+            UTTypeDescription: Copia de seguridad de VozKey
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [vozkey]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey

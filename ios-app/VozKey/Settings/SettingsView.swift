@@ -97,6 +97,8 @@ struct SettingsView: View {
                 Text("Apariencia")
             }
             .themedRow()
+            BackupSection()
+                .themedRow()
             if let link {
                 Section {
                     Toggle(isOn: Binding { link.simulated } set: { link.simulated = $0 }) {
