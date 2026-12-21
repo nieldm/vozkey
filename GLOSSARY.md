@@ -102,7 +102,7 @@ Un programa de IA, como Claude Code, que corre en una Terminal de hc. Tiene un e
 _Avoid_: bot, asistente, pane
 
 **Terminal de hc**:
-Una terminal que herdr-core mantiene viva en una máquina, con una dirección como `t12` o `work/t1`. Puede llevar dentro un Agente o un programa normal.
+Una terminal que herdr-core mantiene viva en una máquina, con una dirección como `t12` o `work/t1`. Puede llevar dentro un Agente o un programa normal. Se le habla con «dile a <nombre> …», donde el nombre es su sitio en Herdr (`where`, como «vozkey / tab 2»), el proyecto de ese sitio, su nombre o su dirección; un hueco de la placa con ese nombre gana.
 _Avoid_: sesión, pestaña, pane
 
 **Botón físico**:

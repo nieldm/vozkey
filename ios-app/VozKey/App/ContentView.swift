@@ -187,6 +187,10 @@ struct ContentView: View {
         var message = text
         var target: UInt8?
         if let directed = VoiceCommand.directed(text, targets: link.targets) {
+            if directed.target == nil, let words = VoiceCommand.directedWords(text),
+               let claim = PluginRegistry.shared.claimDirected(words) {
+                return await performPlugin(claim.id, claim.action, claim.args, text)
+            }
             guard let id = directed.target else { return refuse(text, String(localized: "No encuentro el destino «\(directed.spoken)»")) }
             guard !directed.message.isEmpty else { return refuse(text, String(localized: "Falta el texto para «\(directed.spoken)»")) }
             message = directed.message
@@ -201,6 +205,13 @@ struct ContentView: View {
             status = error.localizedDescription
             return false
         }
+    }
+
+    /// A «dile a» that a plugin took: a Terminal de hc rather than a hueco.
+    private func performPlugin(_ id: PluginID, _ action: PluginActionID, _ args: PluginArgs, _ text: String) async -> Bool {
+        if case .failed(let reason) = await PluginRegistry.shared.perform(id, action, args: args) { return refuse(text, reason) }
+        _ = HistoryStore.shared.record(text)
+        return true
     }
 
     /// Keeps the dictation in the history, unsent with `reason`, so it can be corrected and sent again.

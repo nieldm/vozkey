@@ -22,9 +22,18 @@ extension VoiceCommand {
     /// The «dile a <objetivo> <mensaje>» at the start of `text`, or nil when it does not start so.
     /// Speech recognition often joins it into «Dilia», which counts too.
     /// The target is the longest run of words that names one target; a comma ends it early.
+    /// All the words after a leading «dile a», for a plugin to read its own names in them.
+    static func directedWords(_ text: String) -> String? {
+        guard let prefix = text.range(of: directedPrefix, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive])
+        else { return nil }
+        return String(text[prefix.upperBound...])
+    }
+
+    private static let directedPrefix = #"^\s*d[ií](le\s+a|lia)l?\s+"#
+
     static func directed(_ text: String, targets: [VozKeyProtocol.Target],
                          lexicon: CommandLexicon = .current) -> DirectedMessage? {
-        guard let prefix = text.range(of: #"^\s*d[ií](le\s+a|lia)l?\s+"#,
+        guard let prefix = text.range(of: directedPrefix,
                                       options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) else { return nil }
         let start = text.distance(from: text.startIndex, to: text[prefix].firstIndex { !$0.isWhitespace } ?? prefix.lowerBound)
         let rest = text[prefix.upperBound...]

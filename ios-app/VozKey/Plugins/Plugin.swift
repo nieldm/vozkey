@@ -70,6 +70,12 @@ struct PluginPadAction: Hashable, Sendable {
     var symbol: String
 }
 
+/// Takes «dile a <name> …» when the name is one of its own (a Terminal de hc) and no hueco of the board.
+protocol ClaimsDirectedMessages: HandlesActions {
+    /// The action for `words`, all that was said after «dile a», or nil when they start with no name it knows.
+    func directedAction(_ words: String) -> (action: PluginActionID, args: PluginArgs)?
+}
+
 protocol ProvidesPadActions: HandlesActions {
     var padActions: [PluginPadAction] { get }
 }
