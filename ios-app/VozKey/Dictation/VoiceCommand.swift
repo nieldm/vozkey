@@ -86,7 +86,14 @@ enum VoiceCommand: Codable, Hashable, Sendable {
             return (.switchTo(spoken), clean(trimmed[..<m.lowerBound]), (lead + start)..<(lead + trimmed.count))
         }
 
-        return tailMatch(builtins.filter { !$0.0.contains(" ") }, in: trimmed, words: spokenWords, lead: lead)
+        if let m = tailMatch(builtins.filter { !$0.0.contains(" ") }, in: trimmed, words: spokenWords, lead: lead) { return m }
+
+        // Plugins last, longest phrase first (same length: in the given order), so no plugin can take
+        // a built-in command or a shortcut.
+        let plugins = lexicon.plugins.enumerated().sorted {
+            $0.element.phrase.count != $1.element.phrase.count ? $0.element.phrase.count > $1.element.phrase.count : $0.offset < $1.offset
+        }.map { ($0.element.phrase, $0.element.command) }
+        return tailMatch(plugins, in: trimmed, words: spokenWords, lead: lead)
     }
 
     /// The first candidate whose phrase is the last words of `trimmed`, compared without case, accents or punctuation.

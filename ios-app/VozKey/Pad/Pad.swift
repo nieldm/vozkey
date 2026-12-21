@@ -22,6 +22,8 @@ struct PadButton: Codable, Hashable, Identifiable, Sendable {
     var isMando: Bool { if case .mando = action { true } else { false } }
     /// The plugin whose action this button runs.
     var plugin: PluginID? { if case .plugin(let id, _, _) = action { id } else { nil } }
+    /// A button of a plugin that is off or gone: it stays on the pad, dimmed, and does nothing.
+    func pluginIsOff(_ plugins: PluginRegistry = .shared) -> Bool { plugin.map { !plugins.isActive($0) } ?? false }
     var isAppSpecific: Bool { !(app ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
     func applies(focus: String?) -> Bool { !isAppSpecific || FocusProfiles.matches(focus, app ?? "") }
 

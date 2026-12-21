@@ -59,6 +59,15 @@ struct CommandLexicon: Equatable, Sendable {
 
     var phrases: [BuiltinCommand: [String]]
     var grammars: [Grammar]
+    /// The phrases of the active plugins in these grammars. They come last: a built-in command,
+    /// a shortcut or «cambiar a» that says the same words wins.
+    var plugins: [PluginPhrase] = []
+
+    /// One phrase that runs a plugin action.
+    struct PluginPhrase: Hashable, Sendable {
+        var phrase: String
+        var command: VoiceCommand
+    }
 
     /// The grammars a dictation language speaks: Automático hears Spanish and English; the
     /// languages with no command words of their own use the Spanish ones.
@@ -70,9 +79,29 @@ struct CommandLexicon: Equatable, Sendable {
         }
     }
 
-    /// The lexicon for `language`, with the phrases saved in `store`.
-    static func `for`(_ language: SpeechLanguage, store: VoiceCommandStore = .shared) -> CommandLexicon {
-        CommandLexicon(phrases: store.phrases(for: language), grammars: grammars(for: language))
+    /// The lexicon for `language`, with the phrases saved in `store` and those of the active plugins.
+    static func `for`(_ language: SpeechLanguage, store: VoiceCommandStore = .shared, plugins: PluginRegistry = .shared) -> CommandLexicon {
+        let grammars = grammars(for: language)
+        let spoken = plugins.activePlugins.compactMap { $0 as? any ProvidesVoiceCommands }.flatMap { plugin in
+            plugin.voiceCommands.flatMap { command in
+                grammars.flatMap(command.phrases).map {
+                    PluginPhrase(phrase: $0, command: .plugin(plugin.id, command.action, args: command.args))
+                }
+            }
+        }
+        return CommandLexicon(phrases: store.phrases(for: language), grammars: grammars, plugins: spoken)
+    }
+
+    /// The plugin phrases that never run, each with the command that is heard in its place: a
+    /// built-in command, a shortcut, «cambiar a», or another plugin with the same words.
+    func pluginConflicts(shortcuts: [Shortcut]) -> [(phrase: PluginPhrase, winner: VoiceCommand)] {
+        var lexicon = self
+        lexicon.plugins = []
+        return plugins.enumerated().compactMap { i, entry in
+            if let m = VoiceCommand.match(entry.phrase, shortcuts: shortcuts, lexicon: lexicon) { return (entry, m.command) }
+            let same = plugins.prefix(i).first { VoiceCommand.fold($0.phrase) == VoiceCommand.fold(entry.phrase) && $0.command != entry.command }
+            return same.map { (entry, $0.command) }
+        }
     }
 
     /// The lexicon of the dictation language chosen in Ajustes.
