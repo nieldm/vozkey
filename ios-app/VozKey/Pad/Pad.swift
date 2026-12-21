@@ -79,10 +79,10 @@ final class PadStore {
         }
     }
 
-    /// The buttons for the app in focus: that app's own buttons first, then the general ones.
+    /// Every button, the ones of the app in focus first; a button of another app switches to it when touched.
     static func visible(_ items: [PadButton], focus: String?) -> [PadButton] {
-        let usable = items.filter { $0.applies(focus: focus) }
-        return usable.filter(\.isAppSpecific) + usable.filter { !$0.isAppSpecific }
+        let first = items.filter { $0.isAppSpecific && $0.applies(focus: focus) }
+        return first + items.filter { !($0.isAppSpecific && $0.applies(focus: focus)) }
     }
 
     /// A button that switches to an app seen on the open-apps page.
@@ -101,6 +101,23 @@ final class PadStore {
 /// Runs a pad button on the active target: keys through the board, host actions via the client,
 /// plugin actions through `PluginRegistry`, whose failures go to the Historial and never throw.
 enum PadRunner {
+    /// What touching a button does about its app: run it as is, switch to the app first, or nothing.
+    enum Route: Equatable {
+        case run
+        case activate(slot: UInt8, app: String)
+        case unavailable
+    }
+
+    static func route(_ button: PadButton, focus: String?, clients: [UInt8: ClientState]) -> Route {
+        guard button.isAppSpecific, !button.applies(focus: focus), let pattern = button.app else { return .run }
+        for slot in clients.keys.sorted() {
+            if let app = clients[slot]?.apps.first(where: { FocusProfiles.matches($0.name, pattern) }) {
+                return .activate(slot: slot, app: app.id)
+            }
+        }
+        return .unavailable
+    }
+
     static func run(_ button: PadButton, link: any BoardSender,
                     plugins: PluginRegistry = .shared, history: HistoryStore = .shared) async throws {
         switch button.action {

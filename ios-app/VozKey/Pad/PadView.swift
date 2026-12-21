@@ -183,6 +183,16 @@ private struct PadGrid: View {
     private func run(_ button: PadButton) {
         Task {
             do {
+                switch PadRunner.route(button, focus: focus, clients: link.clients) {
+                case .unavailable:
+                    status = String(localized: "«\(button.app ?? "")» no está abierta")
+                    return
+                case let .activate(slot, app):
+                    try await PadRunner.host(HostAction(kind: .activateApp, argument: app), target: slot, link: link)
+                    try await Task.sleep(for: .milliseconds(400)) // the app takes the keyboard before the keys
+                case .run:
+                    break
+                }
                 try await PadRunner.run(button, link: link)
                 status = button.title
             } catch {

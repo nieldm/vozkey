@@ -3,12 +3,21 @@ import Testing
 @testable import VozKey
 
 struct PadTests {
-    @Test func appPageShowsFirstAndOnlyInItsApp() {
+    @Test func appButtonShowsFirstInItsAppAndStaysElsewhere() {
         let global = PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: 0x28)]))
         var wow = PadButton(title: "Montura", symbol: "star", action: .keys([KeyCombo(modifiers: 0, key: HIDKey.code("1"))]))
         wow.app = "World of Warcraft"
         #expect(PadStore.visible([global, wow], focus: "World of Warcraft: Forever").map(\.title) == ["Montura", "Enter"])
-        #expect(PadStore.visible([global, wow], focus: "Ghostty").map(\.title) == ["Enter"])
+        #expect(PadStore.visible([global, wow], focus: "Ghostty").map(\.title) == ["Enter", "Montura"])
+    }
+
+    @Test func appButtonSwitchesToItsAppOrDoesNothing() {
+        var herdr = PadButton(title: "Siguiente", symbol: "star", action: .keys([KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("]"))]))
+        herdr.app = "Herdr"
+        let open = [UInt8(1): ClientState(apps: [ClientState.App(id: "app.herdr", name: "Herdr", active: false, windows: [])])]
+        #expect(PadRunner.route(herdr, focus: "Herdr", clients: open) == .run)
+        #expect(PadRunner.route(herdr, focus: "Safari", clients: open) == .activate(slot: 1, app: "app.herdr"))
+        #expect(PadRunner.route(herdr, focus: "Safari", clients: [:]) == .unavailable)
     }
 
     @Test func hostActionWireFormat() {
