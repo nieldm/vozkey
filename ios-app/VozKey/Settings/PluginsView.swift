@@ -26,7 +26,7 @@ struct PluginsView: View {
     }
 }
 
-/// One plugin: its switch, the phrases of it that will not be heard, its settings and «Olvidar cuenta».
+/// One plugin: its switch, the phrases of it that will not be heard, its phrases, its settings and «Olvidar cuenta».
 private struct PluginDetailView: View {
     let plugin: any VozKeyPlugin
     let registry: PluginRegistry
@@ -55,6 +55,9 @@ private struct PluginDetailView: View {
                 }
                 .themedRow()
             }
+            if !registry.voiceCommands(of: plugin.id).isEmpty {
+                phrasesSection.themedRow()
+            }
             if registry.isActive(plugin.id), let settings = plugin as? any ProvidesSettings {
                 Section("Ajustes") { settings.settingsView() }
                     .themedRow()
@@ -80,5 +83,56 @@ private struct PluginDetailView: View {
             }
             .accessibilityIdentifier("pluginForgetConfirm")
         }
+    }
+
+    /// Each command with its phrases in Spanish and English, edited as in Comandos de voz.
+    private var phrasesSection: some View {
+        Section {
+            ForEach(registry.voiceCommands(of: plugin.id), id: \.key) { command in
+                NavigationLink {
+                    PhrasesEditor(title: command.title, grammars: CommandLexicon.Grammar.allCases,
+                                  phrases: { phrases(command.key, $0) },
+                                  defaults: { original(command.key)?[grammar: $0] ?? [] },
+                                  warnings: { unheard(command) })
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(command.title)
+                        Text(summary(command)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+                .accessibilityIdentifier("pluginCommand-\(command.key)")
+            }
+            Button("Restaurar", systemImage: "arrow.counterclockwise") { registry.restorePhrases(of: plugin.id) }
+                .disabled(!registry.hasEditedPhrases(plugin.id))
+                .accessibilityIdentifier("pluginPhrasesRestore")
+        } header: {
+            Text("Frases")
+        } footer: {
+            Text("Se oyen las del idioma del dictado; en Automático, las de los dos. «Restaurar» vuelve a las del plugin.")
+        }
+    }
+
+    private func phrases(_ key: String, _ grammar: CommandLexicon.Grammar) -> Binding<[String]> {
+        Binding {
+            registry.voiceCommands(of: plugin.id).first { $0.key == key }?[grammar: grammar] ?? []
+        } set: { list in
+            guard var command = registry.voiceCommands(of: plugin.id).first(where: { $0.key == key }) else { return }
+            command[grammar: grammar] = list
+            registry.setPhrases(command, of: plugin.id)
+        }
+    }
+
+    private func original(_ key: String) -> PluginVoiceCommand? {
+        (plugin as? any ProvidesVoiceCommands)?.voiceCommands.first { $0.key == key }
+    }
+
+    private func summary(_ command: PluginVoiceCommand) -> String {
+        let list = (command.spanish + command.english).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        return list.isEmpty ? String(localized: "Desactivado: no tiene ninguna frase") : list.map { "«\($0)»" }.joined(separator: ", ")
+    }
+
+    private func unheard(_ command: PluginVoiceCommand) -> [String] {
+        conflicts.filter { $0.phrase.command == .plugin(plugin.id, command.action, args: command.args) }
+            .map { String(localized: "«\($0.phrase.phrase)» no se oirá: gana «\($0.winner.phrase())»") }
     }
 }
