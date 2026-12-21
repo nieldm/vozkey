@@ -12,8 +12,9 @@ struct PadButtonEditor: View {
     ]
 
     var plugins = PluginRegistry.shared
+    var shortcuts = ShortcutStore.shared
 
-    private enum Kind { case keys, host, mando, plugin }
+    private enum Kind { case keys, host, mando, plugin, shortcut }
 
     /// Every pad action that the plugins offer, with the plugin that runs it.
     private var pluginActions: [(plugin: any VozKeyPlugin, action: PluginPadAction)] {
@@ -27,6 +28,7 @@ struct PadButtonEditor: View {
             case .host: .host
             case .mando: .mando
             case .plugin: .plugin
+            case .shortcut: .shortcut
             }
         } set: { kind in
             switch kind {
@@ -36,6 +38,9 @@ struct PadButtonEditor: View {
             case .plugin:
                 guard let first = pluginActions.first else { return }
                 button.action = .plugin(first.plugin.id, first.action.action, args: first.action.args)
+            case .shortcut:
+                guard let first = shortcuts.items.first else { return }
+                button.action = .shortcut(first.id)
             }
         }
     }
@@ -46,6 +51,7 @@ struct PadButtonEditor: View {
         case .host: String(localized: "La ejecuta la app de VozKey en el Mac o el plugin de la Deck.")
         case .mando: String(localized: "Mantiene pulsado un botón del Mando mientras lo tocas. Solo con un ordenador elegido, no con todos.")
         case .plugin: String(localized: "La ejecuta un plugin. Con el plugin desactivado, el botón se queda atenuado y no hace nada.")
+        case .shortcut: String(localized: "Ejecuta los Pasos del atajo en orden. Si uno falla, se para y lo anota en el Historial.")
         }
     }
 
@@ -78,6 +84,7 @@ struct PadButtonEditor: View {
                     Text("Acción en el equipo").tag(Kind.host)
                     Text("Mando").tag(Kind.mando)
                     if !pluginActions.isEmpty || button.plugin != nil { Text("Plugin").tag(Kind.plugin) }
+                    if !shortcuts.items.isEmpty { Text("Atajo").tag(Kind.shortcut) }
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("padKind")
@@ -88,7 +95,7 @@ struct PadButtonEditor: View {
             case .keys:
                 StepsSection(title: "Teclas", steps: Binding {
                     if case .keys(let s) = button.action { s } else { [] }
-                } set: { button.action = .keys($0) }, allowsDictatedText: false)
+                } set: { button.action = .keys($0) }, allowsText: true)
             case .host(let action):
                 hostSection(action)
             case .mando(let mando):
@@ -105,6 +112,14 @@ struct PadButtonEditor: View {
                                 .tag(PadAction.plugin(item.plugin.id, item.action.action, args: item.action.args))
                         }
                     }
+                }
+            case .shortcut(let id):
+                Section("Atajo") {
+                    Picker("Atajo", selection: Binding { id } set: { button.action = .shortcut($0) }) {
+                        if !shortcuts.items.contains(where: { $0.id == id }) { Text("Atajo borrado").tag(id) }
+                        ForEach(shortcuts.items) { Text($0.phrase.isEmpty ? String(localized: "Sin frase") : $0.phrase).tag($0.id) }
+                    }
+                    .accessibilityIdentifier("padShortcut")
                 }
             }
             Section {

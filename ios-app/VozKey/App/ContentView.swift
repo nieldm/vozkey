@@ -34,7 +34,7 @@ struct ContentView: View {
                             try await runner.inOrder { try await runner.perform([command], text: "", to: target) }
                         }
                     case .targets: TargetsView(link: link)
-                    case .pad: PadView(link: link, store: PadStore.shared)
+                    case .pad: PadView(link: link, store: PadStore.shared, runner: runner)
                     case .boardLog: SimulatedBoardView(link: link)
                     }
                 }
@@ -243,7 +243,7 @@ struct ContentView: View {
     private func runQuick(_ button: PadButton) {
         Task {
             do {
-                try await PadRunner.run(button, link: link)
+                try await PadRunner.run(button, link: link, runner: runner)
                 // A plugin shows its own answer on the status line.
                 if button.plugin == nil { status = button.title }
             } catch {
