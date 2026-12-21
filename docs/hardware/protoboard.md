@@ -1,6 +1,6 @@
 # Circuito en protoboard
 
-La nice!nano v2 con batería, carga rápida por su propio USB-C, dos Botones físicos y una OLED SH1106 de 1,3" por I2C.
+La nice!nano v2 con batería, carga rápida por su propio USB-C, dos Botones físicos, un botón de reset y una OLED SH1106 de 1,3" por I2C.
 
 ## Piezas
 
@@ -8,7 +8,7 @@ La nice!nano v2 con batería, carga rápida por su propio USB-C, dos Botones fí
 - LiPo 103450, 1 celda, 2000 mAh
 - Cargador HW-107 (TP4056 con protección DW01, 6 pads), a 1 A de fábrica: unas 3 h de carga
 - OLED SH1106 1,3" I2C de 4 pines, dirección 0x3C
-- 2 pulsadores
+- 3 pulsadores (dos Botones y reset)
 - Interruptor deslizante SPDT
 - Condensadores de 10 µF y 100 nF
 
@@ -28,6 +28,7 @@ El diagrama sale de `protoboard.yml`; regenéralo con `scripts/circuit.sh` al ca
 | OLED SDA / SCL | P0.17 (D2) / P0.20 (D3) |
 | Botón de push to talk | P0.09 ↔ GND |
 | Botón de siguiente destino | P0.10 ↔ GND |
+| Botón de reset | RST ↔ GND |
 
 ## Notas
 
@@ -36,3 +37,4 @@ El diagrama sale de `protoboard.yml`; regenéralo con `scripts/circuit.sh` al ca
 - El pin VCC de la nice!nano lo corta P0.13: el firmware tiene que ponerlo a 1 para encender la OLED, y puede apagarla del todo.
 - P0.09 y P0.10 son los pines NFC: necesitan `CONFIG_NFCT_PINS_AS_GPIOS=y`. Los botones usan el pull-up interno y el antirrebote va por firmware, sin componentes.
 - El nivel de batería se lee por la medición interna de VDDH, sin divisor externo.
+- El botón de reset va directo entre RST y GND, sin resistencia ni condensador: RST ya tiene pull-up interno. Un toque reinicia el firmware; dos toques seguidos entran al bootloader (aparece `/Volumes/NICENANO`), lo que hace falta para flashear cuando el toque a 1200 baudios no responde.

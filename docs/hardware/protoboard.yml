@@ -1,7 +1,7 @@
 # Source of protoboard.svg; regenerate with scripts/circuit.sh.
 connectors:
   nice!nano v2:
-    pinlabels: [VBUS (conector USB-C), B+, B-, GND, VCC, P0.17 SDA, P0.20 SCL, P0.09, P0.10]
+    pinlabels: [VBUS (conector USB-C), B+, B-, GND, VCC, P0.17 SDA, P0.20 SCL, P0.09, P0.10, RST]
   HW-107:
     pinlabels: [IN+, IN-, B+, B-, OUT+, OUT-]
   LiPo 103450:
@@ -18,6 +18,8 @@ connectors:
   Botón PTT:
     pinlabels: [A, B]
   Botón destino:
+    pinlabels: [A, B]
+  Botón reset:
     pinlabels: [A, B]
 
 cables:
@@ -46,6 +48,9 @@ cables:
   destino:
     wirecount: 2
     colors: [VT, BK]
+  reset:
+    wirecount: 2
+    colors: [WH, BK]
 
 connections:
   - - nice!nano v2: [1, 4]
@@ -75,3 +80,6 @@ connections:
   - - nice!nano v2: [9, 4]
     - destino: [1, 2]
     - Botón destino: [1, 2]
+  - - nice!nano v2: [10, 4]
+    - reset: [1, 2]
+    - Botón reset: [1, 2]
