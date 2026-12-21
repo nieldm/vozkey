@@ -15,6 +15,8 @@ enum VoiceCommand: Codable, Hashable, Sendable {
     case stop
     /// A user shortcut ("cerrar app"): send what was heard, then press its combination.
     case shortcut(Shortcut)
+    /// An action of a Plugin, run through `PluginRegistry`: send what was heard, then run it.
+    case plugin(PluginID, PluginActionID, args: PluginArgs)
 
     /// If `text` ends with a command, returns it and the text before it, trimmed.
     /// Case, accents and trailing punctuation are ignored.
@@ -133,6 +135,7 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         switch self {
         case .clear: String(localized: "Borrado")
         case .shortcut(let shortcut): shortcut.phrase
+        case .plugin: phrase()
         case .switchTo: String(localized: "Destino cambiado")
         case .send, .key, .stop: String(localized: "Enviado")
         }
@@ -168,7 +171,7 @@ enum VoiceCommand: Codable, Hashable, Sendable {
 
 extension VoiceCommand {
     /// The words that say this command, as the Historial shows it: «cambiar a mac», «intro».
-    func phrase(in lexicon: CommandLexicon = .current) -> String {
+    func phrase(in lexicon: CommandLexicon = .current, plugins: PluginRegistry = .shared) -> String {
         func builtin(_ kind: BuiltinCommand) -> String { lexicon.phrases[kind]?.first ?? kind.name }
         switch self {
         case .send: return builtin(.send)
@@ -179,13 +182,18 @@ extension VoiceCommand {
         case .key(.backspace): return "⌫"
         case .switchTo(let spoken): return "\(lexicon.grammars.first?.switchWords ?? "cambiar a") \(spoken)"
         case .shortcut(let shortcut): return shortcut.phrase
+        case let .plugin(id, action, args):
+            let spoken = (plugins.plugin(id) as? any ProvidesVoiceCommands)?.voiceCommands
+                .first { $0.action == action && $0.args == args }
+                .flatMap { command in lexicon.grammars.lazy.compactMap { command.phrases($0).first }.first }
+            return spoken ?? "\(plugins.plugin(id)?.name ?? id.rawValue): \(action.rawValue)"
         }
     }
 
     /// Running it again from the Historial does something: «enviar», «borrar» and «parar» only act on a dictation.
     var canRepeat: Bool {
         switch self {
-        case .key, .switchTo, .shortcut: true
+        case .key, .switchTo, .shortcut, .plugin: true
         case .send, .clear, .stop: false
         }
     }

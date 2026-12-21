@@ -78,3 +78,13 @@ struct CommandLexicon: Equatable, Sendable {
     /// The lexicon of the dictation language chosen in Ajustes.
     static var current: CommandLexicon { .for(DictationSettings.shared.language) }
 }
+
+extension PluginVoiceCommand {
+    /// The phrases said in `grammar`.
+    func phrases(_ grammar: CommandLexicon.Grammar) -> [String] {
+        switch grammar {
+        case .spanish: spanish
+        case .english: english
+        }
+    }
+}

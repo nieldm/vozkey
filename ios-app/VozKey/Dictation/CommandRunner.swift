@@ -22,6 +22,7 @@ final class CommandRunner {
     private let history: HistoryStore
     private let polish: (String) async -> String
     private let answer: (String) async -> String?
+    private let plugins: PluginRegistry
 
     init(link: any BoardSender,
          board: @escaping () -> (active: UInt8?, targets: [VozKeyProtocol.Target]),
@@ -30,13 +31,15 @@ final class CommandRunner {
          polish: @escaping (String) async -> String = {
              await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
          },
-         answer: @escaping (String) async -> String? = { await PostProcessor.shared.answer($0) }) {
+         answer: @escaping (String) async -> String? = { await PostProcessor.shared.answer($0) },
+         plugins: PluginRegistry = .shared) {
         self.link = link
         self.board = board
         self.stopDictation = stopDictation
         self.history = history
         self.polish = polish
         self.answer = answer
+        self.plugins = plugins
     }
 
     convenience init(link: VozKeyLink, dictation: Dictation) {
@@ -75,7 +78,7 @@ final class CommandRunner {
                 if case .shortcut(let shortcut) = command {
                     let text = pending
                     pending = ""
-                    _ = try await logged(command, to: target) { try await press(shortcut, text: text); return true }
+                    _ = try await logged(command, to: target) { try await press(shortcut, text: text); return nil }
                     await report(command, true)
                 } else {
                     if !pending.isEmpty {
@@ -90,11 +93,12 @@ final class CommandRunner {
     }
 
     /// Runs `work` and adds `command` to the history after it, so the text it typed comes first.
-    private func logged(_ command: VoiceCommand, to target: UInt8?, _ work: () async throws -> Bool) async throws -> Bool {
+    /// `work` returns why the command did nothing, if it did nothing. True when it did something.
+    private func logged(_ command: VoiceCommand, to target: UInt8?, _ work: () async throws -> String?) async throws -> Bool {
         do {
-            let done = try await work()
-            history.record(command, target: target, error: done ? nil : String(localized: "Sin destino"))
-            return done
+            let failure = try await work()
+            history.record(command, target: target, error: failure)
+            return failure == nil
         } catch {
             history.record(command, target: target, error: error.localizedDescription)
             throw error
@@ -119,8 +123,9 @@ final class CommandRunner {
         if moves, let previous { try await link.send(command: VozKeyProtocol.setTarget(previous)) }
     }
 
-    /// Runs a command other than a shortcut (see `press`). False when `switchTo` names no target.
-    func run(_ command: VoiceCommand) async throws -> Bool {
+    /// Runs a command other than a shortcut (see `press`). Returns why it did nothing: a `switchTo`
+    /// that names no target, or a plugin action that failed. A plugin's failure never throws.
+    func run(_ command: VoiceCommand) async throws -> String? {
         if command != .send { needsSpace = false } // a key, shortcut or switch breaks the run of text
         switch command {
         case .stop:
@@ -132,10 +137,16 @@ final class CommandRunner {
         case .key(let key):
             try await link.send(key: key)
         case .switchTo(let spoken):
-            guard let id = VoiceCommand.resolve(spoken, in: board().targets) else { return false }
+            guard let id = VoiceCommand.resolve(spoken, in: board().targets) else { return String(localized: "Sin destino") }
             try await link.send(command: VozKeyProtocol.setTarget(id))
+        case let .plugin(id, action, args):
+            switch await plugins.perform(id, action, args: args) {
+            case .done: break
+            case .inactive: return String(localized: "Plugin desactivado")
+            case .failed(let reason): return reason
+            }
         }
-        return true
+        return nil
     }
 
     /// Runs `work` after everything queued before it, so texts and commands said in a row reach

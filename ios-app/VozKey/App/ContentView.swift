@@ -239,6 +239,9 @@ struct ContentView: View {
         case .shortcut(let shortcut):
             status = shortcut.phrase
             activity.command(shortcut.phrase, symbol: "command")
+        case .plugin:
+            status = command.phrase()
+            activity.command(status, symbol: "puzzlepiece.extension")
         }
     }
 

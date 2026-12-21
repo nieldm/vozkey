@@ -5376,6 +5376,54 @@
           }
         }
       }
+    },
+    "Plugin": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin"
+          }
+        }
+      }
+    },
+    "Plugin desactivado": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin desactivado"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin turned off"
+          }
+        }
+      }
+    },
+    "La ejecuta un plugin. Con el plugin desactivado, el botón se queda atenuado y no hace nada.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ejecuta un plugin. Con el plugin desactivado, el botón se queda atenuado y no hace nada."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A plugin runs it. With the plugin turned off, the button stays dimmed and does nothing."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

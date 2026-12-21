@@ -74,7 +74,7 @@ struct CommandRunnerTests {
         let r = runner(active: 0, [try Self.target(0)])
         try await r.sendDictated("hola")
         try await r.sendDictated("qué tal")
-        #expect(try await r.run(.key(.enter)))
+        #expect(try await r.run(.key(.enter)) == nil)
         try await r.sendDictated("adiós")
         #expect(board.sent == [.text("hola"), .text(" qué tal"), .key(.enter), .text("adiós")])
         #expect(r.lastSent == "adiós")
@@ -104,9 +104,9 @@ struct CommandRunnerTests {
 
     @Test func switchToUnknownTargetSendsNothing() async throws {
         let r = runner(active: 0, [try Self.target(0, name: "Mac")])
-        #expect(try await r.run(.switchTo("tele")) == false)
+        #expect(try await r.run(.switchTo("tele")) == "Sin destino")
         #expect(board.sent.isEmpty)
-        #expect(try await r.run(.switchTo("mac")))
+        #expect(try await r.run(.switchTo("mac")) == nil)
         #expect(board.sent == [.command(VozKeyProtocol.setTarget(0))])
     }
 
