@@ -44,11 +44,6 @@ struct PolishSettingsView: View {
                         LabeledContent("Prompt de respuesta",
                                        value: postProcessor.isDefaultAnswerPrompt ? String(localized: "Original") : String(localized: "Editado"))
                     }
-                    NavigationLink {
-                        VocabularyEditor(words: $postProcessor.vocabulary)
-                    } label: {
-                        LabeledContent("Vocabulario", value: "\(postProcessor.vocabulary.filter { !$0.isEmpty }.count)")
-                    }
                     Toggle("Filtro de seguridad", isOn: $postProcessor.filter)
                         .accessibilityIdentifier("polishFilterToggle")
                 } footer: {
