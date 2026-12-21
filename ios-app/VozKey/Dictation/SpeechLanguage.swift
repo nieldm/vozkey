@@ -2,7 +2,7 @@ import Foundation
 
 /// The language you mostly speak. Words from another language (English terms in Spanish) still
 /// come through: the polish prompt keeps them, and Auto lets the models choose per phrase.
-nonisolated enum SpeechLanguage: String, CaseIterable, Identifiable, Sendable {
+nonisolated enum SpeechLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
     case auto, spanish = "es", english = "en", portuguese = "pt", french = "fr", italian = "it", german = "de"
 
     var id: Self { self }

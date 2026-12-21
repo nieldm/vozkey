@@ -49,15 +49,15 @@ struct ShortcutTests {
 }
 
 struct ShortcutStoreTests {
-    @Test func savesToItsOwnDefaults() throws {
-        let suite = try #require(UserDefaults(suiteName: "ShortcutStoreTests-\(UUID())"))
+    @Test func savesToItsOwnStorage() {
+        let storage = InMemoryStorage()
         let standardBefore = UserDefaults.standard.data(forKey: "VozKeyShortcuts.v2")
         let mine = [Shortcut(phrase: "solo aquí", combo: KeyCombo(modifiers: 0, key: 0x28))]
 
-        ShortcutStore(defaults: suite).items = mine
+        ShortcutStore(storage: storage).items = mine
 
         #expect(UserDefaults.standard.data(forKey: "VozKeyShortcuts.v2") == standardBefore)
-        #expect(ShortcutStore(defaults: suite).items == mine)
+        #expect(ShortcutStore(storage: storage).items == mine)
     }
 }
 

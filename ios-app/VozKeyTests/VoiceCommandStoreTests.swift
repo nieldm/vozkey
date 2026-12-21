@@ -3,15 +3,15 @@ import Testing
 @testable import VozKey
 
 struct VoiceCommandStoreTests {
-    func freshStore() -> (VoiceCommandStore, UserDefaults) {
-        let defaults = UserDefaults(suiteName: "VoiceCommandStoreTests-\(UUID())")!
-        return (VoiceCommandStore(defaults: defaults), defaults)
+    func freshStore() -> (VoiceCommandStore, InMemoryStorage) {
+        let storage = InMemoryStorage()
+        return (VoiceCommandStore(storage: storage), storage)
     }
 
     @Test func anEditedPhraseTriggersItsCommandAndSurvivesRelaunch() {
-        let (store, defaults) = freshStore()
+        let (store, storage) = freshStore()
         store.phrases[.send] = ["mándalo"]
-        let phrases = VoiceCommandStore(defaults: defaults).phrases
+        let phrases = VoiceCommandStore(storage: storage).phrases
         #expect(VoiceCommand.parse("hola mándalo", shortcuts: [], lexicon: CommandLexicon(phrases: phrases, grammars: [.spanish]))?.command == .send)
         #expect(VoiceCommand.parse("hola enviar", shortcuts: [], lexicon: CommandLexicon(phrases: phrases, grammars: [.spanish])) == nil)
     }

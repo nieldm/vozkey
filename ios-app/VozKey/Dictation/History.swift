@@ -16,25 +16,38 @@ struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
     var target: UInt8?
 }
 
-/// Kept on the phone only, as JSON in UserDefaults. Newest first.
+/// Kept on the phone only, in a file of its own that each change appends to. Newest first.
 @Observable
 final class HistoryStore {
-    static let shared = HistoryStore()
+    static let shared = HistoryStore(file: .applicationSupportDirectory.appending(path: "History.jsonl"),
+                                     migratingFrom: UserDefaultsStorage.app)
     static let limit = 200
-    private let key: String
-    private let defaults: UserDefaults
+    /// Where the history was kept before it had a file; read once, when there is no file yet.
+    static let legacyKey = StorageKey("VozKeyHistory", default: [HistoryEntry]())
 
-    private(set) var items: [HistoryEntry] {
-        didSet {
-            if let data = try? JSONEncoder().encode(items) { defaults.set(data, forKey: key) }
-        }
+    /// One change: an entry added or changed, or one removed.
+    private enum Change: Codable {
+        case put(HistoryEntry)
+        case delete(UUID)
     }
 
-    init(defaults: UserDefaults = .standard, key: String = "VozKeyHistory") {
-        self.defaults = defaults
-        self.key = key
-        let data = defaults.data(forKey: key)
-        items = data.flatMap { try? JSONDecoder().decode([HistoryEntry].self, from: $0) } ?? []
+    private let log: AppendLog<Change>
+    /// Lines in the file; past twice the limit it is rewritten with only the current entries.
+    private var lines = 0
+
+    private(set) var items: [HistoryEntry]
+
+    init(file: URL, migratingFrom legacy: (any SettingsStorage)? = nil) {
+        log = AppendLog(url: file)
+        items = []
+        if !log.exists, let old = legacy?[Self.legacyKey], !old.isEmpty {
+            items = Array(old.prefix(Self.limit))
+            compact()
+            return
+        }
+        let changes = log.records()
+        changes.forEach(apply)
+        lines = changes.count
     }
 
     @discardableResult
@@ -42,23 +55,53 @@ final class HistoryStore {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         let entry = HistoryEntry(text: trimmed)
-        items = Array(([entry] + items).prefix(Self.limit))
+        save(.put(entry))
         return entry.id
     }
 
     /// A Comando de voz that already ran: sent, or failed with `error`.
     func record(_ command: VoiceCommand, target: UInt8? = nil, error: String? = nil) {
-        let entry = HistoryEntry(text: command.phrase(), state: error == nil ? .sent : .failed,
-                                 error: error, command: command, target: target)
-        items = Array(([entry] + items).prefix(Self.limit))
+        save(.put(HistoryEntry(text: command.phrase(), state: error == nil ? .sent : .failed,
+                               error: error, command: command, target: target)))
     }
 
     func mark(_ id: UUID?, sent: Bool, error: String? = nil) {
-        guard let id, let i = items.firstIndex(where: { $0.id == id }) else { return }
-        items[i].state = sent ? .sent : .failed
-        items[i].error = error
+        guard var entry = items.first(where: { $0.id == id }) else { return }
+        entry.state = sent ? .sent : .failed
+        entry.error = error
+        save(.put(entry))
     }
 
-    func delete(_ id: UUID) { items.removeAll { $0.id == id } }
-    func clear() { items = [] }
+    func delete(_ id: UUID) { save(.delete(id)) }
+
+    func clear() {
+        items = []
+        compact()
+    }
+
+    private func apply(_ change: Change) {
+        switch change {
+        case .put(let entry):
+            if let i = items.firstIndex(where: { $0.id == entry.id }) {
+                items[i] = entry
+            } else {
+                items = Array(([entry] + items).prefix(Self.limit))
+            }
+        case .delete(let id):
+            items.removeAll { $0.id == id }
+        }
+    }
+
+    private func save(_ change: Change) {
+        apply(change)
+        lines += 1
+        if lines > 2 * Self.limit { return compact() }
+        try? log.append(change)
+    }
+
+    /// Rewrites the file with the current entries, oldest first so that reading it back puts the newest first.
+    private func compact() {
+        try? log.replace(with: items.reversed().map(Change.put))
+        lines = items.count
+    }
 }

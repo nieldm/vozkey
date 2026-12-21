@@ -44,27 +44,18 @@ struct PadPage: Codable, Hashable, Identifiable, Sendable {
 @Observable
 final class PadStore {
     static let shared = PadStore()
-    private let defaults: UserDefaults
-    private let key: String
     /// v1 stored one flat list of buttons; it becomes the first page.
-    static let legacyKey = "VozKeyPad.v1"
+    static let key = StorageKey("VozKeyPad", version: 2, default: [PadPage(name: String(localized: "Panel"), buttons: PadButton.defaults)])
+        .migrating(from: "VozKeyPad.v1", as: [PadButton].self) { [PadPage(name: String(localized: "Panel"), buttons: $0)] }
+    private let storage: any SettingsStorage
 
     var pages: [PadPage] {
-        didSet { save() }
+        didSet { storage[Self.key] = pages }
     }
 
-    init(defaults: UserDefaults = .standard, key: String = "VozKeyPad.v2") {
-        self.defaults = defaults
-        self.key = key
-        if let data = defaults.data(forKey: key),
-           let saved = try? JSONDecoder().decode([PadPage].self, from: data) {
-            pages = saved
-        } else if let data = defaults.data(forKey: Self.legacyKey),
-                  let buttons = try? JSONDecoder().decode([PadButton].self, from: data) {
-            pages = [PadPage(name: String(localized: "Panel"), buttons: buttons)]
-        } else {
-            pages = [PadPage(name: String(localized: "Panel"), buttons: PadButton.defaults)]
-        }
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        pages = storage[Self.key]
     }
 
     /// The buttons for the app in focus: that app's own buttons first, then the general ones.
@@ -83,10 +74,6 @@ final class PadStore {
     static func windowButton(_ app: ClientState.App, title: String) -> PadButton {
         PadButton(title: title.isEmpty ? app.name : title, symbol: HostAction.Kind.focusWindow.symbol,
                   action: .host(HostAction(kind: .focusWindow, argument: "\(app.id)\t-1\t\(title)")))
-    }
-
-    private func save() {
-        if let data = try? JSONEncoder().encode(pages) { defaults.set(data, forKey: key) }
     }
 }
 

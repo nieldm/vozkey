@@ -65,26 +65,21 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
     ]
 }
 
-/// The user's shortcuts, kept on the phone as JSON in UserDefaults. The board only runs them.
+/// The user's shortcuts, kept on the phone. The board only runs them.
 @Observable
 final class ShortcutStore {
     static let shared = ShortcutStore()
-    private let defaults: UserDefaults
-    private let key: String
+    /// v2: a sequence of steps per shortcut.
+    static let key = StorageKey("VozKeyShortcuts", version: 2, default: Shortcut.defaults)
+    private let storage: any SettingsStorage
 
     var items: [Shortcut] {
-        didSet { save() }
+        didSet { storage[Self.key] = items }
     }
 
-    init(defaults: UserDefaults = .standard, key: String = "VozKeyShortcuts.v2") { // v2: a sequence of steps per shortcut
-        self.defaults = defaults
-        self.key = key
-        if let data = defaults.data(forKey: key),
-           let saved = try? JSONDecoder().decode([Shortcut].self, from: data) {
-            items = saved
-        } else {
-            items = Shortcut.defaults
-        }
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        items = storage[Self.key]
     }
 
     /// The shortcuts for the app in focus; an app's own shortcut comes before a global one
@@ -94,11 +89,5 @@ final class ShortcutStore {
     static func active(_ items: [Shortcut], focus: String?) -> [Shortcut] {
         let usable = items.filter { $0.applies(focus: focus) }
         return usable.filter(\.isAppSpecific) + usable.filter { !$0.isAppSpecific }
-    }
-
-    private func save() {
-        if let data = try? JSONEncoder().encode(items) {
-            defaults.set(data, forKey: key)
-        }
     }
 }

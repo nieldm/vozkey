@@ -89,7 +89,7 @@ struct MandoTests {
     @Test func mandoShortcutTapsTheButtonOnTheActiveSlot() async throws {
         let board = FakeBoard()
         let runner = CommandRunner(link: board, board: { (1, [try! CommandRunnerTests.target(1)]) }, stopDictation: { "" },
-                                   history: HistoryStore(defaults: UserDefaults(suiteName: "MandoTests-\(UUID())")!),
+                                   history: HistoryStore(file: .temporaryDirectory.appending(path: "MandoTests-\(UUID()).jsonl")),
                                    polish: { $0 })
         var reload = Shortcut(phrase: "recarga", steps: [])
         reload.mando = .x
@@ -102,7 +102,7 @@ struct MandoTests {
     @Test func mandoShortcutNeedsOneComputer() async throws {
         let board = FakeBoard()
         let runner = CommandRunner(link: board, board: { (VozKeyProtocol.broadcastTarget, []) }, stopDictation: { "" },
-                                   history: HistoryStore(defaults: UserDefaults(suiteName: "MandoTests-\(UUID())")!),
+                                   history: HistoryStore(file: .temporaryDirectory.appending(path: "MandoTests-\(UUID()).jsonl")),
                                    polish: { $0 })
         var reload = Shortcut(phrase: "recarga", steps: [])
         reload.mando = .x
@@ -119,7 +119,7 @@ struct MandoTests {
     @Test func mandoShortcutWorksOnUSB() async throws {
         let board = FakeBoard()
         let runner = CommandRunner(link: board, board: { (VozKeyProtocol.usbTarget, []) }, stopDictation: { "" },
-                                   history: HistoryStore(defaults: UserDefaults(suiteName: "MandoTests-\(UUID())")!),
+                                   history: HistoryStore(file: .temporaryDirectory.appending(path: "MandoTests-\(UUID()).jsonl")),
                                    polish: { $0 })
         var jump = Shortcut(phrase: "salta", steps: [])
         jump.mando = .a

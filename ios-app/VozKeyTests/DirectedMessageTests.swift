@@ -16,7 +16,7 @@ struct DirectedMessageTests {
 
     func runner(active: UInt8 = 0, answer: String? = nil) -> CommandRunner {
         CommandRunner(link: board, board: { [targets] in (active, targets) }, stopDictation: { "" },
-                      history: HistoryStore(defaults: UserDefaults(suiteName: "DirectedMessageTests-\(UUID())")!),
+                      history: HistoryStore(file: .temporaryDirectory.appending(path: "DirectedMessageTests-\(UUID()).jsonl")),
                       polish: { $0 }, answer: { _ in answer })
     }
 

@@ -19,20 +19,18 @@ struct PadTests {
     }
 
     @Test func pagesSurviveSaveAndLoad() {
-        let defaults = UserDefaults(suiteName: "PadTests")!
-        defaults.removePersistentDomain(forName: "PadTests")
-        let store = PadStore(defaults: defaults, key: "pad")
+        let storage = InMemoryStorage()
+        let store = PadStore(storage: storage)
         store.pages.append(PadPage(name: "Juegos", buttons: [PadButton(title: "Salida", symbol: "headphones",
                                                                      action: .host(HostAction(kind: .audioOutput, argument: "AirPods")))]))
-        #expect(PadStore(defaults: defaults, key: "pad").pages == store.pages)
+        #expect(PadStore(storage: storage).pages == store.pages)
     }
 
     @Test func oneListBecomesTheFirstPage() throws {
-        let defaults = UserDefaults(suiteName: "PadTestsLegacy")!
-        defaults.removePersistentDomain(forName: "PadTestsLegacy")
+        let defaults = UserDefaults(suiteName: "PadTestsLegacy-\(UUID())")!
         let old = [PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: 0x28)]))]
-        defaults.set(try JSONEncoder().encode(old), forKey: PadStore.legacyKey)
-        let store = PadStore(defaults: defaults, key: "pad")
+        defaults.set(try JSONEncoder().encode(old), forKey: "VozKeyPad.v1")
+        let store = PadStore(storage: UserDefaultsStorage(defaults))
         #expect(store.pages.count == 1)
         #expect(store.pages[0].buttons == old)
     }
@@ -81,41 +79,34 @@ struct DataAssemblerTests {
 
 struct QuickControlsTests {
     @Test func defaultsAreArrowsEnterAndEsc() {
-        let q = QuickControls(defaults: UserDefaults(suiteName: "QuickDefaults")!, key: "none")
+        let q = QuickControls(storage: InMemoryStorage())
         #expect(q.button(.a).action == .keys([KeyCombo(modifiers: 0, key: 0x28)]))
         #expect(q.button(.b).action == .keys([KeyCombo(modifiers: 0, key: 0x29)]))
         #expect(q.button(.up).action == .keys([KeyCombo(modifiers: 0, key: 0x52)]))
     }
 
     @Test func assignedButtonPersistsAndResets() {
-        let defaults = UserDefaults(suiteName: "QuickAssign")!
-        defaults.removePersistentDomain(forName: "QuickAssign")
+        let storage = InMemoryStorage()
         let mute = PadButton(title: "Silenciar", symbol: "speaker.slash", action: .host(HostAction(kind: .mute)))
-        QuickControls(defaults: defaults, key: "q").assign(mute, to: .b)
-        let reloaded = QuickControls(defaults: defaults, key: "q")
+        QuickControls(storage: storage).assign(mute, to: .b)
+        let reloaded = QuickControls(storage: storage)
         #expect(reloaded.button(.b) == mute)
         reloaded.assign(nil, to: .b)
         #expect(reloaded.isDefault(.b))
     }
 
-    private static func fresh(_ name: String) -> UserDefaults {
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return defaults
-    }
-
     private static let mute = PadButton(title: "Silenciar", symbol: "speaker.slash", action: .host(HostAction(kind: .mute)))
 
     @Test func oneSetOfAssignmentsBecomesTheMainLayout() throws {
-        let defaults = Self.fresh("QuickLegacy")
-        defaults.set(try JSONEncoder().encode([QuickSlot.b: Self.mute]), forKey: QuickControls.legacyKey)
-        let q = QuickControls(defaults: defaults, key: "q")
+        let defaults = UserDefaults(suiteName: "QuickLegacy-\(UUID())")!
+        defaults.set(try JSONEncoder().encode([QuickSlot.b: Self.mute]), forKey: "VozKeyQuick.v1")
+        let q = QuickControls(storage: UserDefaultsStorage(defaults))
         #expect(q.layouts.map(\.name) == ["Principal"])
         #expect(q.button(.b) == Self.mute)
     }
 
     @Test func eachLayoutKeepsItsOwnAssignments() {
-        let q = QuickControls(defaults: Self.fresh("QuickPerLayout"), key: "q")
+        let q = QuickControls(storage: InMemoryStorage())
         let main = q.active.id
         q.assign(Self.mute, to: .b)
         q.add(name: "Juegos")
@@ -130,7 +121,7 @@ struct QuickControlsTests {
     }
 
     @Test func lastLayoutCannotBeDeleted() {
-        let q = QuickControls(defaults: Self.fresh("QuickDelete"), key: "q")
+        let q = QuickControls(storage: InMemoryStorage())
         q.delete(q.active.id)
         #expect(q.layouts.count == 1)
         q.duplicateActive()
@@ -139,11 +130,11 @@ struct QuickControlsTests {
     }
 
     @Test func activeLayoutSurvivesReload() {
-        let defaults = Self.fresh("QuickReload")
-        let q = QuickControls(defaults: defaults, key: "q")
+        let storage = InMemoryStorage()
+        let q = QuickControls(storage: storage)
         q.add(name: "Edición")
         q.assign(Self.mute, to: .a)
-        let reloaded = QuickControls(defaults: defaults, key: "q")
+        let reloaded = QuickControls(storage: storage)
         #expect(reloaded.active.name == "Edición")
         #expect(reloaded.button(.a) == Self.mute)
         #expect(reloaded.layouts.count == 2)

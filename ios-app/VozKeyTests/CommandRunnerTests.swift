@@ -32,13 +32,13 @@ struct CommandRunnerTests {
 
     func runner(active: UInt8?, _ targets: [VozKeyProtocol.Target]) -> CommandRunner {
         CommandRunner(link: board, board: { (active, targets) }, stopDictation: { "" },
-                      history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                      history: HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl")),
                       polish: { $0 })
     }
 
     @Test func queuedTextsArriveInTheOrderSaidEvenWhenTheFirstPolishesSlower() async throws {
         let r = CommandRunner(link: board, board: { (0, [try! Self.target(0)]) }, stopDictation: { "" },
-                              history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                              history: HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl")),
                               polish: { text in
                                   if text == "lento" { try? await Task.sleep(for: .milliseconds(200)) }
                                   return text
@@ -53,7 +53,7 @@ struct CommandRunnerTests {
     @Test func procesaSendsTheAnswerOrTheBareQuestion() async throws {
         func runner(_ reply: String?) -> CommandRunner {
             CommandRunner(link: board, board: { (0, []) }, stopDictation: { "" },
-                          history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                          history: HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl")),
                           polish: { $0 }, answer: { _ in reply })
         }
         try await runner("4").sendDictated("procesa suma dos más dos")
@@ -64,7 +64,7 @@ struct CommandRunnerTests {
 
     @Test func pararSendsNothingHeardAfterIt() async throws {
         let r = CommandRunner(link: board, board: { (0, []) }, stopDictation: { "Uh" },
-                              history: HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!),
+                              history: HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl")),
                               polish: { $0 })
         _ = try await r.run(.stop)
         #expect(board.sent.isEmpty)
@@ -120,7 +120,7 @@ struct CommandRunnerTests {
     }
 
     @Test func historyListsCommandsAfterTheTextTheyFollowedNewestFirst() async throws {
-        let history = HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!)
+        let history = HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl"))
         let r = CommandRunner(link: board, board: { (0, [try! Self.target(0)]) }, stopDictation: { "" },
                               history: history, polish: { $0 })
         let close = Shortcut(phrase: "cerrar app", steps: [cmdQ])
@@ -132,7 +132,7 @@ struct CommandRunnerTests {
     }
 
     @Test func aSwitchToNoTargetIsAFailedCommandInTheHistory() async throws {
-        let history = HistoryStore(defaults: UserDefaults(suiteName: "CommandRunnerTests-\(UUID())")!)
+        let history = HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl"))
         let r = CommandRunner(link: board, board: { (0, [try! Self.target(0, name: "mac")]) }, stopDictation: { "" },
                               history: history, polish: { $0 })
         try await r.perform([.switchTo("nadie")], text: "")

@@ -11,7 +11,7 @@ struct SettingsView: View {
     @Bindable var profiles = FocusProfiles.shared
     @Bindable var ptt = PushToTalk.shared
     @Bindable var dictationSettings = DictationSettings.shared
-    @AppStorage("theme") private var themeID = Theme.ID.system
+    @Bindable var themeChoice = ThemeChoice.shared
 
     var body: some View {
         List {
@@ -75,7 +75,7 @@ struct SettingsView: View {
             }
             .themedRow()
             Section {
-                Picker(selection: $themeID) {
+                Picker(selection: $themeChoice.id) {
                     ForEach(Theme.ID.allCases) { Text($0.name).tag($0) }
                 } label: {
                     Label("Tema", systemImage: "paintpalette")
