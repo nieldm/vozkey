@@ -64,6 +64,7 @@ final class VozKeyLink: NSObject {
     private static let savedPeripheralKey = StorageKey<UUID?>("VozKeyControlPeripheral", default: nil)
     private static let simulatedKey = StorageKey("simulatedBoard", default: false)
     private let storage: any SettingsStorage
+    @ObservationIgnored private let slotCache: SlotCache
 
     /// The Placa simulada while it stands in for the board; nil when the real board is used.
     private(set) var simulator: SimulatedBoard?
@@ -80,6 +81,7 @@ final class VozKeyLink: NSObject {
 
     init(storage: any SettingsStorage = UserDefaultsStorage.app) {
         self.storage = storage
+        slotCache = SlotCache(storage: storage)
         super.init()
         central = CBCentralManager(delegate: self, queue: nil)
         if storage[Self.simulatedKey] { startSimulating() }
@@ -241,10 +243,21 @@ final class VozKeyLink: NSObject {
     /// App in focus per slot, as each target's desktop client reports it.
     private(set) var focus: [UInt8: String] = [:]
 
+    /// Without a board, the huecos the last one reported, all disconnected.
     private func clearBoardState() {
         status = nil
-        targets = []
+        targets = storage[Self.savedPeripheralKey].map(slotCache.slots(of:)) ?? []
         focus = [:]
+    }
+
+    /// Once the whole list is known, keeps it and restores the huecos a new board is missing.
+    private func cacheTargets(of board: UUID) {
+        guard targets.count == VozKeyProtocol.Target.count else { return }
+        let writes = slotCache.save(targets, of: board)
+        guard !writes.isEmpty else { return }
+        Task {
+            for write in writes { try? await send(command: write) }
+        }
     }
 
     /// What went wrong; the interface words it (Features).
@@ -278,6 +291,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         storage[Self.savedPeripheralKey] = peripheral.identifier
+        targets = slotCache.slots(of: peripheral.identifier)
         peripheral.discoverServices([VozKeyProtocol.service])
     }
 
@@ -334,6 +348,7 @@ extension VozKeyLink: CBPeripheralDelegate {
                 onStatus?(value)
             case VozKeyProtocol.targets:
                 targets = VozKeyProtocol.Target.merge(try VozKeyProtocol.Target.list(value), into: targets)
+                cacheTargets(of: peripheral.identifier)
             case VozKeyProtocol.focus: receiveFocus(value)
             case VozKeyProtocol.data: receiveData(value)
             default: break
