@@ -101,21 +101,23 @@ final class PadStore {
 /// Runs a pad button on the active target: keys through the board, host actions via the client,
 /// plugin actions through `PluginRegistry`, whose failures go to the Historial and never throw.
 enum PadRunner {
-    /// What touching a button does about its app: run it as is, switch to the app first, or nothing.
-    enum Route: Equatable {
-        case run
-        case activate(slot: UInt8, app: String)
-        case unavailable
+    /// The app to switch to before running the button: its own app when another one is in front.
+    static func appToSwitch(_ button: PadButton, focus: String?) -> String? {
+        guard button.isAppSpecific, !button.applies(focus: focus), let app = button.app else { return nil }
+        return app.trimmingCharacters(in: .whitespaces)
     }
 
-    static func route(_ button: PadButton, focus: String?, clients: [UInt8: ClientState]) -> Route {
-        guard button.isAppSpecific, !button.applies(focus: focus), let pattern = button.app else { return .run }
-        for slot in clients.keys.sorted() {
-            if let app = clients[slot]?.apps.first(where: { FocusProfiles.matches($0.name, pattern) }) {
-                return .activate(slot: slot, app: app.id)
-            }
+    /// Asks the client to bring an open app forward by name and waits until its focus says so;
+    /// false when it never does (the app is not open), so the button does nothing.
+    static func bringForward(_ app: String, target: UInt8, link: any BoardSender, focus: () -> String?,
+                             timeout: Duration = .milliseconds(1500), poll: Duration = .milliseconds(50)) async throws -> Bool {
+        try await host(HostAction(kind: .activateApp, argument: app), target: target, link: link)
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if FocusProfiles.matches(focus(), app) { return true }
+            try await Task.sleep(for: poll)
         }
-        return .unavailable
+        return FocusProfiles.matches(focus(), app)
     }
 
     static func run(_ button: PadButton, link: any BoardSender,

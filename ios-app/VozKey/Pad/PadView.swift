@@ -5,7 +5,6 @@ import SwiftUI
 /// open on the target, as its client reports them.
 struct PadView: View {
     let link: VozKeyLink
-    let focus: String?
     @Bindable var store: PadStore
     @Environment(\.theme) private var theme
     @State private var page: String
@@ -18,9 +17,8 @@ struct PadView: View {
 
     static let appsPage = "apps"
 
-    init(link: VozKeyLink, focus: String?, store: PadStore) {
+    init(link: VozKeyLink, store: PadStore) {
         self.link = link
-        self.focus = focus
         self.store = store
         _page = State(initialValue: store.pages.first?.id.uuidString ?? Self.appsPage)
     }
@@ -34,7 +32,7 @@ struct PadView: View {
             OpenAppsView(link: link, pages: store.pages, status: $status, add: add)
                 .tag(Self.appsPage)
             ForEach($store.pages) { $p in
-                PadGrid(link: link, focus: focus, page: $p, editing: editing, status: $status) { id in
+                PadGrid(link: link, page: $p, editing: editing, status: $status) { id in
                     editingButton = ButtonRef(page: p.id, button: id)
                 }
                 .tag(p.id.uuidString)
@@ -116,7 +114,6 @@ struct PadView: View {
 /// One page of buttons.
 private struct PadGrid: View {
     let link: VozKeyLink
-    let focus: String?
     @Binding var page: PadPage
     let editing: Bool
     @Binding var status: String
@@ -124,6 +121,9 @@ private struct PadGrid: View {
     @Environment(\.theme) private var theme
 
     private let columns = [GridItem(.adaptive(minimum: 100), spacing: 12)]
+
+    /// Read live: the panel stays open while the app in front changes.
+    private var focus: String? { link.activeFocus }
 
     var body: some View {
         ScrollView {
@@ -183,22 +183,12 @@ private struct PadGrid: View {
     private func run(_ button: PadButton) {
         Task {
             do {
-                var route = PadRunner.route(button, focus: focus, clients: link.clients)
-                if route == .unavailable {
-                    // The client sends its app list only when asked, so it may be missing or old.
-                    await AppsRefresh(timeout: .seconds(2)).refresh(link: link, ready: link.state == .ready,
-                                                                    arrivals: { link.appsArrivals })
-                    route = PadRunner.route(button, focus: focus, clients: link.clients)
-                }
-                switch route {
-                case .unavailable:
-                    status = String(localized: "«\(button.app ?? "")» no está abierta")
-                    return
-                case let .activate(slot, app):
-                    try await PadRunner.host(HostAction(kind: .activateApp, argument: app), target: slot, link: link)
-                    try await Task.sleep(for: .milliseconds(400)) // the app takes the keyboard before the keys
-                case .run:
-                    break
+                if let app = PadRunner.appToSwitch(button, focus: link.activeFocus) {
+                    let target = link.status?.activeTarget ?? VozKeyProtocol.broadcastTarget
+                    guard try await PadRunner.bringForward(app, target: target, link: link, focus: { link.activeFocus }) else {
+                        status = String(localized: "«\(app)» no está abierta")
+                        return
+                    }
                 }
                 try await PadRunner.run(button, link: link)
                 status = button.title

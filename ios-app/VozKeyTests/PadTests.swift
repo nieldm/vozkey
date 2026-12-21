@@ -11,13 +11,29 @@ struct PadTests {
         #expect(PadStore.visible([global, wow], focus: "Ghostty").map(\.title) == ["Enter", "Montura"])
     }
 
-    @Test func appButtonSwitchesToItsAppOrDoesNothing() {
+    @Test func appButtonSwitchesOnlyWhenAnotherAppIsInFront() {
         var herdr = PadButton(title: "Siguiente", symbol: "star", action: .keys([KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("]"))]))
         herdr.app = "Herdr"
-        let open = [UInt8(1): ClientState(apps: [ClientState.App(id: "app.herdr", name: "Herdr", active: false, windows: [])])]
-        #expect(PadRunner.route(herdr, focus: "Herdr", clients: open) == .run)
-        #expect(PadRunner.route(herdr, focus: "Safari", clients: open) == .activate(slot: 1, app: "app.herdr"))
-        #expect(PadRunner.route(herdr, focus: "Safari", clients: [:]) == .unavailable)
+        #expect(PadRunner.appToSwitch(herdr, focus: "Herdr") == nil)
+        #expect(PadRunner.appToSwitch(herdr, focus: "Google Chrome") == "Herdr")
+        herdr.app = nil
+        #expect(PadRunner.appToSwitch(herdr, focus: "Google Chrome") == nil)
+    }
+
+    @Test func bringForwardWaitsForTheFocus() async throws {
+        let board = FakeBoard()
+        var focus = "Google Chrome"
+        var polls = 0
+        let came = try await PadRunner.bringForward("Herdr", target: 1, link: board, focus: {
+            polls += 1
+            if polls == 3 { focus = "Herdr" }
+            return focus
+        })
+        #expect(came)
+        #expect(board.sent == [.command(VozKeyProtocol.hostAction(target: 1, HostAction(kind: .activateApp, argument: "Herdr")))])
+        let never = try await PadRunner.bringForward("Herdr", target: 1, link: FakeBoard(), focus: { "Safari" },
+                                                     timeout: .milliseconds(100), poll: .milliseconds(10))
+        #expect(!never)
     }
 
     @Test func hostActionWireFormat() {
