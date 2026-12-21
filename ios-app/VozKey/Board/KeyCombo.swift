@@ -1,8 +1,7 @@
 import Foundation
 
 /// A key combination as the board sends it: an HID modifier mask and an HID usage code.
-/// One step of a shortcut. A real key when `key` is not 0; otherwise text: the dictated text
-/// when `text` is nil, or that fixed text ("/w Ana ").
+/// A real key when `key` is not 0; otherwise the fixed text a pad button types ("/w Ana ").
 struct KeyCombo: Codable, Hashable, Sendable {
     var modifiers: UInt8
     var key: UInt8
@@ -17,14 +16,8 @@ struct KeyCombo: Codable, Hashable, Sendable {
     /// Cmd on a Mac, Super on Linux, Windows key on a PC.
     static let gui: UInt8 = 0x08
 
-    /// Not a key: the step where the dictated text is typed. Never sent to the board as is.
-    static let dictatedText = KeyCombo(modifiers: 0, key: 0)
-    var isDictatedText: Bool { key == 0 && text == nil }
-
-    /// Modifiers in the order macOS menus show them, then the key: "⌃⌥⇧⌘Q". The step of the
-    /// dictated text is "…"; the interface names it (`display` in Features).
+    /// Modifiers in the order macOS menus show them, then the key: "⌃⌥⇧⌘Q".
     var symbols: String {
-        if isDictatedText { return "…" }
         if let text, key == 0 { return "«\(text)»" }
         var s = ""
         if modifiers & Self.ctrl != 0 { s += "⌃" }

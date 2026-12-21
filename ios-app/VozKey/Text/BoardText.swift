@@ -93,9 +93,8 @@ extension MandoButton {
 }
 
 extension KeyCombo {
-    /// `symbols`, with the key named in the interface language and the dictated text as "texto".
+    /// `symbols`, with the key named in the interface language.
     var display: String {
-        if isDictatedText { return String(localized: "texto") }
         guard key == Self.space else { return symbols }
         return String(symbols.dropLast(HIDKey.space.label.count)) + HIDKey.space.title
     }

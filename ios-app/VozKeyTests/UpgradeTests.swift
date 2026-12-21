@@ -16,12 +16,15 @@ struct UpgradeTests {
         let enter = PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: 0x28)]))
         let pages = [PadPage(name: "Juegos", buttons: [enter])]
         let layout = QuickLayout(name: "Edición", assigned: [.b: enter])
-        let shortcuts = [Shortcut(phrase: "guardar", combo: KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("S")))]
+        var shortcut = Shortcut(phrase: "guardar", combo: KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("S")))
+        shortcut.id = UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF")!
+        let shortcuts = [shortcut]
+        let v2Shortcuts = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","phrase":"guardar","steps":[{"modifiers":8,"key":22}],"variants":[]}]"#
         let abbreviations = [Abbreviation(phrases: ["mi email"], text: "yo@example.com")]
 
         defaults.set(try json.encode(pages), forKey: "VozKeyPad.v2")
         defaults.set(try json.encode(OldQuick(layouts: [layout], activeID: layout.id)), forKey: "VozKeyQuick.v2")
-        defaults.set(try json.encode(shortcuts), forKey: "VozKeyShortcuts.v2")
+        defaults.set(Data(v2Shortcuts.utf8), forKey: "VozKeyShortcuts.v2")
         defaults.set(try json.encode([BuiltinCommand.send: ["mándalo"]]), forKey: "voiceCommands")
         defaults.set(try json.encode([BuiltinCommand.send: ["ship it"]]), forKey: "voiceCommands.en")
         defaults.set("parakeet", forKey: "dictationSettings.model")
