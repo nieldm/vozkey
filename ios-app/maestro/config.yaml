@@ -5,3 +5,4 @@ flows:
   - pad.yaml
   - mando.yaml
   - simulated-board.yaml
+  - plugins.yaml

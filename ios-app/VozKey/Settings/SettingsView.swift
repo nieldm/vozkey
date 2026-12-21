@@ -12,6 +12,7 @@ struct SettingsView: View {
     @Bindable var ptt = PushToTalk.shared
     @Bindable var dictationSettings = DictationSettings.shared
     @Bindable var themeChoice = ThemeChoice.shared
+    var plugins = PluginRegistry.shared
 
     var body: some View {
         List {
@@ -74,6 +75,17 @@ struct SettingsView: View {
                 Text("Mac y Deck")
             }
             .themedRow()
+            if !plugins.plugins.isEmpty {
+                Section {
+                    NavigationLink {
+                        PluginsView(registry: plugins)
+                    } label: {
+                        LabeledContent { Text("\(plugins.activePlugins.count)") } label: { Label("Plugins", systemImage: "puzzlepiece.extension") }
+                    }
+                    .accessibilityIdentifier("settingsPlugins")
+                }
+                .themedRow()
+            }
             Section {
                 Picker(selection: $themeChoice.id) {
                     ForEach(Theme.ID.allCases) { Text($0.name).tag($0) }

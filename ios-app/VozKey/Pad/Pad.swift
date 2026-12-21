@@ -2,11 +2,12 @@ import Foundation
 import Observation
 
 /// What a pad button does: keys and fixed text through the board's keyboard, an action
-/// run by the target's desktop client, or a Mando button held down while touched.
+/// run by the target's desktop client, a Mando button held down while touched, or a Plugin's action.
 enum PadAction: Codable, Hashable, Sendable {
     case keys([KeyCombo])
     case host(HostAction)
     case mando(MandoButton)
+    case plugin(PluginID, PluginActionID, args: PluginArgs)
 }
 
 struct PadButton: Codable, Hashable, Identifiable, Sendable {
@@ -19,6 +20,10 @@ struct PadButton: Codable, Hashable, Identifiable, Sendable {
 
     /// A Botón de mando: held through `MandoRunner` while touched, never run as a tap.
     var isMando: Bool { if case .mando = action { true } else { false } }
+    /// The plugin whose action this button runs.
+    var plugin: PluginID? { if case .plugin(let id, _, _) = action { id } else { nil } }
+    /// A button of a plugin that is off or gone: it stays on the pad, dimmed, and does nothing.
+    func pluginIsOff(_ plugins: PluginRegistry = .shared) -> Bool { plugin.map { !plugins.isActive($0) } ?? false }
     var isAppSpecific: Bool { !(app ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
     func applies(focus: String?) -> Bool { !isAppSpecific || FocusProfiles.matches(focus, app ?? "") }
 
@@ -77,9 +82,11 @@ final class PadStore {
     }
 }
 
-/// Runs a pad button on the active target: keys through the board, host actions via the client.
+/// Runs a pad button on the active target: keys through the board, host actions via the client,
+/// plugin actions through `PluginRegistry`, whose failures go to the Historial and never throw.
 enum PadRunner {
-    static func run(_ button: PadButton, link: any BoardSender) async throws {
+    static func run(_ button: PadButton, link: any BoardSender,
+                    plugins: PluginRegistry = .shared, history: HistoryStore = .shared) async throws {
         switch button.action {
         case .keys(let steps):
             for segment in Shortcut.segments(steps) {
@@ -95,6 +102,11 @@ enum PadRunner {
             try await host(action, link: link)
         case .mando:
             break // held through MandoRunner while touched
+        case let .plugin(id, action, args):
+            // An inactive plugin's button stays on the pad, dimmed, and does nothing.
+            if case .failed(let reason) = await plugins.perform(id, action, args: args) {
+                history.record(.plugin(id, action, args: args), error: reason)
+            }
         }
     }
 

@@ -113,6 +113,7 @@ struct ContentView: View {
         .onAppear {
             dictation.onCommand = handle
             link.onStatus = pushToTalk
+            PluginRegistry.shared.outputs = runner.pluginOutputs { status = $0 }
             startFromIntent()
         }
         .onChange(of: dictation.lastError) { _, error in
@@ -239,6 +240,9 @@ struct ContentView: View {
         case .shortcut(let shortcut):
             status = shortcut.phrase
             activity.command(shortcut.phrase, symbol: "command")
+        case .plugin:
+            status = command.phrase()
+            activity.command(status, symbol: "puzzlepiece.extension")
         }
     }
 

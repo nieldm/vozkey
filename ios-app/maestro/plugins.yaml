@@ -1,0 +1,77 @@
+# Ajustes > Plugins with the Debug-only demo plugin: turn it on, see the phrase that clashes with
+# «borrar», change its setting, connect its test account, forget it, then run its pad button,
+# which types its greeting on the Placa simulada.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyDemoPlugin: "YES"
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: simulatedBoardToggle
+- tapOn:
+    id: simulatedBoardToggle
+    point: "90%,50%"
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: settingsPlugins
+- tapOn:
+    id: settingsPlugins
+- tapOn:
+    id: plugin-demo
+- assertNotVisible: "Frases que no se oirán"
+- tapOn:
+    id: pluginToggle
+    point: "90%,50%"
+- assertVisible: "«borrar» no se oirá: gana «borrar»"
+# The simulator's Keychain outlives clearState: start from a forgotten account.
+- tapOn:
+    id: pluginForget
+- tapOn:
+    id: pluginForgetConfirm
+- tapOn:
+    id: demoGreeting
+- eraseText
+- inputText: "buenas"
+- pressKey: Enter
+- tapOn:
+    id: demoConnect
+- assertVisible: "Cuenta conectada"
+- tapOn:
+    id: pluginForget
+- tapOn:
+    id: pluginForgetConfirm
+- assertVisible:
+    id: demoConnect
+- assertVisible: "hola"
+- runFlow: back.yaml
+- assertVisible: "Sí"
+- runFlow: back.yaml
+- runFlow: back.yaml
+# Its pad button, added in the editor, works without the board and shows the greeting.
+- tapOn:
+    id: padButton
+- tapOn: "Editar"
+- tapOn:
+    id: padAdd
+- tapOn: "Plugin"
+- assertVisible: "Plugin de prueba: Saludar"
+- runFlow: back.yaml
+- tapOn:
+    id: padEdit
+- tapOn:
+    id: pad.Nuevo
+# The pad's own swipe turns the page, so go back with the back button.
+- tapOn:
+    point: "9%,10%"
+- tapOn:
+    id: menuButton
+- tapOn: "Registro"
+- assertVisible: "«hola»"

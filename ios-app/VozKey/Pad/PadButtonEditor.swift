@@ -11,7 +11,14 @@ struct PadButtonEditor: View {
         "link", "moon", "lock", "bolt", "star",
     ]
 
-    private enum Kind { case keys, host, mando }
+    var plugins = PluginRegistry.shared
+
+    private enum Kind { case keys, host, mando, plugin }
+
+    /// Every pad action that the plugins offer, with the plugin that runs it.
+    private var pluginActions: [(plugin: any VozKeyPlugin, action: PluginPadAction)] {
+        plugins.plugins.flatMap { plugin in ((plugin as? any ProvidesPadActions)?.padActions ?? []).map { (plugin, $0) } }
+    }
 
     private var kind: Binding<Kind> {
         Binding {
@@ -19,12 +26,16 @@ struct PadButtonEditor: View {
             case .keys: .keys
             case .host: .host
             case .mando: .mando
+            case .plugin: .plugin
             }
         } set: { kind in
             switch kind {
             case .keys: button.action = .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))])
             case .host: button.action = .host(HostAction(kind: .openApp))
             case .mando: button.action = .mando(.a)
+            case .plugin:
+                guard let first = pluginActions.first else { return }
+                button.action = .plugin(first.plugin.id, first.action.action, args: first.action.args)
             }
         }
     }
@@ -34,6 +45,7 @@ struct PadButtonEditor: View {
         case .keys: String(localized: "La placa las pulsa como teclado. Funciona en cualquier destino.")
         case .host: String(localized: "La ejecuta la app de VozKey en el Mac o el plugin de la Deck.")
         case .mando: String(localized: "Mantiene pulsado un botón del Mando mientras lo tocas. Solo con un ordenador elegido, no con todos.")
+        case .plugin: String(localized: "La ejecuta un plugin. Con el plugin desactivado, el botón se queda atenuado y no hace nada.")
         }
     }
 
@@ -52,6 +64,7 @@ struct PadButtonEditor: View {
                     Text("Teclas").tag(Kind.keys)
                     Text("Acción en el equipo").tag(Kind.host)
                     Text("Mando").tag(Kind.mando)
+                    if !pluginActions.isEmpty || button.plugin != nil { Text("Plugin").tag(Kind.plugin) }
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("padKind")
@@ -69,6 +82,15 @@ struct PadButtonEditor: View {
                 Section("Botón de mando") {
                     Picker("Botón", selection: Binding { mando } set: { button.action = .mando($0) }) {
                         ForEach(MandoButton.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                }
+            case .plugin:
+                Section("Plugin") {
+                    Picker("Acción", selection: Binding { button.action } set: { button.action = $0 }) {
+                        ForEach(Array(pluginActions.enumerated()), id: \.offset) { _, item in
+                            Label("\(item.plugin.name): \(item.action.title)", systemImage: item.action.symbol)
+                                .tag(PadAction.plugin(item.plugin.id, item.action.action, args: item.action.args))
+                        }
                     }
                 }
             }

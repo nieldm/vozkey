@@ -14,7 +14,7 @@ Decisiones en `docs/adr/0003-plugins-compilados-con-protocolos.md` y `docs/adr/0
 ## Fase 2: Infraestructura de plugins
 1. `VozKeyPlugin` y los protocolos de capacidad, `PluginContext`, `PluginRegistry` y `PluginStore`.
 2. `case plugin` en `VoiceCommand` y `PadAction`; derivación desde `CommandRunner` y `PadRunner`.
-3. Reconocimiento con prioridad integrados > Atajos > plugins, y aviso de choques.
+3. Reconocimiento con prioridad Atajos > integrados > plugins, y aviso de choques.
 4. Timeout de 5 s, captura de errores e Historial.
 5. Pantalla «Plugins» en Ajustes: interruptor, ajustes del plugin y «Olvidar cuenta». Flujo de Maestro.
 6. `Speaker` sobre `AVSpeechSynthesizer`; `speak` para el dictado antes de hablar.

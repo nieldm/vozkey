@@ -13,7 +13,7 @@ Queremos añadir funciones como Spotify o respuestas habladas sin tocar el dicta
 - El único cambio en el código existente es un caso `plugin(PluginID, PluginActionID, args)` en `VoiceCommand` y en `PadAction`. Los runners lo pasan al registro sin conocer al plugin.
 - El plugin no ve `VozKeyLink`. Recibe un `PluginContext` con salidas acotadas (`type`, `speak`, `show`), un `SettingsStorage` y un `SecretStore`, cada uno con su espacio de nombres.
 - El registro atrapa los errores y aplica un timeout de 5 s. Los fallos aparecen en el Historial sin bloquear el dictado ni la placa.
-- Si una frase choca, la prioridad es: comandos integrados > Atajos > plugins. Las frases de un plugin se declaran por `CommandLexicon` (español e inglés) y se pueden editar.
+- Si una frase choca, la prioridad es: Atajos > comandos integrados > plugins (un Atajo ya ganaba a un comando integrado antes de los plugins). Las frases de un plugin se declaran por `CommandLexicon` (español e inglés); editarlas queda pendiente.
 - Un plugin desactivado deja de reconocer sus frases. Sus botones del pad se quedan, atenuados. Sus datos se conservan hasta que el usuario pulse «Olvidar cuenta».
 
 ## Consecuencias
