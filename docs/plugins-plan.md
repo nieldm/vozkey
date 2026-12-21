@@ -22,6 +22,13 @@ Decisiones en `docs/adr/0003-plugins-compilados-con-protocolos.md` y `docs/adr/0
 ## Fase 3: Plugin «Respuesta hablada»
 Valida `speak` sin OAuth: por ejemplo, «qué hora es» o leer el resultado de un comando.
 
+## Fase 3b: Atajos con Pasos (antes de Spotify)
+Un Atajo pasa de tener teclas (`[KeyCombo]`) a tener Pasos. No hay un concepto «macro» aparte.
+1. Modelo `Paso`: teclas, texto fijo, texto dictado, acción del pad (copiada, no referenciada), Comando de voz (incluido «cambiar a», que puede llevar los Pasos siguientes a otro Ordenador; al terminar no vuelve al destino original) y espera (máx. ~10 s). Migrar los Atajos guardados con `StorageKey` y probar que los antiguos cargan igual.
+2. Runner: ejecuta los Pasos en orden. Si uno falla, para y lo anota en el Historial.
+3. Editor de Pasos: añadir, reordenar, elegir el tipo y «copiar desde un botón del pad». Flujo de Maestro.
+4. `PadAction` que lanza un Atajo, para usarlo desde el pad.
+
 ## Fase 4: Plugin Spotify (Premium)
 1. App en el dashboard de Spotify; el client ID va en la configuración, no en el código.
 2. OAuth PKCE con `ASWebAuthenticationSession`, sin servidor; tokens en `SecretStore` y su renovación.
