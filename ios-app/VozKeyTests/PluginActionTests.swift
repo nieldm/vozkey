@@ -70,17 +70,17 @@ struct PluginActionTests {
     @Test func aPadButtonRunsItsPluginAndLogsOnlyFailures() async throws {
         let plugins = registry()
         let hello = PadButton(title: "Hola", symbol: "hand.wave", action: .plugin("eco", "eco", args: ["text": "hola"]))
-        try await PadRunner.run(hello, link: board, plugins: plugins, history: history)
+        try await PadRunner.run(hello, link: board, runner: runner(plugins), plugins: plugins, history: history)
         #expect(board.sent == [.text("hola")])
         #expect(history.items.isEmpty)
         let broken = PadButton(title: "Falla", symbol: "xmark", action: .plugin("eco", "falla", args: [:]))
-        try await PadRunner.run(broken, link: board, plugins: plugins, history: history)
+        try await PadRunner.run(broken, link: board, runner: runner(plugins), plugins: plugins, history: history)
         #expect(history.items.map(\.error) == ["sin red"])
     }
 
     @Test func anInactivePluginsPadButtonDoesNothing() async throws {
         let hello = PadButton(title: "Hola", symbol: "hand.wave", action: .plugin("eco", "eco", args: ["text": "hola"]))
-        try await PadRunner.run(hello, link: board, plugins: registry(active: false), history: history)
+        try await PadRunner.run(hello, link: board, runner: runner(registry(active: false)), plugins: registry(active: false), history: history)
         #expect(board.sent.isEmpty)
         #expect(history.items.isEmpty)
         #expect(plugin.handled.isEmpty)

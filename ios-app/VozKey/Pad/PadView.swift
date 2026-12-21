@@ -6,6 +6,7 @@ import SwiftUI
 struct PadView: View {
     let link: VozKeyLink
     @Bindable var store: PadStore
+    let runner: CommandRunner
     @Environment(\.theme) private var theme
     @State private var page: String
     @State private var editing = false
@@ -17,9 +18,10 @@ struct PadView: View {
 
     static let appsPage = "apps"
 
-    init(link: VozKeyLink, store: PadStore) {
+    init(link: VozKeyLink, store: PadStore, runner: CommandRunner) {
         self.link = link
         self.store = store
+        self.runner = runner
         _page = State(initialValue: store.pages.first?.id.uuidString ?? Self.appsPage)
     }
 
@@ -32,7 +34,7 @@ struct PadView: View {
             OpenAppsView(link: link, pages: store.pages, status: $status, add: add)
                 .tag(Self.appsPage)
             ForEach($store.pages) { $p in
-                PadGrid(link: link, page: $p, editing: editing, status: $status) { id in
+                PadGrid(link: link, runner: runner, page: $p, editing: editing, status: $status) { id in
                     editingButton = ButtonRef(page: p.id, button: id)
                 }
                 .tag(p.id.uuidString)
@@ -114,6 +116,7 @@ struct PadView: View {
 /// One page of buttons.
 private struct PadGrid: View {
     let link: VozKeyLink
+    let runner: CommandRunner
     @Binding var page: PadPage
     let editing: Bool
     @Binding var status: String
@@ -190,7 +193,7 @@ private struct PadGrid: View {
                         return
                     }
                 }
-                try await PadRunner.run(button, link: link)
+                try await PadRunner.run(button, link: link, runner: runner)
                 status = button.title
             } catch {
                 status = error.localizedDescription

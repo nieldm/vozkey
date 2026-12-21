@@ -2,12 +2,29 @@ import Foundation
 import Observation
 
 /// What a pad button does: keys and fixed text through the board's keyboard, an action
-/// run by the target's desktop client, a Mando button held down while touched, or a Plugin's action.
+/// run by the target's desktop client, a Mando button held down while touched, a Plugin's action,
+/// or an Atajo.
 enum PadAction: Codable, Hashable, Sendable {
     case keys([KeyCombo])
     case host(HostAction)
     case mando(MandoButton)
     case plugin(PluginID, PluginActionID, args: PluginArgs)
+    case shortcut(Shortcut.ID)
+
+    /// One line for a Paso that copied this action: «⌘Tab», «Play / pausa», «Mando: X».
+    func summary(plugins: PluginRegistry = .shared, shortcuts: ShortcutStore = .shared) -> String {
+        switch self {
+        case .keys(let keys): keys.map(\.display).joined(separator: " → ")
+        case .host(let action): action.argument.isEmpty ? action.kind.name : "\(action.kind.name): \(action.argument)"
+        case .mando(let button): String(localized: "Mando: \(button.name)")
+        case let .plugin(id, action, args):
+            "\(plugins.plugin(id)?.name ?? id.rawValue): "
+                + ((plugins.plugin(id) as? any ProvidesPadActions)?.padActions.first { $0.action == action && $0.args == args }?.title
+                    ?? action.rawValue)
+        case .shortcut(let id):
+            String(localized: "Atajo: \(shortcuts.items.first { $0.id == id }?.phrase ?? String(localized: "borrado"))")
+        }
+    }
 }
 
 struct PadButton: Codable, Hashable, Identifiable, Sendable {
@@ -120,29 +137,52 @@ enum PadRunner {
         return FocusProfiles.matches(focus(), app)
     }
 
-    static func run(_ button: PadButton, link: any BoardSender,
+    /// A plugin's failure goes to the Historial; a button of a plugin that is off does nothing.
+    static func run(_ button: PadButton, link: any BoardSender, runner: CommandRunner,
                     plugins: PluginRegistry = .shared, history: HistoryStore = .shared) async throws {
-        switch button.action {
+        guard !button.pluginIsOff(plugins) else { return }
+        let failure = try await perform(button.action, link: link, runner: runner, plugins: plugins)
+        if let failure, case let .plugin(id, action, args) = button.action {
+            history.record(.plugin(id, action, args: args), error: failure)
+        }
+    }
+
+    /// Runs one action; returns why it did nothing. An Atajo runs through `runner`, which logs it.
+    static func perform(_ action: PadAction, link: any BoardSender, runner: CommandRunner,
+                        plugins: PluginRegistry = .shared, shortcuts: ShortcutStore = .shared) async throws -> String? {
+        switch action {
         case .keys(let steps):
-            for segment in Shortcut.segments(steps) {
-                switch segment {
-                case .text: break
-                case .fixed(let text):
-                    if !text.isEmpty { try await link.send(text: text) }
-                case .keys(let keys):
-                    try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
-                }
-            }
+            try await press(steps, target: VozKeyProtocol.broadcastTarget, link: link)
         case .host(let action):
             try await host(action, link: link)
         case .mando:
             break // held through MandoRunner while touched
         case let .plugin(id, action, args):
-            // An inactive plugin's button stays on the pad, dimmed, and does nothing.
-            if case .failed(let reason) = await plugins.perform(id, action, args: args) {
-                history.record(.plugin(id, action, args: args), error: reason)
+            switch await plugins.perform(id, action, args: args) {
+            case .done: break
+            case .inactive: return String(localized: "Plugin desactivado")
+            case .failed(let reason): return reason
             }
+        case .shortcut(let id):
+            guard let shortcut = shortcuts.items.first(where: { $0.id == id }) else { return String(localized: "El atajo ya no existe") }
+            try await runner.perform([.shortcut(shortcut)], text: "")
         }
+        return nil
+    }
+
+    /// Runs of keys as one message each, and fixed text typed as written between them.
+    static func press(_ steps: [KeyCombo], target: UInt8, link: any BoardSender) async throws {
+        var keys: [KeyCombo] = []
+        for step in steps {
+            guard step.isFixedText else {
+                keys.append(step)
+                continue
+            }
+            if !keys.isEmpty { try await link.send(command: VozKeyProtocol.keyCombo(target: target, keys)) }
+            keys = []
+            if let text = step.text, !text.isEmpty { try await link.send(text: text) }
+        }
+        if !keys.isEmpty { try await link.send(command: VozKeyProtocol.keyCombo(target: target, keys)) }
     }
 
     /// A host action for one slot's client, or for each client in the active selection.

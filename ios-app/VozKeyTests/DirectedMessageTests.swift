@@ -89,7 +89,7 @@ struct DirectedMessageTests {
     }
 
     @Test func trailingKeysAndShortcutsGoToTheTarget() async throws {
-        let quit = Shortcut(phrase: "cerrar app", steps: [cmdQ])
+        let quit = Shortcut(phrase: "cerrar app", steps: [.keys([cmdQ])])
         try await runner().perform([.key(.enter), .shortcut(quit)], text: "hola", to: 1)
         #expect(board.sent == [.command(P.setTarget(1)), .text("hola"), .key(.enter),
                                .command(P.keyCombo(target: P.broadcastTarget, [cmdQ])), .command(P.setTarget(0))])

@@ -15,8 +15,10 @@ final class CommandRunner {
     private var tail: Task<Void, Never>?
     /// While a «dile a» runs, the target its text, keys and shortcuts go to in place of the active one.
     private var directedTarget: UInt8?
+    /// The Atajos running now, outermost first, so one that launches itself stops instead of looping.
+    var runningShortcuts: [Shortcut.ID] = []
 
-    private let link: any BoardSender
+    let link: any BoardSender
     private let board: () -> (active: UInt8?, targets: [VozKeyProtocol.Target])
     private let stopDictation: () async -> String
     private let history: HistoryStore
@@ -56,7 +58,7 @@ final class CommandRunner {
     }
 
     /// The board as the next text sees it: a «dile a» target stands in for the active one.
-    private func current() -> (active: UInt8?, targets: [VozKeyProtocol.Target]) {
+    func current() -> (active: UInt8?, targets: [VozKeyProtocol.Target]) {
         let state = board()
         return (directedTarget ?? state.active, state.targets)
     }
@@ -204,48 +206,6 @@ final class CommandRunner {
             history.mark(entry, sent: false, error: error.localizedDescription)
             throw error
         }
-    }
-
-    /// One target: its variant, following the active selection (so a sleeping target wakes).
-    /// Broadcast: each connected slot gets its own variant.
-    func press(_ shortcut: Shortcut, text: String) async throws {
-        let (status, targets) = current()
-        let active = status ?? VozKeyProtocol.broadcastTarget
-        if let mando = shortcut.mando { return try await tap(mando, on: active, text: text) }
-        let slots = targets.filter(\.connected).map(\.id)
-        let plan = Shortcut.segments(shortcut.steps(for: active == VozKeyProtocol.broadcastTarget ? 0xFF : active))
-        for (i, segment) in plan.enumerated() {
-            switch segment {
-            case .text:
-                if !text.isEmpty { try await sendDictated(text) }
-            case .fixed(let fixed):
-                // Typed as written: no post-processing, abbreviations or automatic space.
-                if !fixed.isEmpty { try await link.send(text: fixed) }
-                needsSpace = false
-            case .keys(let keys):
-                needsSpace = false
-                guard active == VozKeyProtocol.broadcastTarget else {
-                    try await link.send(command: VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, keys))
-                    continue
-                }
-                // Broadcast: each slot gets the matching run of its own variant, when it has one.
-                for slot in slots {
-                    let own = Shortcut.segments(shortcut.steps(for: slot))
-                    let mine = own.count == plan.count ? own[i] : segment
-                    if case .keys(let k) = mine {
-                        try await link.send(command: VozKeyProtocol.keyCombo(target: slot, k))
-                    }
-                }
-            }
-        }
-    }
-
-    /// An Atajo de mando: the text heard before it, then a tap of its button on one computer.
-    private func tap(_ mando: MandoButton, on active: UInt8, text: String) async throws {
-        guard VozKeyProtocol.isSingleTarget(active) else { throw MandoError.noComputer }
-        if !text.isEmpty { try await sendDictated(text) }
-        needsSpace = false
-        await MandoRunner.shared.tap(mando, slot: active, link: link)
     }
 
     /// Auto chat: each slot whose client reports an app gets chat mode on for a chat app

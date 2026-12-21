@@ -110,10 +110,11 @@ struct MandoTests {
         #expect(board.sent.isEmpty)
     }
 
-    @Test func shortcutsSavedBeforeMandoStillDecode() throws {
+    @Test func shortcutsSavedBeforeMandoStillLoad() {
         let old = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","phrase":"copiar","steps":[{"modifiers":8,"key":6}],"variants":[]}]"#
-        let decoded = try JSONDecoder().decode([Shortcut].self, from: Data(old.utf8))
-        #expect(decoded.first?.mando == nil)
+        let storage = InMemoryStorage()
+        storage.set(Data(old.utf8), forKey: "VozKeyShortcuts.v2")
+        #expect(ShortcutStore(storage: storage).items.first?.mando == nil)
     }
 
     @Test func mandoShortcutWorksOnUSB() async throws {

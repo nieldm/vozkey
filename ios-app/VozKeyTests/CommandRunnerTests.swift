@@ -89,7 +89,7 @@ struct CommandRunnerTests {
 
     @Test func shortcutTypesTheTextAtItsDictatedStep() async throws {
         let r = runner(active: 0, [try Self.target(0)])
-        try await r.press(Shortcut(phrase: "decir", steps: [enter, .dictatedText, enter]), text: "hola")
+        try await r.press(Shortcut(phrase: "decir", steps: [.keys([enter]), .dictated, .keys([enter])]), text: "hola")
         let key = VozKeyProtocol.keyCombo(target: VozKeyProtocol.broadcastTarget, [enter])
         #expect(board.sent == [.command(key), .text("hola"), .command(key)])
     }
@@ -97,7 +97,7 @@ struct CommandRunnerTests {
     @Test func broadcastSendsEachConnectedSlotItsOwnVariant() async throws {
         let targets = [try Self.target(0), try Self.target(1), try Self.target(2, connected: false)]
         let r = runner(active: VozKeyProtocol.broadcastTarget, targets)
-        try await r.press(Shortcut(phrase: "cerrar app", steps: [cmdQ], variants: [1: [altF4]]), text: "")
+        try await r.press(Shortcut(phrase: "cerrar app", steps: [.keys([cmdQ])], variants: [1: [.keys([altF4])]]), text: "")
         #expect(board.sent == [.command(VozKeyProtocol.keyCombo(target: 0, [cmdQ])),
                                .command(VozKeyProtocol.keyCombo(target: 1, [altF4]))])
     }
@@ -113,7 +113,7 @@ struct CommandRunnerTests {
     @Test func broadcastGivesUSBItsOwnVariant() async throws {
         let usb = try Self.target(VozKeyProtocol.usbTarget)
         let r = runner(active: VozKeyProtocol.broadcastTarget, [try Self.target(0), usb])
-        let quit = Shortcut(phrase: "cerrar app", steps: [cmdQ], variants: [VozKeyProtocol.usbTarget: [altF4]])
+        let quit = Shortcut(phrase: "cerrar app", steps: [.keys([cmdQ])], variants: [VozKeyProtocol.usbTarget: [.keys([altF4])]])
         try await r.press(quit, text: "")
         #expect(board.sent == [.command(VozKeyProtocol.keyCombo(target: 0, [cmdQ])),
                                .command(VozKeyProtocol.keyCombo(target: VozKeyProtocol.usbTarget, [altF4]))])
@@ -123,7 +123,7 @@ struct CommandRunnerTests {
         let history = HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl"))
         let r = CommandRunner(link: board, board: { (0, [try! Self.target(0)]) }, stopDictation: { "" },
                               history: history, polish: { $0 })
-        let close = Shortcut(phrase: "cerrar app", steps: [cmdQ])
+        let close = Shortcut(phrase: "cerrar app", steps: [.keys([cmdQ])])
         try await r.perform([.key(.enter)], text: "hola")
         try await r.perform([.shortcut(close)], text: "adiós")
         #expect(history.items.map(\.text) == ["cerrar app", "adiós", "intro", "hola"])
