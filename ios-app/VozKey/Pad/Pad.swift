@@ -63,10 +63,26 @@ final class PadStore {
         pages = storage[Self.key]
     }
 
-    /// The buttons for the app in focus: that app's own buttons first, then the general ones.
+    /// One button, found by its ids on every read and write so an edit never lands on another
+    /// button when the pages change while it is open; writing nil removes it.
+    func button(page: PadPage.ID, id: PadButton.ID) -> PadButton? {
+        pages.first { $0.id == page }?.buttons.first { $0.id == id }
+    }
+
+    func set(_ button: PadButton?, page: PadPage.ID, id: PadButton.ID) {
+        guard let p = pages.firstIndex(where: { $0.id == page }),
+              let b = pages[p].buttons.firstIndex(where: { $0.id == id }) else { return }
+        if let button {
+            if pages[p].buttons[b] != button { pages[p].buttons[b] = button }
+        } else {
+            pages[p].buttons.remove(at: b)
+        }
+    }
+
+    /// Every button, the ones of the app in focus first; a button of another app switches to it when touched.
     static func visible(_ items: [PadButton], focus: String?) -> [PadButton] {
-        let usable = items.filter { $0.applies(focus: focus) }
-        return usable.filter(\.isAppSpecific) + usable.filter { !$0.isAppSpecific }
+        let first = items.filter { $0.isAppSpecific && $0.applies(focus: focus) }
+        return first + items.filter { !($0.isAppSpecific && $0.applies(focus: focus)) }
     }
 
     /// A button that switches to an app seen on the open-apps page.
@@ -85,6 +101,25 @@ final class PadStore {
 /// Runs a pad button on the active target: keys through the board, host actions via the client,
 /// plugin actions through `PluginRegistry`, whose failures go to the Historial and never throw.
 enum PadRunner {
+    /// The app to switch to before running the button: its own app when another one is in front.
+    static func appToSwitch(_ button: PadButton, focus: String?) -> String? {
+        guard button.isAppSpecific, !button.applies(focus: focus), let app = button.app else { return nil }
+        return app.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Asks the client to bring an open app forward by name and waits until its focus says so;
+    /// false when it never does (the app is not open), so the button does nothing.
+    static func bringForward(_ app: String, target: UInt8, link: any BoardSender, focus: () -> String?,
+                             timeout: Duration = .milliseconds(1500), poll: Duration = .milliseconds(50)) async throws -> Bool {
+        try await host(HostAction(kind: .activateApp, argument: app), target: target, link: link)
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if FocusProfiles.matches(focus(), app) { return true }
+            try await Task.sleep(for: poll)
+        }
+        return FocusProfiles.matches(focus(), app)
+    }
+
     static func run(_ button: PadButton, link: any BoardSender,
                     plugins: PluginRegistry = .shared, history: HistoryStore = .shared) async throws {
         switch button.action {

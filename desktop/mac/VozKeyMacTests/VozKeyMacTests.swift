@@ -228,3 +228,12 @@ struct ActionDedupTests {
         #expect(runs == [true, true])
     }
 }
+
+struct OpenAppNameTests {
+    @Test func exactNameWinsThenContains() {
+        #expect(OpenApps.matchIndex("herdr", in: ["Herdr Helper", "Herdr"]) == 1)
+        #expect(OpenApps.matchIndex("chrome", in: ["Safari", "Google Chrome"]) == 1)
+        #expect(OpenApps.matchIndex("Herdr", in: ["Safari"]) == nil)
+        #expect(OpenApps.matchIndex(" ", in: ["Safari"]) == nil)
+    }
+}

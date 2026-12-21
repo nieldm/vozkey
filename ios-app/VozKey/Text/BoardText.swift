@@ -117,6 +117,7 @@ extension HIDKey.Group {
         case .navigation: String(localized: "Navegación")
         case .letters: String(localized: "Letras")
         case .numbers: String(localized: "Números")
+        case .symbols: String(localized: "Signos")
         case .function: String(localized: "Función")
         }
     }

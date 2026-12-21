@@ -117,9 +117,9 @@ struct PadButtonEditor: View {
                     Button("Usar «\(app)»") { button.app = app }
                 }
             } header: {
-                Text("Solo con la app en foco")
+                Text("App del botón")
             } footer: {
-                Text("Vacío: el botón sale siempre. Con una app, solo sale cuando está en foco.")
+                Text("Vacío: actúa sobre la app en foco. Con una app, el botón cambia a ella antes de pulsar; si no está abierta, no hace nada.")
             }
             Section {
                 Button("Borrar botón", role: .destructive, action: delete)

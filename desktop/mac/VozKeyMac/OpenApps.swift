@@ -91,13 +91,28 @@ enum OpenApps {
         return value as? String ?? ""
     }
 
+    /// An open app whose name contains `name`, as the phone's app buttons name it; never launches one.
+    private static func openApp(named name: String) -> NSRunningApplication? {
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        return matchIndex(name, in: apps.map { $0.localizedName ?? "" }).map { apps[$0] }
+    }
+
+    /// The exact name first, then the first that contains it, ignoring case and accents.
+    static func matchIndex(_ name: String, in names: [String]) -> Int? {
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return nil }
+        return names.firstIndex { $0.compare(n, options: options) == .orderedSame }
+            ?? names.firstIndex { $0.range(of: n, options: options) != nil }
+    }
+
     private static func app(_ id: String) -> NSRunningApplication? {
         NSRunningApplication.runningApplications(withBundleIdentifier: id).first
     }
 
     /// Brings the app forward, launching it if it is not running.
     static func activate(_ id: String) -> String? {
-        if let app = app(id) {
+        if let app = app(id) ?? openApp(named: id) {
             app.activate()
             return nil
         }
