@@ -1,0 +1,19 @@
+# Ajustes shows the Copia de seguridad section with Exportar and Importar.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: backupImport
+- assertVisible: "Copia de seguridad"
+- assertVisible:
+    id: backupExport
+- assertVisible:
+    id: backupImport

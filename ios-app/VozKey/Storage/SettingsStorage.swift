@@ -30,6 +30,8 @@ protocol SettingsStorage: AnyObject {
     func set(_ object: Any?, forKey name: String)
     /// Removes every value whose name starts with `prefix`, as «Olvidar cuenta» needs.
     func removeAll(prefixed prefix: String)
+    /// Every saved value by name, for the backup file.
+    func allObjects() -> [String: Any]
 }
 
 extension SettingsStorage {
@@ -86,7 +88,7 @@ final class UserDefaultsStorage: SettingsStorage {
         guard let group = UserDefaults(suiteName: appGroup) else { return UserDefaultsStorage(.standard) }
         let appDomain = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) } ?? [:]
         copyOnce(appDomain, into: group)
-        return UserDefaultsStorage(group)
+        return UserDefaultsStorage(group, suiteName: appGroup)
     }()
 
     /// Set in the App Group once the app's old settings are copied into it.
@@ -101,8 +103,13 @@ final class UserDefaultsStorage: SettingsStorage {
     }
 
     private let defaults: UserDefaults
+    /// The suite's name, which `allObjects` reads; nil is the app's own defaults.
+    private let domain: String?
 
-    init(_ defaults: UserDefaults) { self.defaults = defaults }
+    init(_ defaults: UserDefaults, suiteName: String? = nil) {
+        self.defaults = defaults
+        domain = suiteName ?? Bundle.main.bundleIdentifier
+    }
 
     func object(forKey name: String) -> Any? { defaults.object(forKey: name) }
 
@@ -113,6 +120,11 @@ final class UserDefaultsStorage: SettingsStorage {
     func removeAll(prefixed prefix: String) {
         for name in defaults.dictionaryRepresentation().keys where name.hasPrefix(prefix) { defaults.removeObject(forKey: name) }
     }
+
+    /// Only this suite's own values: `dictionaryRepresentation` also holds the global domain.
+    func allObjects() -> [String: Any] {
+        domain.flatMap { defaults.persistentDomain(forName: $0) } ?? [:]
+    }
 }
 
 /// Settings that live only as long as the object: tests and previews.
@@ -122,6 +134,7 @@ final class InMemoryStorage: SettingsStorage {
     func object(forKey name: String) -> Any? { objects[name] }
     func set(_ object: Any?, forKey name: String) { objects[name] = object }
     func removeAll(prefixed prefix: String) { objects = objects.filter { !$0.key.hasPrefix(prefix) } }
+    func allObjects() -> [String: Any] { objects }
 }
 
 /// The settings of one namespace (a plugin's), kept in `base` under names that start with `prefix`.
@@ -137,4 +150,9 @@ final class PrefixedStorage: SettingsStorage {
     func object(forKey name: String) -> Any? { base.object(forKey: prefix + name) }
     func set(_ object: Any?, forKey name: String) { base.set(object, forKey: prefix + name) }
     func removeAll(prefixed prefix: String) { base.removeAll(prefixed: self.prefix + prefix) }
+    func allObjects() -> [String: Any] {
+        Dictionary(uniqueKeysWithValues: base.allObjects().compactMap { name, value in
+            name.hasPrefix(prefix) ? (String(name.dropFirst(prefix.count)), value) : nil
+        })
+    }
 }

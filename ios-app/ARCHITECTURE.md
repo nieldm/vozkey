@@ -15,7 +15,7 @@ Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data fro
 Design     Theme and the VK* components
 Plugins    VozKeyPlugin and its capabilities, PluginContext, PluginRegistry, PluginStore
   ↓
-Storage    SettingsStorage and StorageKey: where every setting is saved; SecretStore: secrets in the Keychain; AppendLog: a file of JSON lines (the History)
+Storage    SettingsStorage and StorageKey: where every setting is saved; SecretStore: secrets in the Keychain; AppendLog: a file of JSON lines (the History); VozKeyBackup: the `.vozkey` file of the settings, without secrets
 ```
 
 - **Board** knows nothing about features or languages: it exposes cases and ids (`LinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
@@ -44,7 +44,7 @@ VozKey/
   Board/       Protocol, VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme
-  Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog
+  Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor,
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers)
   Shortcuts/   Shortcuts (Paso, Shortcut, ShortcutStore), ShortcutRunner (an Atajo's Pasos, on CommandRunner),
@@ -58,7 +58,7 @@ VozKey/
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow)
   Text/        BoardText: the interface words for the Board types
-  Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; PluginsView;
+  Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; BackupView (export and import `.vozkey`); PluginsView;
                PhrasesEditor (the phrases of a built-in or plugin command)
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension
