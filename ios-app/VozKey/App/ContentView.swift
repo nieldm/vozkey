@@ -113,6 +113,7 @@ struct ContentView: View {
         .onAppear {
             dictation.onCommand = handle
             link.onStatus = pushToTalk
+            PluginRegistry.shared.outputs = runner.pluginOutputs { status = $0 }
             startFromIntent()
         }
         .onChange(of: dictation.lastError) { _, error in

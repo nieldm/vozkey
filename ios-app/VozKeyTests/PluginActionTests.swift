@@ -86,3 +86,29 @@ struct PluginActionTests {
         #expect(plugin.handled.isEmpty)
     }
 }
+
+/// Hands what it was asked to say to `said`.
+final class FakeSpeaker: Speaker {
+    let said: (String) -> Void
+    init(said: @escaping (String) -> Void) { self.said = said }
+    func speak(_ text: String) async { said(text) }
+}
+
+struct PluginOutputTests {
+    @Test func speakStopsDictationBeforeSpeaking() async throws {
+        let board = FakeBoard()
+        var events: [String] = []
+        let speaker = FakeSpeaker { events.append($0) }
+        let runner = CommandRunner(link: board, board: { (0, []) }, stopDictation: { events.append("stop"); return "" },
+                                   history: HistoryStore(file: .temporaryDirectory.appending(path: "PluginOutputTests-\(UUID()).jsonl")),
+                                   polish: { $0 }, speaker: speaker)
+        var shown: [String] = []
+        let outputs = runner.pluginOutputs { shown.append($0) }
+        await outputs.speak("son las tres")
+        try await outputs.type("hola")
+        outputs.show("listo")
+        #expect(events == ["stop", "son las tres"])
+        #expect(board.sent == [.text("hola")])
+        #expect(shown == ["listo"])
+    }
+}

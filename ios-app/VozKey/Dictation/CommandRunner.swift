@@ -23,6 +23,7 @@ final class CommandRunner {
     private let polish: (String) async -> String
     private let answer: (String) async -> String?
     private let plugins: PluginRegistry
+    private let speaker: any Speaker
 
     init(link: any BoardSender,
          board: @escaping () -> (active: UInt8?, targets: [VozKeyProtocol.Target]),
@@ -32,7 +33,7 @@ final class CommandRunner {
              await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
          },
          answer: @escaping (String) async -> String? = { await PostProcessor.shared.answer($0) },
-         plugins: PluginRegistry = .shared) {
+         plugins: PluginRegistry = .shared, speaker: any Speaker = SystemSpeaker.shared) {
         self.link = link
         self.board = board
         self.stopDictation = stopDictation
@@ -40,6 +41,7 @@ final class CommandRunner {
         self.polish = polish
         self.answer = answer
         self.plugins = plugins
+        self.speaker = speaker
     }
 
     convenience init(link: VozKeyLink, dictation: Dictation) {
@@ -147,6 +149,20 @@ final class CommandRunner {
             }
         }
         return nil
+    }
+
+    /// Where the plugins' outputs go. `type` writes the text as is on the active target. `speak`
+    /// stops dictation first, as «parar» does, so the mic does not take the voice for dictation.
+    func pluginOutputs(show: @escaping (String) -> Void) -> PluginOutputs {
+        PluginOutputs(type: { [weak self] text in
+            guard let self else { return }
+            needsSpace = false
+            try await link.send(text: text)
+        }, speak: { [weak self] text in
+            guard let self else { return }
+            _ = await stopDictation()
+            await speaker.speak(text)
+        }, show: show)
     }
 
     /// Runs `work` after everything queued before it, so texts and commands said in a row reach
