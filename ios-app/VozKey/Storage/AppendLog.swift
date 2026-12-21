@@ -1,7 +1,7 @@
 import Foundation
 
 /// A file of records, one JSON line each, that grows by appending until `replace` rewrites it.
-/// It is protected `.complete`: unreadable while the device is locked.
+/// Protected until the first unlock after boot, so dictating with the phone locked still records.
 final class AppendLog<Record: Codable> {
     let url: URL
 
@@ -32,6 +32,6 @@ final class AppendLog<Record: Codable> {
         let encoder = JSONEncoder()
         let lines = try records.map { try encoder.encode($0) + [UInt8(ascii: "\n")] }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data(lines.joined()).write(to: url, options: [.atomic, .completeFileProtection])
+        try Data(lines.joined()).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }
