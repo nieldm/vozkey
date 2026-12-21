@@ -233,7 +233,9 @@ static struct mode mode_now(void)
 
 /* Two identities (docs/protocol.md, "Identidades"). The control phone bonds to CTRL_ID, whose
  * address no target knows, so its advertising never wakes a sleeping host. Targets bond to
- * KBD_ID, which only advertises undirected in pairing mode and otherwise directed to one host.
+ * KBD_ID, which advertises open to all in pairing mode and otherwise to one host through the
+ * filter accept list. Not directed: hosts with private addresses (Android, the Quest) never
+ * answered directed advertising.
  */
 #define KBD_ID BT_ID_DEFAULT
 #define CTRL_ID 1
@@ -317,6 +319,11 @@ static void apply_advertising(struct mode m, int slot)
 		bt_le_filter_accept_list_add((const bt_addr_le_t *)&tg.ctrl);
 		ctrl_opt |= BT_LE_ADV_OPT_FILTER_CONN;
 	}
+	if (!m.pairing && slot != NO_SLOT) {
+		/* One list for both sets: the phone could reach the keyboard set and the host the
+		 * control set, but neither knows the other identity's address. */
+		bt_le_filter_accept_list_add(&kbd_peer);
+	}
 	k_mutex_unlock(&tg_lock);
 
 	ctrl_param = (struct bt_le_adv_param)BT_LE_ADV_PARAM_INIT(
@@ -330,14 +337,9 @@ static void apply_advertising(struct mode m, int slot)
 		kbd_param = (struct bt_le_adv_param)BT_LE_ADV_PARAM_INIT(
 			BT_LE_ADV_OPT_CONN, BT_GAP_ADV_FAST_INT_MIN_2, BT_GAP_ADV_FAST_INT_MAX_2, NULL);
 	} else if (slot != NO_SLOT) {
-		uint32_t opt = BT_LE_ADV_OPT_CONN | BT_LE_ADV_OPT_DIR_MODE_LOW_DUTY;
-
-		/* A random identity address means the host uses privacy: target its RPA. */
-		if (kbd_peer.type == BT_ADDR_LE_RANDOM) {
-			opt |= BT_LE_ADV_OPT_DIR_ADDR_RPA;
-		}
 		kbd_param = (struct bt_le_adv_param)BT_LE_ADV_PARAM_INIT(
-			opt, BT_GAP_ADV_FAST_INT_MIN_2, BT_GAP_ADV_FAST_INT_MAX_2, &kbd_peer);
+			BT_LE_ADV_OPT_CONN | BT_LE_ADV_OPT_FILTER_CONN, BT_GAP_ADV_FAST_INT_MIN_2,
+			BT_GAP_ADV_FAST_INT_MAX_2, NULL);
 	}
 	if (kbd_on) {
 		kbd_param.id = KBD_ID;
