@@ -3,14 +3,14 @@ import Foundation
 /// The user's vocabulary as a Whisper prompt, and the guard against its side effect: on
 /// silence or noise Whisper can answer with the prompt itself instead of what was said.
 nonisolated enum VocabularyEcho {
-    /// The words as a list Whisper reads as prior context; nil when there are none.
+    static let minimumEntries = 3
+    static let minimumCoverage = 0.75
+
     static func prompt(_ vocabulary: [String]) -> String? {
         let words = vocabulary.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         return words.isEmpty ? nil : words.joined(separator: ", ") + "."
     }
 
-    /// True when at least 3 vocabulary entries appear in list order and make up at least 75%
-    /// of the words in `text`: the prompt read back, not speech.
     static func isEcho(_ text: String, vocabulary: [String]) -> Bool {
         let said = words(text)
         guard !said.isEmpty else { return false }
@@ -21,7 +21,7 @@ nonisolated enum VocabularyEcho {
             entries += 1
             covered += entry.count
         }
-        return entries >= 3 && Double(covered) >= 0.75 * Double(said.count)
+        return entries >= minimumEntries && Double(covered) >= minimumCoverage * Double(said.count)
     }
 
     private static func find(_ entry: [String], in said: [String], from position: Int) -> Int? {

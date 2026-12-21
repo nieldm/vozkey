@@ -110,8 +110,6 @@ final class DictationSettings {
 
 /// A model that transcribes a whole recording at once: 16 kHz mono samples in, text out.
 nonisolated protocol BatchTranscriber: Sendable {
-    /// `language` is an ISO code, or nil to detect it. `vocabulary` lists spellings to prefer;
-    /// models that take no prompt ignore it.
     func transcribe(_ samples: [Float], language: String?, vocabulary: [String]) async throws -> String
 }
 
