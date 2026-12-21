@@ -1,0 +1,29 @@
+# «Spotify», in the release list of Ajustes > Plugins and off by default: turned on in a build
+# without SPOTIFY_CLIENT_ID it explains how to configure it, and lists «Pon… en Spotify».
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsPlugins
+- tapOn:
+    id: settingsPlugins
+- tapOn:
+    id: plugin-spotify
+- assertNotVisible:
+    id: spotifyNotConfigured
+- tapOn:
+    id: pluginToggle
+    point: "90%,50%"
+- assertVisible: "Pon… en Spotify"
+- scrollUntilVisible:
+    element:
+      id: spotifyNotConfigured
+- assertVisible: ".*vozkey://spotify-callback.*"

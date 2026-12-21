@@ -58,6 +58,10 @@ targets:
         NSSpeechRecognitionUsageDescription: El dictado se procesa en el iPhone y no sale de él.
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
         NSSupportsLiveActivities: true
+        SpotifyClientID: $(SPOTIFY_CLIENT_ID)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nieldm.vozkey.spotify
+            CFBundleURLSchemes: [vozkey]
         UIBackgroundModes: [audio, bluetooth-central]
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.nieldm.vozkey.backup
@@ -68,6 +72,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey
+        # The Spotify app's client ID (developer.spotify.com, redirect URI vozkey://spotify-callback). Empty: the plugin says so.
+        SPOTIFY_CLIENT_ID: ""
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
     entitlements:

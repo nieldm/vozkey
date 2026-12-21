@@ -67,6 +67,8 @@ struct CommandLexicon: Equatable, Sendable {
     struct PluginPhrase: Hashable, Sendable {
         var phrase: String
         var command: VoiceCommand
+        /// The text before the phrase goes to the action as «text» (`PluginVoiceCommand.takesText`).
+        var takesText = false
     }
 
     /// The grammars a dictation language speaks: Automático hears Spanish and English; the
@@ -86,7 +88,7 @@ struct CommandLexicon: Equatable, Sendable {
             plugins.voiceCommands(of: plugin.id).flatMap { command in
                 grammars.flatMap { command[grammar: $0] }
                     .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-                    .map { PluginPhrase(phrase: $0, command: .plugin(plugin.id, command.action, args: command.args)) }
+                    .map { PluginPhrase(phrase: $0, command: .plugin(plugin.id, command.action, args: command.args), takesText: command.takesText) }
             }
         }
         return CommandLexicon(phrases: store.phrases(for: language), grammars: grammars, plugins: spoken)

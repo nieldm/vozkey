@@ -92,8 +92,12 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         // a built-in command or a shortcut.
         let plugins = lexicon.plugins.enumerated().sorted {
             $0.element.phrase.count != $1.element.phrase.count ? $0.element.phrase.count > $1.element.phrase.count : $0.offset < $1.offset
-        }.map { ($0.element.phrase, $0.element.command) }
-        return tailMatch(plugins, in: trimmed, words: spokenWords, lead: lead)
+        }.map(\.element)
+        let takesText = Set(plugins.filter(\.takesText).map(\.command))
+        guard let m = tailMatch(plugins.map { ($0.phrase, $0.command) }, in: trimmed, words: spokenWords, lead: lead) else { return nil }
+        guard takesText.contains(m.command), case let .plugin(id, action, args) = m.command else { return m }
+        // The words before the phrase are the command's text: they are not typed.
+        return (.plugin(id, action, args: args.merging(["text": m.before]) { $1 }), "", lead..<m.span.upperBound)
     }
 
     /// The first candidate whose phrase is the last words of `trimmed`, compared without case, accents or punctuation.
@@ -177,6 +181,18 @@ enum VoiceCommand: Codable, Hashable, Sendable {
 }
 
 extension VoiceCommand {
+    /// A plugin command's first phrase, after the text it took: «pon Malamente en spotify».
+    private static func pluginPhrase(_ id: PluginID, _ action: PluginActionID, _ args: PluginArgs,
+                                     lexicon: CommandLexicon, plugins: PluginRegistry) -> String {
+        let command = plugins.voiceCommands(of: id).first {
+            $0.action == action && ($0.takesText ? args.filter { $0.key != "text" } : args) == $0.args
+        }
+        let spoken = command.flatMap { command in lexicon.grammars.lazy.compactMap { command[grammar: $0].first }.first }
+        guard let spoken else { return "\(plugins.plugin(id)?.name ?? id.rawValue): \(action.rawValue)" }
+        guard command?.takesText == true, let text = args["text"], !text.isEmpty else { return spoken }
+        return "\(text) \(spoken)"
+    }
+
     /// The words that say this command, as the Historial shows it: «cambiar a mac», «intro».
     func phrase(in lexicon: CommandLexicon = .current, plugins: PluginRegistry = .shared) -> String {
         func builtin(_ kind: BuiltinCommand) -> String { lexicon.phrases[kind]?.first ?? kind.name }
@@ -189,11 +205,7 @@ extension VoiceCommand {
         case .key(.backspace): return "⌫"
         case .switchTo(let spoken): return "\(lexicon.grammars.first?.switchWords ?? "cambiar a") \(spoken)"
         case .shortcut(let shortcut): return shortcut.phrase
-        case let .plugin(id, action, args):
-            let spoken = plugins.voiceCommands(of: id)
-                .first { $0.action == action && $0.args == args }
-                .flatMap { command in lexicon.grammars.lazy.compactMap { command[grammar: $0].first }.first }
-            return spoken ?? "\(plugins.plugin(id)?.name ?? id.rawValue): \(action.rawValue)"
+        case let .plugin(id, action, args): return Self.pluginPhrase(id, action, args, lexicon: lexicon, plugins: plugins)
         }
     }
 
