@@ -13,6 +13,7 @@ Features   Dictation, Shortcuts, Pad, Targets, Settings: models, stores, runners
   ↓
 Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data from desktop clients)
 Design     Theme and the VK* components
+Plugins    VozKeyPlugin and its capabilities, PluginContext, PluginRegistry, PluginStore
   ↓
 Storage    SettingsStorage and StorageKey: where every setting is saved; SecretStore: secrets in the Keychain; AppendLog: a file of JSON lines (the History)
 ```
@@ -20,6 +21,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 - **Board** knows nothing about features or languages: it exposes cases and ids (`LinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
 - **Board** knows nothing about features. Features reach the board only through `VozKeyLink` and the message builders in `VozKeyProtocol`.
 - **Design** knows nothing about features or the board.
+- **Plugins** knows nothing about features or the board. A plugin reaches the app only through `PluginContext`: `type`, `speak` and `show`, plus its own `SettingsStorage` («plugin.<id>.») and `SecretStore`. Features run plugin actions only through `PluginRegistry.perform`, which catches errors and cuts an action off after 5 s.
 - **Storage** knows nothing above it. Every setting goes through `SettingsStorage`, never `UserDefaults` or `@AppStorage` directly.
 - **A view never builds or sends a board message itself.** It calls a runner (`PadRunner`, `CommandRunner`) that does. Runners hold no UI and are testable with a fake link.
 
@@ -51,6 +53,7 @@ VozKey/
                MandoRunner, MandoSweep (every input in turn, for testing), MandoHoldView (holding Botones de mando),
                MandoView (the whole Mando on screen)
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles
+  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginRegistry (and PluginStore)
   Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
 Shared/        what the Live Activity extension also compiles

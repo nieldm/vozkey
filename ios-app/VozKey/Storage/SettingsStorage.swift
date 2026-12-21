@@ -28,6 +28,8 @@ protocol SettingsStorage: AnyObject {
     func object(forKey name: String) -> Any?
     /// nil removes the value.
     func set(_ object: Any?, forKey name: String)
+    /// Removes every value whose name starts with `prefix`, as «Olvidar cuenta» needs.
+    func removeAll(prefixed prefix: String)
 }
 
 extension SettingsStorage {
@@ -88,6 +90,10 @@ final class UserDefaultsStorage: SettingsStorage {
     func set(_ object: Any?, forKey name: String) {
         if let object { defaults.set(object, forKey: name) } else { defaults.removeObject(forKey: name) }
     }
+
+    func removeAll(prefixed prefix: String) {
+        for name in defaults.dictionaryRepresentation().keys where name.hasPrefix(prefix) { defaults.removeObject(forKey: name) }
+    }
 }
 
 /// Settings that live only as long as the object: tests and previews.
@@ -96,4 +102,20 @@ final class InMemoryStorage: SettingsStorage {
 
     func object(forKey name: String) -> Any? { objects[name] }
     func set(_ object: Any?, forKey name: String) { objects[name] = object }
+    func removeAll(prefixed prefix: String) { objects = objects.filter { !$0.key.hasPrefix(prefix) } }
+}
+
+/// The settings of one namespace (a plugin's), kept in `base` under names that start with `prefix`.
+final class PrefixedStorage: SettingsStorage {
+    let prefix: String
+    private let base: any SettingsStorage
+
+    init(_ base: any SettingsStorage, prefix: String) {
+        self.base = base
+        self.prefix = prefix
+    }
+
+    func object(forKey name: String) -> Any? { base.object(forKey: prefix + name) }
+    func set(_ object: Any?, forKey name: String) { base.set(object, forKey: prefix + name) }
+    func removeAll(prefixed prefix: String) { base.removeAll(prefixed: self.prefix + prefix) }
 }

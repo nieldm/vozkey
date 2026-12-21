@@ -5360,6 +5360,22 @@
           }
         }
       }
+    },
+    "No respondió a tiempo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No respondió a tiempo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did not answer in time"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
