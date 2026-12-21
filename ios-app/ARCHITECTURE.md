@@ -46,16 +46,17 @@ VozKey/
   Design/      Theme
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor,
-               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*
+               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers)
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
                PadButtonEditor*, QuickControls*, QuickControlsView,
                MandoRunner, MandoSweep (every input in turn, for testing), MandoHoldView (holding Botones de mando),
                MandoView (the whole Mando on screen)
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles
-  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginRegistry (and PluginStore)
+  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginRegistry (and PluginStore),
+               PluginSettingsView (ProvidesSettings), DemoPlugin, DemoPluginView (Debug only, for the Maestro flow)
   Text/        BoardText: the interface words for the Board types
-  Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk
+  Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; PluginsView
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension
 ```

@@ -5424,6 +5424,214 @@
           }
         }
       }
+    },
+    "Plugin de prueba": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin de prueba"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test plugin"
+          }
+        }
+      }
+    },
+    "Saludar": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saludar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greet"
+          }
+        }
+      }
+    },
+    "Saludo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saludo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greeting"
+          }
+        }
+      }
+    },
+    "Cuenta conectada": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta conectada"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account connected"
+          }
+        }
+      }
+    },
+    "Conectar cuenta de prueba": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar cuenta de prueba"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect test account"
+          }
+        }
+      }
+    },
+    "Plugins": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins"
+          }
+        }
+      }
+    },
+    "Desactivado, un plugin deja de oír sus frases y sus botones del pad se atenúan. Sus datos se quedan hasta «Olvidar cuenta».": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado, un plugin deja de oír sus frases y sus botones del pad se atenúan. Sus datos se quedan hasta «Olvidar cuenta»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When off, a plugin stops hearing its phrases and its pad buttons are dimmed. Its data stays until “Forget account”."
+          }
+        }
+      }
+    },
+    "Activado": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "Frases que no se oirán": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frases que no se oirán"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phrases that won't be heard"
+          }
+        }
+      }
+    },
+    "«%@» no se oirá: gana «%@»": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» no se oirá: gana «%@»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” won't be heard: “%@” takes it"
+          }
+        }
+      }
+    },
+    "Olvidar cuenta": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar cuenta"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget account"
+          }
+        }
+      }
+    },
+    "Borra sus ajustes y sus claves de este iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra sus ajustes y sus claves de este iPhone."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes its settings and keys from this iPhone."
+          }
+        }
+      }
+    },
+    "¿Olvidar la cuenta de %@?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Olvidar la cuenta de %@?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget the %@ account?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

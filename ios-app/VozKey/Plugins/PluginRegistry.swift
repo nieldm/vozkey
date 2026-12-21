@@ -35,7 +35,12 @@ final class PluginRegistry {
     static let shared = PluginRegistry(plugins: compiledIn)
 
     /// Every plugin compiled into the app.
-    static var compiledIn: [any VozKeyPlugin] { [] }
+    static var compiledIn: [any VozKeyPlugin] {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-VozKeyDemoPlugin") { return [DemoPlugin()] }
+        #endif
+        return []
+    }
 
     let plugins: [any VozKeyPlugin]
     /// Where the plugins' type, speak and show go; the main screen wires it.
