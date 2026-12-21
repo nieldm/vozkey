@@ -15,8 +15,20 @@ final class DictationActivity {
 
     static let maxTranscript = 120
 
+    /// Ends activities left by an earlier run of the app (killed or crashed while dictating):
+    /// this instance does not know them, so they would keep showing "listening" for good.
+    func endStale() {
+        let current = activity?.id
+        let stale = Activity<DictationActivityAttributes>.activities.map(\.id).filter { $0 != current }
+        guard !stale.isEmpty else { return }
+        Task {
+            for id in stale { await Self.find(id)?.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+
     func start(icon: String, name: String, symbol: String) {
         guard activity == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        endStale()
         latest = State(phase: .recording, transcript: "", target: Target(icon: icon, name: name, symbol: symbol))
         activity = try? Activity.request(attributes: DictationActivityAttributes(), content: .init(state: latest, staleDate: nil))
         lastUpdate = .now
