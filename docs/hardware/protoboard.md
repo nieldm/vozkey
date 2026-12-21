@@ -38,3 +38,11 @@ El diagrama sale de `protoboard.yml`; regenéralo con `scripts/circuit.sh` al ca
 - P0.09 y P0.10 son los pines NFC: necesitan `CONFIG_NFCT_PINS_AS_GPIOS=y`. Los botones usan el pull-up interno y el antirrebote va por firmware, sin componentes.
 - El nivel de batería se lee por la medición interna de VDDH, sin divisor externo.
 - El botón de reset va directo entre RST y GND, sin resistencia ni condensador: RST ya tiene pull-up interno. Un toque reinicia el firmware; dos toques seguidos entran al bootloader (aparece `/Volumes/NICENANO`), lo que hace falta para flashear cuando el toque a 1200 baudios no responde.
+
+## Antena y alcance
+
+- La nice!nano v2 lleva la antena integrada en la placa, sin conector u.FL/IPEX. No se le pone antena externa: habría que cortar la pista y soldar un pigtail en la salida de RF, ya ajustada a la antena original, y sin el ajuste correcto el alcance empeora.
+- Al montar el circuito, el extremo de la antena (el lado opuesto al USB-C) queda libre: sin la LiPo, cables ni metal encima o debajo, y lejos de la OLED.
+- La caja no puede ser de metal.
+- Si falta alcance, primero subir la potencia de transmisión a +8 dBm con `CONFIG_BT_CTLR_TX_PWR_PLUS_8=y` en `firmware-nrf/prj.conf` (gasta algo más de batería).
+- Si hace falta antena externa de verdad, cambiar a un módulo nRF52840 con conector IPEX (por ejemplo, algunos Ebyte E73); el firmware sirve casi igual, con otro overlay de pines.
