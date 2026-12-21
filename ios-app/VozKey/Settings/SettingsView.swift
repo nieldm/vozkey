@@ -40,6 +40,16 @@ struct SettingsView: View {
                     LabeledContent { Text("\(abbreviations.items.count)") } label: { Label("Abreviaturas", systemImage: "text.badge.plus") }
                 }
                 NavigationLink {
+                    VocabularyEditor(words: $postProcessor.vocabulary)
+                } label: {
+                    LabeledContent {
+                        Text("\(postProcessor.vocabulary.filter { !$0.isEmpty }.count)")
+                    } label: {
+                        Label("Vocabulario", systemImage: "character.book.closed")
+                    }
+                }
+                .accessibilityIdentifier("settingsVocabulary")
+                NavigationLink {
                     PolishSettingsView(postProcessor: postProcessor)
                 } label: {
                     LabeledContent { Text(postProcessor.enabled ? "Sí" : "No") } label: { Label("Pulir el dictado", systemImage: "wand.and.stars") }
@@ -196,7 +206,8 @@ struct VocabularyEditor: View {
                 .onDelete { words.remove(atOffsets: $0) }
                 Button("Añadir palabra", systemImage: "plus") { words.append("") }
             } footer: {
-                Text("Nombres, jerga o términos técnicos tal como quieres que se escriban.")
+                Text("Nombres, jerga o términos técnicos tal como quieres que se escriban. "
+                     + "Whisper los oye mientras transcribe, y Pulir el dictado los usa al corregir.")
             }
         }
         .navigationTitle("Vocabulario")

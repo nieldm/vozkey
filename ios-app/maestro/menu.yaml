@@ -22,6 +22,10 @@ appId: com.nieldm.vozkey
 - tapOn:
     id: menuButton
 - tapOn: "Ajustes"
+- tapOn:
+    id: settingsVocabulary
+- assertVisible: "Añadir palabra"
+- runFlow: back.yaml
 - tapOn: "Push to talk"
 - assertVisible: "Push to talk desde el Mac o la Deck"
 - runFlow: back.yaml
