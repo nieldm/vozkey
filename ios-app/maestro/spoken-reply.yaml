@@ -1,0 +1,56 @@
+# «Respuesta hablada», in the release list of Ajustes > Plugins and off by default: turn it on,
+# see its rate and «Probar voz», then run its «Qué hora es» pad button, which needs no board and
+# shows the time on the status line of the main screen (the audio is not checked here).
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsPlugins
+- tapOn:
+    id: settingsPlugins
+- assertVisible: "No"
+- tapOn:
+    id: plugin-spoken-reply
+- assertNotVisible:
+    id: spokenReplyTry
+- tapOn:
+    id: pluginToggle
+    point: "90%,50%"
+- assertVisible: "Velocidad"
+- assertVisible: "100.?%"
+- tapOn:
+    id: spokenReplyTry
+# While the voice speaks, Maestro's swipe (back.yaml) can hang: use the back button.
+- tapOn:
+    point: "9%,10%"
+- assertVisible: "Sí"
+- tapOn:
+    point: "9%,10%"
+- tapOn:
+    point: "9%,10%"
+- tapOn:
+    id: padButton
+- tapOn: "Editar"
+- tapOn:
+    id: padAdd
+- tapOn: "Plugin"
+- assertVisible: "Respuesta hablada: Qué hora es"
+- runFlow: back.yaml
+- tapOn:
+    id: padEdit
+- tapOn:
+    id: pad.Nuevo
+# The pad's own swipe turns the page, so go back with the back button.
+- tapOn:
+    point: "9%,10%"
+- assertVisible:
+    id: status
+    text: "(Son las|Es la) \\d{1,2}:\\d{2}"
