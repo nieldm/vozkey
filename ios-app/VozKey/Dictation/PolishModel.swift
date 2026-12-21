@@ -7,7 +7,7 @@ import Tokenizers
 
 /// Which model polishes the dictated text. Apple's comes with the system; the others are
 /// small open models, 4-bit MLX builds from Hugging Face, that run on the iPhone's GPU.
-nonisolated enum PolishModel: String, DownloadableModel {
+nonisolated enum PolishModel: String, DownloadableModel, Codable {
     case apple
     case qwen3Small = "qwen3-0.6b", gemma3 = "gemma3-1b", qwen3 = "qwen3-1.7b"
 

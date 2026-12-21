@@ -54,22 +54,19 @@ struct Abbreviation: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Kept on the phone only, as JSON in UserDefaults.
+/// Kept on the phone only.
 @Observable
 final class AbbreviationStore {
     static let shared = AbbreviationStore()
-    private static let key = "VozKeyAbbreviations"
+    static let key = StorageKey("VozKeyAbbreviations", default: [Abbreviation]())
+    private let storage: any SettingsStorage
 
     var items: [Abbreviation] {
-        didSet {
-            if let data = try? JSONEncoder().encode(items) {
-                UserDefaults.standard.set(data, forKey: Self.key)
-            }
-        }
+        didSet { storage[Self.key] = items }
     }
 
-    init() {
-        let data = UserDefaults.standard.data(forKey: Self.key)
-        items = data.flatMap { try? JSONDecoder().decode([Abbreviation].self, from: $0) } ?? []
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        items = storage[Self.key]
     }
 }

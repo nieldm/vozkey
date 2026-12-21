@@ -8,26 +8,26 @@ import Observation
 @Observable
 final class PostProcessor {
     static let shared = PostProcessor()
-    private static let enabledKey = "VozKeyPostprocess"
-    private static let vocabularyKey = "VozKeyVocabulary"
-    private static let modelKey = "VozKeyPolishModel"
-    private static let promptKey = "VozKeyPolishPrompt"
-    private static let filterKey = "VozKeyPolishFilter"
-    private static let answerPromptKey = "VozKeyAnswerPrompt"
+    private static let enabledKey = StorageKey("VozKeyPostprocess", default: false)
+    private static let vocabularyKey = StorageKey("VozKeyVocabulary", default: [String]())
+    private static let modelKey = StorageKey("VozKeyPolishModel", default: PolishModel.apple)
+    private static let promptKey = StorageKey<String?>("VozKeyPolishPrompt", default: nil)
+    private static let filterKey = StorageKey("VozKeyPolishFilter", default: true)
+    private static let answerPromptKey = StorageKey<String?>("VozKeyAnswerPrompt", default: nil)
 
     var enabled: Bool {
-        didSet { defaults.set(enabled, forKey: Self.enabledKey) }
+        didSet { storage[Self.enabledKey] = enabled }
     }
     /// Spellings the model should prefer ("Ragnaros", "SwiftUI", "nieldm").
     var vocabulary: [String] {
         didSet {
-            defaults.set(vocabulary, forKey: Self.vocabularyKey)
+            storage[Self.vocabularyKey] = vocabulary
             ready = nil // its instructions carry the old vocabulary
         }
     }
     var model: PolishModel {
         didSet {
-            defaults.set(model.rawValue, forKey: Self.modelKey)
+            storage[Self.modelKey] = model
             ready = nil
         }
     }
@@ -35,13 +35,13 @@ final class PostProcessor {
     /// so a saved «Original» follows the language and any change to the default text.
     private(set) var customPrompt: String? {
         didSet {
-            save(customPrompt, Self.promptKey)
+            storage[Self.promptKey] = customPrompt
             ready = nil
         }
     }
     /// What the person's own "procesa" prompt says; nil uses `defaultAnswerPrompt`. See `answer`.
     private(set) var customAnswerPrompt: String? {
-        didSet { save(customAnswerPrompt, Self.answerPromptKey) }
+        didSet { storage[Self.answerPromptKey] = customAnswerPrompt }
     }
 
     /// What the model is told to do. The vocabulary is added after it. Setting the default text
@@ -57,7 +57,7 @@ final class PostProcessor {
     }
     /// Rejects replies that change the words (see `plausible`). Off for prompts that rewrite.
     var filter: Bool {
-        didSet { defaults.set(filter, forKey: Self.filterKey) }
+        didSet { storage[Self.filterKey] = filter }
     }
     /// Which model polished the last text and how long it took, for the latency label.
     var lastRun: (model: PolishModel, duration: Duration)?
@@ -65,23 +65,18 @@ final class PostProcessor {
     var isDefaultPrompt: Bool { customPrompt == nil }
     var isDefaultAnswerPrompt: Bool { customAnswerPrompt == nil }
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        enabled = defaults.bool(forKey: Self.enabledKey)
-        vocabulary = defaults.stringArray(forKey: Self.vocabularyKey) ?? []
-        model = defaults.string(forKey: Self.modelKey).flatMap(PolishModel.init) ?? .apple
-        filter = defaults.object(forKey: Self.filterKey) as? Bool ?? true
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        enabled = storage[Self.enabledKey]
+        vocabulary = storage[Self.vocabularyKey]
+        model = storage[Self.modelKey]
+        filter = storage[Self.filterKey]
         // Before nil meant the default, the default text itself was saved: it becomes nil.
-        customPrompt = defaults.string(forKey: Self.promptKey).flatMap { DefaultPrompts.allPolish.contains($0) ? nil : $0 }
-        customAnswerPrompt = defaults.string(forKey: Self.answerPromptKey)
-            .flatMap { DefaultPrompts.allAnswer.contains($0) ? nil : $0 }
+        customPrompt = storage[Self.promptKey].flatMap { DefaultPrompts.allPolish.contains($0) ? nil : $0 }
+        customAnswerPrompt = storage[Self.answerPromptKey].flatMap { DefaultPrompts.allAnswer.contains($0) ? nil : $0 }
     }
 
-    private let defaults: UserDefaults
-
-    private func save(_ value: String?, _ key: String) {
-        if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
-    }
+    private let storage: any SettingsStorage
 
     /// Why the model cannot run, or nil when it can.
     var unavailableReason: String? {

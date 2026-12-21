@@ -33,7 +33,7 @@ struct PostProcessorTests {
     }
 
     @Test func disabledOnlyExpandsAbbreviations() async {
-        let p = PostProcessor()
+        let p = PostProcessor(storage: InMemoryStorage())
         p.enabled = false
         let email = Abbreviation(phrases: ["mi email"], text: "yo@example.com")
         #expect(await p.process("que que mi email", abbreviations: [email]) == "que que yo@example.com")

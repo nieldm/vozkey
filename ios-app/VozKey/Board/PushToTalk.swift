@@ -22,10 +22,18 @@ enum PTTTrigger {
 final class PushToTalk {
     static let shared = PushToTalk()
 
-    var enabled: Bool = UserDefaults.standard.object(forKey: "pttEnabled") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(enabled, forKey: "pttEnabled") }
+    private static let enabledKey = StorageKey("pttEnabled", default: true)
+    private let storage: any SettingsStorage
+
+    var enabled: Bool {
+        didSet { storage[Self.enabledKey] = enabled }
     }
     private var lastRaw: Data?
+
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        enabled = storage[Self.enabledKey]
+    }
 
     /// Called for every `status` notification.
     func statusChanged(_ raw: Data) -> PTTTrigger.Action {

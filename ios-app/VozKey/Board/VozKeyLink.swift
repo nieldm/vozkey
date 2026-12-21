@@ -51,8 +51,10 @@ final class VozKeyLink: NSObject {
     private var sendCompletion: ((Error?) -> Void)?
     private var latest: Data?
 
-    private static let savedPeripheralKey = "VozKeyControlPeripheral" // the board's control identity (firmware v3)
-    private static let simulatedKey = "simulatedBoard"
+    /// The board's control identity (firmware v3).
+    private static let savedPeripheralKey = StorageKey<UUID?>("VozKeyControlPeripheral", default: nil)
+    private static let simulatedKey = StorageKey("simulatedBoard", default: false)
+    private let storage: any SettingsStorage
 
     /// The Placa simulada while it stands in for the board; nil when the real board is used.
     private(set) var simulator: SimulatedBoard?
@@ -62,15 +64,16 @@ final class VozKeyLink: NSObject {
         get { simulator != nil }
         set {
             guard newValue != simulated else { return }
-            UserDefaults.standard.set(newValue, forKey: Self.simulatedKey)
+            storage[Self.simulatedKey] = newValue
             if newValue { startSimulating() } else { stopSimulating() }
         }
     }
 
-    override init() {
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
         super.init()
         central = CBCentralManager(delegate: self, queue: nil)
-        if UserDefaults.standard.bool(forKey: Self.simulatedKey) { startSimulating() }
+        if storage[Self.simulatedKey] { startSimulating() }
     }
 
     private func startSimulating() {
@@ -206,7 +209,7 @@ final class VozKeyLink: NSObject {
 
     private func startSearching() {
         state = .searching
-        if let saved = UserDefaults.standard.string(forKey: Self.savedPeripheralKey).flatMap(UUID.init),
+        if let saved = storage[Self.savedPeripheralKey],
            let known = central.retrievePeripherals(withIdentifiers: [saved]).first {
             connect(known)
             return
@@ -265,7 +268,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
-        UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: Self.savedPeripheralKey)
+        storage[Self.savedPeripheralKey] = peripheral.identifier
         peripheral.discoverServices([VozKeyProtocol.service])
     }
 

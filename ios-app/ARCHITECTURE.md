@@ -13,17 +13,20 @@ Features   Dictation, Shortcuts, Pad, Targets, Settings: models, stores, runners
   ↓
 Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data from desktop clients)
 Design     Theme and the VK* components
+  ↓
+Storage    SettingsStorage and StorageKey: where every setting is saved
 ```
 
 - **Board** knows nothing about features or languages: it exposes cases and ids (`LinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
 - **Board** knows nothing about features. Features reach the board only through `VozKeyLink` and the message builders in `VozKeyProtocol`.
 - **Design** knows nothing about features or the board.
+- **Storage** knows nothing above it. Every setting goes through `SettingsStorage`, never `UserDefaults` or `@AppStorage` directly.
 - **A view never builds or sends a board message itself.** It calls a runner (`PadRunner`, `CommandRunner`) that does. Runners hold no UI and are testable with a fake link.
 
 ## Rules for a feature
 
 1. **Model file** `<Feature>.swift`. Value types (`Codable`, `Hashable`, `Sendable`) and the feature's store. No `import SwiftUI`.
-2. **Store.** `@Observable final class <Feature>Store` with `static let shared`. `init(defaults: UserDefaults = .standard, key: String = "…")`, and it uses that same `defaults` and `key` to load and to save. A changed format gets a new key (`.v2`) and migrates the old one in `init`.
+2. **Store.** `@Observable final class <Feature>Store` with `static let shared`. `init(storage: any SettingsStorage = UserDefaultsStorage.app)`, and it loads and saves through that `storage` with its `StorageKey`s. A changed format gets a new version (`StorageKey("…", version: 2, …)`) that migrates the old key with `migrating(from:as:)`. Tests pass an `InMemoryStorage`.
 3. **View file(s)** `<Feature>View.swift`, plus `<Thing>Editor.swift` once an editor passes ~200 lines. Views read stores and call runners.
 4. **One file, one concern.** Split a file when it passes ~300 lines or holds two features.
 5. **Tests** go in `VozKeyTests/<Feature>Tests.swift` and test models, stores and runners through their public API.
@@ -39,6 +42,7 @@ VozKey/
   Board/       Protocol, VozKeyLink, ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme
+  Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage)
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor,
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*
   Shortcuts/   Shortcuts (Shortcut, ShortcutStore), ShortcutsView, ShortcutEditor*

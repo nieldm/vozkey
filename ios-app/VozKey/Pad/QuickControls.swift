@@ -42,31 +42,31 @@ struct QuickLayout: Codable, Hashable, Identifiable, Sendable {
 @Observable
 final class QuickControls {
     static let shared = QuickControls()
-    static let legacyKey = "VozKeyQuick.v1"
-    private let defaults: UserDefaults
-    private let key: String
+    private let storage: any SettingsStorage
 
     private struct Saved: Codable {
         var layouts: [QuickLayout]
         var activeID: UUID
     }
 
-    private var saved: Saved {
-        didSet {
-            if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: key) }
-        }
+    /// One layout, «Principal», with `assigned`.
+    private static func fresh(_ assigned: [QuickSlot: PadButton] = [:]) -> Saved {
+        let first = QuickLayout(name: String(localized: "Principal"), assigned: assigned)
+        return Saved(layouts: [first], activeID: first.id)
     }
 
-    init(defaults: UserDefaults = .standard, key: String = "VozKeyQuick.v2") {
-        self.defaults = defaults
-        self.key = key
-        if let data = defaults.data(forKey: key), let s = try? JSONDecoder().decode(Saved.self, from: data), !s.layouts.isEmpty {
-            saved = s
-        } else {
-            let old = defaults.data(forKey: Self.legacyKey).flatMap { try? JSONDecoder().decode([QuickSlot: PadButton].self, from: $0) }
-            let first = QuickLayout(name: String(localized: "Principal"), assigned: old ?? [:])
-            saved = Saved(layouts: [first], activeID: first.id)
-        }
+    /// v1 kept one set of assignments; it becomes the first layout.
+    private static let key = StorageKey("VozKeyQuick", version: 2, default: fresh())
+        .migrating(from: "VozKeyQuick.v1", as: [QuickSlot: PadButton].self) { fresh($0) }
+
+    private var saved: Saved {
+        didSet { storage[Self.key] = saved }
+    }
+
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        let saved = storage[Self.key]
+        self.saved = saved.layouts.isEmpty ? Self.fresh() : saved
     }
 
     var layouts: [QuickLayout] { saved.layouts }

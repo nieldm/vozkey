@@ -4,23 +4,23 @@ import Testing
 
 struct DictationSettingsTests {
     @Test func defaultsToAppleWithLatencyShown() {
-        let settings = DictationSettings(defaults: UserDefaults(suiteName: "DictationSettingsTests-\(UUID())")!)
+        let settings = DictationSettings(storage: InMemoryStorage())
         #expect(settings.model == .apple)
         #expect(settings.showLatency)
     }
 
     @Test func choiceSurvivesRelaunch() {
-        let defaults = UserDefaults(suiteName: "DictationSettingsTests-\(UUID())")!
-        let settings = DictationSettings(defaults: defaults)
+        let storage = InMemoryStorage()
+        let settings = DictationSettings(storage: storage)
         settings.model = .parakeet
         settings.showLatency = false
-        let reopened = DictationSettings(defaults: defaults)
+        let reopened = DictationSettings(storage: storage)
         #expect(reopened.model == .parakeet)
         #expect(!reopened.showLatency)
     }
 
     @Test func higherSensitivityNeedsLessOverTheNoise() {
-        let settings = DictationSettings(defaults: UserDefaults(suiteName: "DictationSettingsTests-\(UUID())")!)
+        let settings = DictationSettings(storage: InMemoryStorage())
         #expect(settings.overNoise == 3)
         settings.sensitivity = 1
         #expect(settings.overNoise == 1.5)
@@ -48,17 +48,18 @@ struct DictationSettingsTests {
         let defaults = UserDefaults(suiteName: "PromptTests.\(UUID())")!
         defaults.set(DefaultPrompts.polishEnglish, forKey: "VozKeyPolishPrompt")
         defaults.set(DefaultPrompts.answerSpanish, forKey: "VozKeyAnswerPrompt")
-        let processor = PostProcessor(defaults: defaults)
+        let processor = PostProcessor(storage: UserDefaultsStorage(defaults))
         #expect(processor.isDefaultPrompt && processor.isDefaultAnswerPrompt)
         #expect(processor.prompt == PostProcessor.defaultPrompt)
     }
 
     @Test func anEditedPromptIsSavedAndTheDefaultTextGoesBackToNil() {
         let defaults = UserDefaults(suiteName: "PromptTests.\(UUID())")!
-        let processor = PostProcessor(defaults: defaults)
+        let storage = UserDefaultsStorage(defaults)
+        let processor = PostProcessor(storage: storage)
         processor.prompt = DefaultPrompts.polishSpanish + " Sé breve."
-        #expect(!PostProcessor(defaults: defaults).isDefaultPrompt)
-        #expect(PostProcessor(defaults: defaults).prompt.hasSuffix("Sé breve."))
+        #expect(!PostProcessor(storage: storage).isDefaultPrompt)
+        #expect(PostProcessor(storage: storage).prompt.hasSuffix("Sé breve."))
         processor.prompt = PostProcessor.defaultPrompt
         #expect(processor.isDefaultPrompt && defaults.string(forKey: "VozKeyPolishPrompt") == nil)
     }

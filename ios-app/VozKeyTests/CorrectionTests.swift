@@ -3,10 +3,8 @@ import Testing
 
 struct CorrectionTests {
     @Test func misheardWordsJoinOneEntry() {
-        let abbreviations = AbbreviationStore()
-        abbreviations.items = []
-        let post = PostProcessor()
-        post.vocabulary = []
+        let abbreviations = AbbreviationStore(storage: InMemoryStorage())
+        let post = PostProcessor(storage: InMemoryStorage())
         Correction.save(heard: "Ride", as: "raid", abbreviations: abbreviations, postProcessor: post)
         Correction.save(heard: "rey", as: "raid", abbreviations: abbreviations, postProcessor: post)
         Correction.save(heard: "ride", as: "raid", abbreviations: abbreviations, postProcessor: post)

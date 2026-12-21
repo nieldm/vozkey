@@ -12,15 +12,20 @@ final class FocusProfiles {
 
     /// Chat mode follows the app in focus: on for these apps, off for the rest.
     var autoChat: Bool {
-        didSet { UserDefaults.standard.set(autoChat, forKey: "focusAutoChat") }
+        didSet { storage[Self.autoChatKey] = autoChat }
     }
     var chatApps: [String] {
-        didSet { UserDefaults.standard.set(chatApps, forKey: "focusChatApps") }
+        didSet { storage[Self.chatAppsKey] = chatApps }
     }
 
-    init() {
-        autoChat = UserDefaults.standard.object(forKey: "focusAutoChat") as? Bool ?? true
-        chatApps = UserDefaults.standard.stringArray(forKey: "focusChatApps") ?? ["World of Warcraft"]
+    private static let autoChatKey = StorageKey("focusAutoChat", default: true)
+    private static let chatAppsKey = StorageKey("focusChatApps", default: ["World of Warcraft"])
+    private let storage: any SettingsStorage
+
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        autoChat = storage[Self.autoChatKey]
+        chatApps = storage[Self.chatAppsKey]
     }
 
     /// Case- and accent-insensitive "contains", so "World of Warcraft" matches

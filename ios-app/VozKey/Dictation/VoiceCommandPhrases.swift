@@ -87,19 +87,19 @@ final class VoiceCommandStore {
     var phrases: [BuiltinCommand: [String]] { didSet { save() } }
     var englishPhrases: [BuiltinCommand: [String]] { didSet { save() } }
 
-    private let defaults: UserDefaults
-    private let key: String
+    private static let phrasesKey = StorageKey("voiceCommands", default: [BuiltinCommand: [String]]())
+    private static let englishKey = StorageKey("voiceCommands.en", default: [BuiltinCommand: [String]]())
+    private let storage: any SettingsStorage
 
-    init(defaults: UserDefaults = .standard, key: String = "voiceCommands") {
-        self.defaults = defaults
-        self.key = key
-        phrases = Self.load(defaults, key, \.defaultPhrases)
-        englishPhrases = Self.load(defaults, key + ".en", \.defaultEnglishPhrases)
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        phrases = Self.filled(storage[Self.phrasesKey], \.defaultPhrases)
+        englishPhrases = Self.filled(storage[Self.englishKey], \.defaultEnglishPhrases)
     }
 
     func reset() {
-        phrases = Self.filled(\.defaultPhrases)
-        englishPhrases = Self.filled(\.defaultEnglishPhrases)
+        phrases = Self.filled([:], \.defaultPhrases)
+        englishPhrases = Self.filled([:], \.defaultEnglishPhrases)
     }
 
     /// The list a grammar edits.
@@ -116,18 +116,14 @@ final class VoiceCommandStore {
         })
     }
 
-    private static func filled(_ phrases: KeyPath<BuiltinCommand, [String]>) -> [BuiltinCommand: [String]] {
-        Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, $0[keyPath: phrases]) })
-    }
-
-    private static func load(_ defaults: UserDefaults, _ key: String,
-                             _ fallback: KeyPath<BuiltinCommand, [String]>) -> [BuiltinCommand: [String]] {
-        let saved = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([BuiltinCommand: [String]].self, from: $0) } ?? [:]
-        return Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, saved[$0] ?? $0[keyPath: fallback]) })
+    /// Every command: its saved phrases, else its defaults.
+    private static func filled(_ saved: [BuiltinCommand: [String]],
+                               _ fallback: KeyPath<BuiltinCommand, [String]>) -> [BuiltinCommand: [String]] {
+        Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, saved[$0] ?? $0[keyPath: fallback]) })
     }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(phrases) { defaults.set(data, forKey: key) }
-        if let data = try? JSONEncoder().encode(englishPhrases) { defaults.set(data, forKey: key + ".en") }
+        storage[Self.phrasesKey] = phrases
+        storage[Self.englishKey] = englishPhrases
     }
 }

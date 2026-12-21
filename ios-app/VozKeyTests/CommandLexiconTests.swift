@@ -5,7 +5,7 @@ import Testing
 /// Spoken commands in each dictation language: phrases and the grammar of «cambiar a» / «switch to».
 struct CommandLexiconTests {
     private func store() -> VoiceCommandStore {
-        VoiceCommandStore(defaults: UserDefaults(suiteName: "CommandLexiconTests.\(UUID())")!)
+        VoiceCommandStore(storage: InMemoryStorage())
     }
 
     private func target(_ id: UInt8, _ name: String) throws -> VozKeyProtocol.Target {
@@ -39,9 +39,9 @@ struct CommandLexiconTests {
     }
 
     @Test func englishPhrasesAreSaved() {
-        let defaults = UserDefaults(suiteName: "CommandLexiconTests.\(UUID())")!
-        VoiceCommandStore(defaults: defaults).englishPhrases[.send] = ["ship it"]
-        let reloaded = VoiceCommandStore(defaults: defaults)
+        let storage = InMemoryStorage()
+        VoiceCommandStore(storage: storage).englishPhrases[.send] = ["ship it"]
+        let reloaded = VoiceCommandStore(storage: storage)
         #expect(reloaded.englishPhrases[.send] == ["ship it"])
         #expect(reloaded.phrases[.send] == BuiltinCommand.send.defaultPhrases)
         reloaded.reset()

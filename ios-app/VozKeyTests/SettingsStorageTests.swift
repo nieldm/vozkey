@@ -90,11 +90,14 @@ struct SettingsStorageTests {
         defaults.set(0.8, forKey: "level")
         defaults.set("parakeet", forKey: "model")
         defaults.set(["Ragnaros", "SwiftUI"], forKey: "words")
+        let board = UUID()
+        defaults.set(board.uuidString, forKey: "board")
         let storage = UserDefaultsStorage(defaults)
         #expect(storage[StorageKey("flag", default: true)] == false)
         #expect(storage[StorageKey<Double>("level", default: 0.5)] == 0.8)
         #expect(storage[StorageKey("model", default: SpeechModel.apple)] == .parakeet)
         #expect(storage[StorageKey("words", default: [String]())] == ["Ragnaros", "SwiftUI"])
+        #expect(storage[StorageKey<UUID?>("board", default: nil)] == board)
     }
 
     /// The same formats the other way, so a build from before SettingsStorage still reads them.
@@ -106,6 +109,9 @@ struct SettingsStorageTests {
         storage[StorageKey("model", default: SpeechModel.apple)] = .parakeet
         storage[StorageKey("words", default: [String]())] = ["Ragnaros"]
         storage[Self.layout] = Layout(name: "Juego", slots: [1])
+        let board = UUID()
+        storage[StorageKey<UUID?>("board", default: nil)] = board
+        #expect(defaults.string(forKey: "board") == board.uuidString)
         #expect(defaults.object(forKey: "flag") as? Bool == false)
         #expect(defaults.double(forKey: "level") == 0.8)
         #expect(defaults.string(forKey: "model") == "parakeet")

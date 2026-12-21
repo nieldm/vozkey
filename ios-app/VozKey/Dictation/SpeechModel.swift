@@ -85,26 +85,29 @@ nonisolated enum SpeechModel: String, DownloadableModel, Codable {
 final class DictationSettings {
     static let shared = DictationSettings()
 
-    var model: SpeechModel { didSet { defaults.set(model.rawValue, forKey: key + ".model") } }
-    var showLatency: Bool { didSet { defaults.set(showLatency, forKey: key + ".showLatency") } }
+    private static let modelKey = StorageKey("dictationSettings.model", default: SpeechModel.apple)
+    private static let showLatencyKey = StorageKey("dictationSettings.showLatency", default: true)
+    private static let sensitivityKey = StorageKey<Double>("dictationSettings.sensitivity", default: 0.5)
+    private static let languageKey = StorageKey("dictationSettings.language", default: SpeechLanguage.spanish)
+
+    var model: SpeechModel { didSet { storage[Self.modelKey] = model } }
+    var showLatency: Bool { didSet { storage[Self.showLatencyKey] = showLatency } }
     /// How easily Parakeet and Whisper take sound as speech, 0 (only clear speech) to 1 (almost anything).
-    var sensitivity: Double { didSet { defaults.set(sensitivity, forKey: key + ".sensitivity") } }
+    var sensitivity: Double { didSet { storage[Self.sensitivityKey] = sensitivity } }
     /// The main language: speech models listen for it and the polish prompts name it.
-    var language: SpeechLanguage { didSet { defaults.set(language.rawValue, forKey: key + ".language") } }
+    var language: SpeechLanguage { didSet { storage[Self.languageKey] = language } }
 
     /// How many times louder than the background noise speech must be: 6 at 0, 3 at 0.5, 1.5 at 1.
     var overNoise: Float { Float(6 * pow(0.25, sensitivity)) }
 
-    private let defaults: UserDefaults
-    private let key: String
+    private let storage: any SettingsStorage
 
-    init(defaults: UserDefaults = .standard, key: String = "dictationSettings") {
-        self.defaults = defaults
-        self.key = key
-        model = defaults.string(forKey: key + ".model").flatMap(SpeechModel.init) ?? .apple
-        showLatency = defaults.object(forKey: key + ".showLatency") as? Bool ?? true
-        sensitivity = defaults.object(forKey: key + ".sensitivity") as? Double ?? 0.5
-        language = defaults.string(forKey: key + ".language").flatMap(SpeechLanguage.init) ?? .spanish
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        model = storage[Self.modelKey]
+        showLatency = storage[Self.showLatencyKey]
+        sensitivity = storage[Self.sensitivityKey]
+        language = storage[Self.languageKey]
     }
 }
 

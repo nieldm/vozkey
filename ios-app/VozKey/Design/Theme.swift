@@ -4,7 +4,7 @@ import UIKit
 /// Design tokens. Views read colors, fonts and shapes from here, never literals,
 /// so a new look is one more `Theme` value.
 struct Theme: Equatable {
-    enum ID: String, CaseIterable, Identifiable {
+    enum ID: String, CaseIterable, Identifiable, Codable {
         case system, retro
         var id: String { rawValue }
         var name: String {
@@ -137,12 +137,29 @@ extension EnvironmentValues {
     @Entry var theme: Theme = .system
 }
 
+/// The theme the person chose in Settings.
+@Observable
+final class ThemeChoice {
+    static let shared = ThemeChoice()
+    private static let key = StorageKey("theme", default: Theme.ID.system)
+    private let storage: any SettingsStorage
+
+    var id: Theme.ID {
+        didSet { storage[Self.key] = id }
+    }
+
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        id = storage[Self.key]
+    }
+}
+
 /// Applies the chosen theme at the app root: environment, tint, scheme and list backgrounds.
 struct Themed: ViewModifier {
-    @AppStorage("theme") private var themeID = Theme.ID.system
+    private let choice = ThemeChoice.shared
 
     func body(content: Content) -> some View {
-        let theme = themeID.theme
+        let theme = choice.id.theme
         // No branching here: a different view type would rebuild the app and drop navigation.
         content
             .environment(\.theme, theme)
