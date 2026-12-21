@@ -1,0 +1,80 @@
+# An Atajo runs its Pasos in order: add, delete and copy Pasos in the editor, then run the Atajo
+# from a pad button on the Placa simulada and read what reached the board in the Registro.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: simulatedBoardToggle
+- tapOn:
+    id: simulatedBoardToggle
+    point: "90%,50%"
+- scrollUntilVisible:
+    element:
+      id: settingsShortcuts
+    direction: UP
+- tapOn:
+    id: settingsShortcuts
+- tapOn: "copiar"
+- assertVisible:
+    id: shortcutSummary
+# A fixed text Paso.
+- tapOn: "Añadir paso"
+- tapOn: "Texto fijo"
+- tapOn:
+    id: pasoText
+- inputText: "gg"
+- pressKey: Enter
+# A wait, then deleted with a swipe.
+- tapOn: "Añadir paso"
+- tapOn: "Espera"
+- assertVisible: "Esperar 1 s"
+- swipe:
+    from: "Esperar 1 s"
+    direction: LEFT
+- tapOn: "Eliminar"
+- assertNotVisible: "Esperar 1 s"
+# A copy of the pad's Enter button.
+- tapOn: "Añadir paso"
+- tapOn: "Copiar desde un botón del pad"
+- tapOn: "Enter"
+- assertVisible: "⌘C → «gg» → Enter"
+- takeScreenshot: shortcut-steps
+- runFlow: back.yaml
+- runFlow: back.yaml
+- runFlow: back.yaml
+# A pad button that runs the Atajo.
+- tapOn:
+    id: padButton
+- tapOn:
+    id: padEdit
+- tapOn:
+    id: padAdd
+- tapOn: "Atajo"
+- tapOn:
+    id: padShortcut
+- tapOn: "copiar"
+- takeScreenshot: pad-shortcut
+- runFlow: back.yaml
+- tapOn:
+    id: padEdit
+- tapOn: "Nuevo"
+- assertVisible:
+    id: padStatus
+    text: "Nuevo"
+# The pad's own swipe turns the page, so go back with the back button.
+- tapOn:
+    point: "9%,10%"
+- tapOn:
+    id: menuButton
+- tapOn: "Registro"
+- assertVisible: ".*⌘C.*"
+- assertVisible: ".*gg.*"
+- assertVisible: "all: Enter"
