@@ -151,14 +151,15 @@ final class Dictation {
         }
         let overNoise = DictationSettings.shared.overNoise
         let language = DictationSettings.shared.language.code
+        let vocabulary = PostProcessor.shared.vocabulary
         let (chunks, continuation) = AsyncStream<[Float]>.makeStream()
         samplesContinuation = continuation
         samplesTask = Task { [weak self] in
             var segmenter = PauseSegmenter(overNoise: overNoise)
             for await chunk in chunks {
-                if let phrase = segmenter.append(chunk) { await self?.transcribe(phrase, with: transcriber, language: language) }
+                if let phrase = segmenter.append(chunk) { await self?.transcribe(phrase, with: transcriber, language: language, vocabulary: vocabulary) }
             }
-            if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber, language: language) }
+            if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber, language: language, vocabulary: vocabulary) }
         }
         try Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
         engine.prepare()
@@ -176,9 +177,10 @@ final class Dictation {
         if levels.count > 40 { levels.removeFirst(levels.count - 40) }
     }
 
-    private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber, language: String?) async {
+    private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber, language: String?,
+                            vocabulary: [String]) async {
         do {
-            let text = try await transcriber.transcribe(phrase, language: language).trimmingCharacters(in: .whitespaces)
+            let text = try await transcriber.transcribe(phrase, language: language, vocabulary: vocabulary).trimmingCharacters(in: .whitespaces)
             guard !text.isEmpty else { return }
             finalized += (finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ") + text
             handleCommand()
