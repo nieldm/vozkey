@@ -183,7 +183,14 @@ private struct PadGrid: View {
     private func run(_ button: PadButton) {
         Task {
             do {
-                switch PadRunner.route(button, focus: focus, clients: link.clients) {
+                var route = PadRunner.route(button, focus: focus, clients: link.clients)
+                if route == .unavailable {
+                    // The client sends its app list only when asked, so it may be missing or old.
+                    await AppsRefresh(timeout: .seconds(2)).refresh(link: link, ready: link.state == .ready,
+                                                                    arrivals: { link.appsArrivals })
+                    route = PadRunner.route(button, focus: focus, clients: link.clients)
+                }
+                switch route {
                 case .unavailable:
                     status = String(localized: "«\(button.app ?? "")» no está abierta")
                     return
