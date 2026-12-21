@@ -180,7 +180,8 @@ final class Dictation {
     private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber, language: String?,
                             vocabulary: [String]) async {
         do {
-            let text = try await transcriber.transcribe(phrase, language: language, vocabulary: vocabulary).trimmingCharacters(in: .whitespaces)
+            let heard = try await transcriber.transcribe(phrase, language: language, vocabulary: vocabulary)
+            let text = VocabularyCorrection.correct(heard.trimmingCharacters(in: .whitespaces), vocabulary: vocabulary)
             guard !text.isEmpty else { return }
             finalized += (finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ") + text
             handleCommand()
