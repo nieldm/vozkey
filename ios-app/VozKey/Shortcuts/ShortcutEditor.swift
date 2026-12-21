@@ -36,7 +36,7 @@ struct ShortcutEditor: View {
             }
             Section {
                 Picker("Hace", selection: Binding { shortcut.mando != nil } set: { shortcut.mando = $0 ? .a : nil }) {
-                    Text("Teclas").tag(false)
+                    Text("Pasos").tag(false)
                     Text("Mando").tag(true)
                 }
                 .pickerStyle(.segmented)
@@ -53,13 +53,13 @@ struct ShortcutEditor: View {
                     }
                 }
             } else {
-                StepsSection(title: "Todos los destinos", steps: $shortcut.steps)
+                PasosSection(title: "Todos los destinos", steps: $shortcut.steps)
                 ForEach(slots, id: \.id) { t in
                     Section {
                         Toggle("Variante propia para \(t.label)", isOn: variantEnabled(t.id))
                     }
                     if let binding = variant(t.id) {
-                        StepsSection(title: t.label, steps: binding)
+                        PasosSection(title: t.label, steps: binding)
                     }
                 }
             }
@@ -75,25 +75,23 @@ struct ShortcutEditor: View {
         }
     }
 
-    private func variant(_ id: UInt8) -> Binding<[KeyCombo]>? {
+    private func variant(_ id: UInt8) -> Binding<[Paso]>? {
         guard shortcut.variants[id] != nil else { return nil }
         return Binding { shortcut.variants[id] ?? shortcut.steps } set: { shortcut.variants[id] = $0 }
     }
 }
 
-/// The steps of one sequence, pressed in order. A step with no modifiers is a single key.
+/// Key combinations pressed in order. A combination with no modifiers is a single key.
 struct StepsSection: View {
     let title: String
     @Binding var steps: [KeyCombo]
-    /// Pad buttons have no dictated text to type.
-    var allowsDictatedText = true
+    /// A pad button can type fixed text between its keys; a Paso of keys has its own text Paso for that.
+    var allowsText = false
 
     var body: some View {
         Section {
             ForEach(steps.indices, id: \.self) { i in
-                if steps[i].isDictatedText {
-                    Label("Texto dictado", systemImage: "text.bubble").foregroundStyle(.tint)
-                } else if steps[i].isFixedText {
+                if steps[i].isFixedText {
                     TextField("/w nombre ", text: Binding(
                         get: { steps[i].text ?? "" },
                         set: { steps[i].text = $0 }
@@ -110,21 +108,15 @@ struct StepsSection: View {
                 if steps.count > offsets.count { steps.remove(atOffsets: offsets) }
             }
             if steps.count < VozKeyProtocol.maxSteps {
-                Menu {
-                    Button("Tecla", systemImage: "keyboard") {
-                        steps.append(KeyCombo(modifiers: 0, key: HIDKey.code("Enter")))
+                if allowsText {
+                    Menu {
+                        Button("Tecla", systemImage: "keyboard") { steps.append(KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))) }
+                        Button("Texto fijo", systemImage: "character.textbox") { steps.append(.fixed("")) }
+                    } label: {
+                        Label("Añadir paso", systemImage: "plus")
                     }
-                    Button("Texto fijo", systemImage: "character.textbox") {
-                        steps.append(.fixed(""))
-                    }
-                    if allowsDictatedText {
-                        Button("Texto dictado", systemImage: "text.bubble") {
-                            steps.append(.dictatedText)
-                        }
-                        .disabled(steps.contains(where: \.isDictatedText))
-                    }
-                } label: {
-                    Label("Añadir paso", systemImage: "plus")
+                } else {
+                    Button("Añadir tecla", systemImage: "plus") { steps.append(KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))) }
                 }
             }
         } header: {
