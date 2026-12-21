@@ -70,15 +70,23 @@ struct PluginContext {
 
     /// Types `text` on the active target as written.
     func type(_ text: String) async throws { try await outputs().type(text) }
-    /// Says `text` aloud. Dictation stops first.
-    func speak(_ text: String) async { await outputs().speak(text) }
+    /// Says `text` aloud in the voice of the dictation language, at `rate` (1 is the normal pace).
+    /// Dictation stops first. It returns once the voice starts, not when it ends.
+    func speak(_ text: String, rate: Double = 1) async { await outputs().speak(text, rate) }
     /// Shows `text` on the status line of the main screen.
     func show(_ text: String) { outputs().show(text) }
+    /// The dictation language, for answers said in it.
+    var locale: Locale { outputs().locale() }
+    /// The last dictated text in the Historial, if any.
+    var lastDictation: String? { outputs().lastDictation() }
 }
 
-/// The app's side of `PluginContext`. Until the main screen wires it, outputs go nowhere.
+/// The app's side of `PluginContext`: where its outputs go and what it may read. Until the main
+/// screen wires it, outputs go nowhere and there is nothing to read.
 struct PluginOutputs {
     var type: (String) async throws -> Void = { _ in }
-    var speak: (String) async -> Void = { _ in }
+    var speak: (String, Double) async -> Void = { _, _ in }
     var show: (String) -> Void = { _ in }
+    var locale: () -> Locale = { .current }
+    var lastDictation: () -> String? = { nil }
 }

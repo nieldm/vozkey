@@ -2,32 +2,33 @@ import AVFoundation
 
 /// Says text aloud: a Plugin's answer, through `PluginContext.speak`.
 protocol Speaker: AnyObject {
-    /// Returns once the text has been said, or cut off by the next one.
-    func speak(_ text: String) async
+    /// Starts saying `text`, cutting off what it was saying, and returns without waiting for the end,
+    /// so a long answer never counts against a plugin action's time. `rate` 1 is the system's normal pace.
+    func speak(_ text: String, rate: Double)
 }
 
-/// The system voice, in the language of the dictation.
+/// The system voice, in the language of the dictation. It holds the audio session only while it speaks.
 final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
     static let shared = SystemSpeaker()
     private let synthesizer = AVSpeechSynthesizer()
-    private var waiting: [ObjectIdentifier: CheckedContinuation<Void, Never>] = [:]
+    /// The utterance being said; when it ends with no other after it, the session is let go.
+    private var current: ObjectIdentifier?
 
     override init() {
         super.init()
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String) async {
+    func speak(_ text: String, rate: Double) {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: DictationSettings.shared.language.locale.identifier(.bcp47))
+        utterance.rate = min(max(AVSpeechUtteranceDefaultSpeechRate * Float(rate), AVSpeechUtteranceMinimumSpeechRate),
+                             AVSpeechUtteranceMaximumSpeechRate)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
         try? AVAudioSession.sharedInstance().setActive(true)
         synthesizer.stopSpeaking(at: .immediate)
-        await withCheckedContinuation { continuation in
-            waiting[ObjectIdentifier(utterance)] = continuation
-            synthesizer.speak(utterance)
-        }
-        if waiting.isEmpty { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        current = ObjectIdentifier(utterance)
+        synthesizer.speak(utterance)
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
@@ -40,5 +41,9 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
         Task { @MainActor in self.finish(id) }
     }
 
-    private func finish(_ id: ObjectIdentifier) { waiting.removeValue(forKey: id)?.resume() }
+    private func finish(_ id: ObjectIdentifier) {
+        guard id == current else { return }
+        current = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
 }

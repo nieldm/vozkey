@@ -87,28 +87,37 @@ struct PluginActionTests {
     }
 }
 
-/// Hands what it was asked to say to `said`.
+/// Hands what it was asked to say, and at which rate, to `said`.
 final class FakeSpeaker: Speaker {
-    let said: (String) -> Void
-    init(said: @escaping (String) -> Void) { self.said = said }
-    func speak(_ text: String) async { said(text) }
+    let said: (String, Double) -> Void
+    init(said: @escaping (String, Double) -> Void) { self.said = said }
+    func speak(_ text: String, rate: Double) { said(text, rate) }
 }
 
 struct PluginOutputTests {
     @Test func speakStopsDictationBeforeSpeaking() async throws {
         let board = FakeBoard()
         var events: [String] = []
-        let speaker = FakeSpeaker { events.append($0) }
+        let speaker = FakeSpeaker { text, _ in events.append(text) }
         let runner = CommandRunner(link: board, board: { (0, []) }, stopDictation: { events.append("stop"); return "" },
                                    history: HistoryStore(file: .temporaryDirectory.appending(path: "PluginOutputTests-\(UUID()).jsonl")),
                                    polish: { $0 }, speaker: speaker)
         var shown: [String] = []
         let outputs = runner.pluginOutputs { shown.append($0) }
-        await outputs.speak("son las tres")
+        await outputs.speak("son las tres", 1)
         try await outputs.type("hola")
         outputs.show("listo")
         #expect(events == ["stop", "son las tres"])
         #expect(board.sent == [.text("hola")])
         #expect(shown == ["listo"])
+    }
+
+    @Test func theLastDictationSkipsVoiceCommands() {
+        let history = HistoryStore(file: .temporaryDirectory.appending(path: "PluginOutputTests-\(UUID()).jsonl"))
+        let runner = CommandRunner(link: FakeBoard(), board: { (0, []) }, stopDictation: { "" }, history: history, polish: { $0 })
+        #expect(runner.pluginOutputs(show: { _ in }).lastDictation() == nil)
+        history.record("hola qué tal")
+        history.record(.send)
+        #expect(runner.pluginOutputs(show: { _ in }).lastDictation() == "hola qué tal")
     }
 }
