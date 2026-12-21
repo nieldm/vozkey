@@ -1,5 +1,7 @@
-# Captures every screen for design review (not part of the test run):
+# Captures every screen for design review (not in config.yaml, so not part of the test run):
 # maestro --device <sim> test --test-output-dir /tmp/vk-shots maestro/screenshots.yaml
+# The Placa simulada is turned on first so Destinos, Apps abiertas and the Registro have content.
+# Not captured (system UI): the file pickers of Copia de seguridad (exportar / importar) and share sheets.
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -7,44 +9,208 @@ appId: com.nieldm.vozkey
     arguments:
       -AppleLanguages: "(es)"
       -AppleLocale: es_ES
+      -VozKeyDemoPlugin: "YES"
 - extendedWaitUntil:
     visible:
       id: micButton
     timeout: 10000
-- takeScreenshot: 01-principal
+- takeScreenshot: 01-principal-sin-placa
+# Placa simulada
 - tapOn:
     id: menuButton
-- takeScreenshot: 02-menu
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: simulatedBoardToggle
+- tapOn:
+    id: simulatedBoardToggle
+    point: "90%,50%"
+- takeScreenshot: 02-ajustes-final
+- runFlow: back.yaml
+- extendedWaitUntil:
+    visible: "Placa simulada"
+    timeout: 5000
+- takeScreenshot: 03-principal
+- tapOn:
+    id: menuButton
+- takeScreenshot: 04-menu
+- tapOn:
+    point: "80%,55%"
+# Combinaciones de controles rápidos
+- tapOn:
+    id: quickLayout
+- takeScreenshot: 05-combinaciones
+- tapOn: "Distribución"
+- takeScreenshot: 06-distribucion
+- tapOn: "Cuatro cuadrados por lado"
+- takeScreenshot: 07-principal-cuadrados
+- tapOn:
+    id: quickLayout
+- tapOn: "Distribución"
+- tapOn: "Cruz y A/B"
+- longPressOn:
+    id: quick.a
+- takeScreenshot: 08-asignar-control
+- tapOn:
+    point: "80%,55%"
+# Pad
+- tapOn:
+    id: padButton
+- assertVisible: "Cambiar app"
+- takeScreenshot: 09-pad
+- tapOn:
+    id: padMenu
+- takeScreenshot: 10-pad-menu
+- tapOn: "Nueva página"
+- assertVisible:
+    id: padAdd
+- takeScreenshot: 11-pad-pagina-nueva
+- tapOn:
+    id: padAdd
+- assertVisible:
+    id: padTitle
+- takeScreenshot: 12-editor-boton
+- tapOn: "Acción en el equipo"
+- takeScreenshot: 13-editor-boton-accion
+- runFlow: back.yaml
+- tapOn:
+    id: padMenu
+- tapOn:
+    id: padOrganize
+- assertVisible: "Tus páginas"
+- takeScreenshot: 14-organizar-paginas
+- tapOn:
+    id: organizeDone
+- swipe:
+    start: 10%, 50%
+    end: 90%, 50%
+- swipe:
+    start: 10%, 50%
+    end: 90%, 50%
+- takeScreenshot: 15-apps-abiertas
+- tapOn:
+    point: "9%,10%"
+# Mando
+- tapOn:
+    id: menuButton
+- tapOn: "Mando"
+- assertVisible:
+    id: mando.a
+- takeScreenshot: 16-mando
+- tapOn:
+    id: mandoClose
+# Destinos
+- tapOn:
+    id: targetsButton
+- assertVisible: "Destinos"
+- takeScreenshot: 17-destinos
+- tapOn:
+    id: edit-0
+- takeScreenshot: 18-editor-destino
+- runFlow: back.yaml
+- runFlow: back.yaml
+# Dictado e historial
+- tapOn:
+    id: menuButton
 - tapOn: "Historial"
-- takeScreenshot: 03-historial
+- takeScreenshot: 19-historial
 - runFlow: back.yaml
 - tapOn:
     id: menuButton
 - tapOn: "Pegar texto"
-- takeScreenshot: 04-pegar
+- takeScreenshot: 20-pegar-texto
 - runFlow: back.yaml
 - tapOn:
     id: menuButton
+- tapOn: "Registro"
+- takeScreenshot: 21-registro
+- runFlow: back.yaml
+# Ajustes
+- tapOn:
+    id: menuButton
 - tapOn: "Ajustes"
-- takeScreenshot: 05-ajustes
+- takeScreenshot: 22-ajustes
+- tapOn:
+    id: settingsSpeechModel
+- takeScreenshot: 23-modelo-de-voz
+- runFlow: back.yaml
+- tapOn:
+    id: settingsVoiceCommands
+- takeScreenshot: 24-comandos-de-voz
+- tapOn:
+    id: command-send
+- takeScreenshot: 25-frases-comando
+- runFlow: back.yaml
+- runFlow: back.yaml
+# Atajos
 - tapOn:
     id: settingsShortcuts
-- takeScreenshot: 06-atajos
+- takeScreenshot: 26-atajos
 - tapOn: "copiar"
-- takeScreenshot: 07-editor-atajo
+- assertVisible:
+    id: shortcutSummary
+- takeScreenshot: 27-editor-atajo
+- tapOn: "Añadir paso"
+- takeScreenshot: 28-anadir-paso
+- tapOn: "Texto fijo"
+- takeScreenshot: 29-paso-texto
 - runFlow: back.yaml
+- runFlow: back.yaml
+- tapOn: "Abreviaturas"
+- takeScreenshot: 30-abreviaturas
+- runFlow: back.yaml
+- tapOn:
+    id: settingsVocabulary
+- takeScreenshot: 31-vocabulario
+- runFlow: back.yaml
+- tapOn: "Pulir el dictado"
+- takeScreenshot: 32-pulir-dictado
 - runFlow: back.yaml
 - tapOn:
     id: settingsFocus
-- takeScreenshot: 08-modo-chat
+- takeScreenshot: 33-modo-chat
 - runFlow: back.yaml
 - tapOn: "Push to talk"
-- takeScreenshot: 09-push-to-talk
+- takeScreenshot: 34-push-to-talk
 - runFlow: back.yaml
-- tapOn: "Pulir el dictado"
-- takeScreenshot: 10-pulir
+# Plugins
+- scrollUntilVisible:
+    element:
+      id: settingsPlugins
+- tapOn:
+    id: settingsPlugins
+- takeScreenshot: 35-plugins
+- tapOn:
+    id: plugin-spoken-reply
+- tapOn:
+    id: pluginToggle
+    point: "90%,50%"
+- takeScreenshot: 36-plugin-respuesta-hablada
+- tapOn:
+    id: pluginCommand-time
+- takeScreenshot: 37-plugin-frases
 - runFlow: back.yaml
 - runFlow: back.yaml
 - tapOn:
-    id: targetsButton
-- takeScreenshot: 11-destinos
+    id: plugin-demo
+- tapOn:
+    id: pluginToggle
+    point: "90%,50%"
+- takeScreenshot: 38-plugin-prueba
+- runFlow: back.yaml
+- runFlow: back.yaml
+# Copia de seguridad y tema
+- scrollUntilVisible:
+    element:
+      id: backupImport
+- takeScreenshot: 39-copia-de-seguridad
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: themePicker
+- tapOn:
+    id: themePicker
+- tapOn: "Retro"
+- takeScreenshot: 40-ajustes-retro
+- runFlow: back.yaml
+- takeScreenshot: 41-principal-retro
