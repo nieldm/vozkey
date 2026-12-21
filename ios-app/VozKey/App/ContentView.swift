@@ -111,6 +111,7 @@ struct ContentView: View {
         .themedScreen()
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
         .onAppear {
+            if dictation.phase == .idle { activity.endStale() }
             dictation.onCommand = handle
             link.onStatus = pushToTalk
             PluginRegistry.shared.outputs = runner.pluginOutputs { status = $0 }
