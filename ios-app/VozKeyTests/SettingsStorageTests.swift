@@ -119,4 +119,17 @@ struct SettingsStorageTests {
         let data = try #require(defaults.data(forKey: "layout.v2"))
         #expect(try JSONDecoder().decode(Layout.self, from: data) == Layout(name: "Juego", slots: [1]))
     }
+
+    @Test func theAppGroupGetsTheOldSettingsOnce() {
+        let group = UserDefaults(suiteName: "SettingsStorageTests-\(UUID())")!
+        group.set("nuevo", forKey: "kept")
+
+        UserDefaultsStorage.copyOnce(["words": ["Ragnaros"], "kept": "viejo"], into: group)
+        #expect(group.stringArray(forKey: "words") == ["Ragnaros"])
+        #expect(group.string(forKey: "kept") == "nuevo")
+
+        group.removeObject(forKey: "words")
+        UserDefaultsStorage.copyOnce(["words": ["Ragnaros"]], into: group)
+        #expect(group.object(forKey: "words") == nil)
+    }
 }
