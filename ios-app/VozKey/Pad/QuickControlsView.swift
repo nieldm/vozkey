@@ -31,7 +31,7 @@ struct DPadView: View {
     }
 
     private func arm(_ slot: QuickSlot) -> some View {
-        let button = controls.button(slot)
+        let button = controls.button(slot, pages: pages)
         let symbol = switch slot {
         case .up: "chevron.up"
         case .down: "chevron.down"
@@ -76,7 +76,7 @@ struct FaceButton: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let button = controls.button(slot)
+        let button = controls.button(slot, pages: pages)
         Button { if !button.isMando { run(button) } } label: {
             Group {
                 if theme.id == .retro {
@@ -100,6 +100,63 @@ struct FaceButton: View {
     }
 }
 
+/// Four controls in a 2×2 grid, for the squares distribution.
+struct SquaresView: View {
+    let slots: [QuickSlot]
+    let controls: QuickControls
+    let pages: [PadPage]
+    let link: VozKeyLink
+    let run: (PadButton) -> Void
+
+    var body: some View {
+        Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            ForEach(Array(stride(from: 0, to: slots.count, by: 2)), id: \.self) { row in
+                GridRow {
+                    ForEach(slots[row..<min(row + 2, slots.count)], id: \.self) {
+                        SquareButton(slot: $0, controls: controls, pages: pages, link: link, run: run)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A square control that shows what it runs: the button's symbol, or its title without one.
+struct SquareButton: View {
+    let slot: QuickSlot
+    let controls: QuickControls
+    let pages: [PadPage]
+    let link: VozKeyLink
+    let run: (PadButton) -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let button = controls.button(slot, pages: pages)
+        Button { if !button.isMando { run(button) } } label: {
+            Group {
+                if PadIcon.Content(button.symbol) == .none {
+                    Text(button.title)
+                        .font(theme.fonts.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .padding(.horizontal, 4)
+                } else {
+                    PadIcon(button.symbol).font(.body.weight(.semibold))
+                }
+            }
+            .foregroundStyle(theme.palette.text)
+            .frame(width: 52, height: 52)
+            .background(RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : 10).fill(theme.palette.surface))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PadButtonStyle(button: button, link: link))
+        .disabled(button.isMando && link.mandoSlot == nil)
+        .accessibilityLabel("\(slot.name): \(button.title)")
+        .accessibilityIdentifier("quick.\(slot.rawValue)")
+        .contextMenu { AssignMenu(slot: slot, controls: controls, pages: pages) }
+    }
+}
+
 /// Hold a control: pick any button from the pages, or go back to the default.
 private struct AssignMenu: View {
     let slot: QuickSlot
@@ -107,11 +164,11 @@ private struct AssignMenu: View {
     let pages: [PadPage]
 
     var body: some View {
-        Text("\(controls.active.name) · \(slot.name): \(controls.button(slot).title)")
+        Text("\(controls.active.name) · \(slot.name): \(controls.button(slot, pages: pages).title)")
         ForEach(pages) { page in
             Menu(page.name) {
                 ForEach(page.buttons) { b in
-                    Button(b.title, systemImage: b.symbol) { controls.assign(b, to: slot) }
+                    Button { controls.assign(b, to: slot) } label: { Label { Text(b.title) } icon: { PadIcon(b.symbol) } }
                 }
             }
         }
@@ -136,6 +193,11 @@ struct QuickLayoutMenu: View {
             Picker("Combinación", selection: Binding(get: { controls.active.id }, set: { controls.select($0) })) {
                 ForEach(controls.layouts) { Text($0.name).tag($0.id) }
             }
+            Picker("Distribución", systemImage: "square.grid.2x2",
+                   selection: Binding(get: { controls.active.distribution }, set: { controls.setDistribution($0) })) {
+                ForEach(QuickDistribution.allCases) { Text($0.name).tag($0) }
+            }
+            .pickerStyle(.menu)
             Divider()
             Button("Nueva combinación", systemImage: "plus") { ask(renaming: false, "") }
             Button("Duplicar", systemImage: "plus.square.on.square") { controls.duplicateActive() }

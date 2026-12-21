@@ -51,13 +51,26 @@ struct PadButtonEditor: View {
 
     var body: some View {
         Form {
-            Section("Botón") {
+            Section {
                 TextField("Nombre", text: $button.title)
                     .accessibilityIdentifier("padTitle")
-                Picker("Icono", selection: $button.symbol) {
+                HStack {
+                    TextField("Icono", text: $button.symbol)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .accessibilityIdentifier("padSymbol")
+                    PadIcon(button.symbol)
+                        .font(.title3)
+                        .frame(width: 36, height: 36)
+                }
+                Picker("Iconos sugeridos", selection: $button.symbol) {
                     ForEach(Self.symbols, id: \.self) { Label($0, systemImage: $0).labelStyle(.iconOnly).tag($0) }
                 }
                 .pickerStyle(.navigationLink)
+            } header: {
+                Text("Botón")
+            } footer: {
+                Text("El icono puede ser el nombre de un símbolo de SF Symbols, un emoji o un texto corto.")
             }
             Section {
                 Picker("Hace", selection: kind) {

@@ -27,6 +27,15 @@ appId: com.nieldm.vozkey
     id: padAdd
 - assertVisible:
     id: padTitle
+- tapOn:
+    id: padSymbol
+- eraseText
+- inputText: "Hd"
+- runFlow: back.yaml
+- assertVisible: "Hd"
+- tapOn: "Nuevo"
+- assertVisible:
+    id: padTitle
 - tapOn: "Acción en el equipo"
 - takeScreenshot: pad-editor
 - runFlow: back.yaml

@@ -3,7 +3,7 @@ import Observation
 
 /// The game-pad controls around the mic on the main screen. Each one runs a pad button.
 enum QuickSlot: String, Codable, CaseIterable, Sendable {
-    case up, down, left, right, a, b
+    case up, down, left, right, a, b, c, d
 
     var name: String {
         switch self {
@@ -13,6 +13,8 @@ enum QuickSlot: String, Codable, CaseIterable, Sendable {
         case .right: String(localized: "Derecha")
         case .a: "A"
         case .b: "B"
+        case .c: "C"
+        case .d: "D"
         }
     }
 
@@ -27,6 +29,31 @@ enum QuickSlot: String, Codable, CaseIterable, Sendable {
         case .right: key("→", "arrow.right", "→")
         case .a: key("Enter", "return", "Enter")
         case .b: key("Esc", "escape", "Esc")
+        case .c: key("Tab", "arrow.right.to.line", "Tab")
+        case .d: key(String(localized: "Espacio"), "space", "Space")
+        }
+    }
+}
+
+/// How the quick controls sit around the mic.
+enum QuickDistribution: String, Codable, CaseIterable, Identifiable, Sendable {
+    case cross, squares
+
+    var id: Self { self }
+
+    var name: String {
+        switch self {
+        case .cross: String(localized: "Cruz y A/B")
+        case .squares: String(localized: "Cuatro cuadrados por lado")
+        }
+    }
+
+    var left: [QuickSlot] { [.up, .left, .right, .down] }
+
+    var right: [QuickSlot] {
+        switch self {
+        case .cross: [.a, .b]
+        case .squares: [.a, .b, .c, .d]
         }
     }
 }
@@ -36,6 +63,21 @@ struct QuickLayout: Codable, Hashable, Identifiable, Sendable {
     var id = UUID()
     var name: String
     var assigned: [QuickSlot: PadButton] = [:]
+    var distribution = QuickDistribution.cross
+
+    init(name: String, assigned: [QuickSlot: PadButton] = [:], distribution: QuickDistribution = .cross) {
+        self.name = name
+        self.assigned = assigned
+        self.distribution = distribution
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        assigned = try c.decode([QuickSlot: PadButton].self, forKey: .assigned)
+        distribution = try c.decodeIfPresent(QuickDistribution.self, forKey: .distribution) ?? .cross
+    }
 }
 
 /// The quick-control layouts and which one the main screen uses.
@@ -73,7 +115,10 @@ final class QuickControls {
     var active: QuickLayout { saved.layouts.first { $0.id == saved.activeID } ?? saved.layouts[0] }
     private var activeIndex: Int { saved.layouts.firstIndex { $0.id == active.id }! }
 
-    func button(_ slot: QuickSlot) -> PadButton { active.assigned[slot] ?? slot.defaultButton }
+    func button(_ slot: QuickSlot, pages: [PadPage]) -> PadButton {
+        guard let assigned = active.assigned[slot] else { return slot.defaultButton }
+        return pages.lazy.flatMap(\.buttons).first { $0.id == assigned.id } ?? assigned
+    }
     func isDefault(_ slot: QuickSlot) -> Bool { active.assigned[slot] == nil }
     func assign(_ button: PadButton?, to slot: QuickSlot) { saved.layouts[activeIndex].assigned[slot] = button }
 
@@ -82,7 +127,11 @@ final class QuickControls {
     }
 
     func add(name: String) { insert(QuickLayout(name: name)) }
-    func duplicateActive() { insert(QuickLayout(name: String(localized: "Copia de \(active.name)"), assigned: active.assigned)) }
+    func duplicateActive() {
+        insert(QuickLayout(name: String(localized: "Copia de \(active.name)"), assigned: active.assigned, distribution: active.distribution))
+    }
+
+    func setDistribution(_ distribution: QuickDistribution) { saved.layouts[activeIndex].distribution = distribution }
 
     func rename(_ id: QuickLayout.ID, to name: String) {
         if let i = saved.layouts.firstIndex(where: { $0.id == id }) { saved.layouts[i].name = name }

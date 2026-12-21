@@ -49,6 +49,18 @@ Un botón del pad que mantiene apretado un botón del Mando mientras el dedo sig
 Una frase dictada que pulsa y suelta un Botón de mando en el ordenador elegido, como «recarga» para la X.
 _Avoid_: macro
 
+**Control rápido**:
+Uno de los botones de la pantalla principal junto al micrófono, como la cruz, A y B. Cada uno ejecuta un botón del pad.
+_Avoid_: botón de mando, quick slot
+
+**Combinación**:
+Un conjunto con nombre que dice qué hace cada Control rápido y en qué Distribución se muestran. Se elige en el chip sobre el pad.
+_Avoid_: layout, perfil
+
+**Distribución**:
+La forma de los Controles rápidos alrededor del micrófono: la cruz con A y B, o cuatro cuadrados a cada lado.
+_Avoid_: layout, disposición, forma
+
 **Destino USB**:
 El ordenador enchufado por cable a la placa. Recibe lo mismo que un destino Bluetooth sin emparejarse.
 _Avoid_: hueco USB

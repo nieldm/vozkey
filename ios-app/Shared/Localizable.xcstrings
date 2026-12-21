@@ -1185,6 +1185,38 @@
         }
       }
     },
+    "Cruz y A/B": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cruz y A/B"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross and A/B"
+          }
+        }
+      }
+    },
+    "Cuatro cuadrados por lado": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro cuadrados por lado"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four squares per side"
+          }
+        }
+      }
+    },
     "Cómo debería ser": {
       "localizations": {
         "es": {
@@ -1725,6 +1757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "The computer"
+          }
+        }
+      }
+    },
+    "El icono puede ser el nombre de un símbolo de SF Symbols, un emoji o un texto corto.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El icono puede ser el nombre de un símbolo de SF Symbols, un emoji o un texto corto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The icon can be an SF Symbols name, an emoji or a short text."
           }
         }
       }
@@ -2541,6 +2589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ icon"
+          }
+        }
+      }
+    },
+    "Iconos sugeridos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iconos sugeridos"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested icons"
           }
         }
       }

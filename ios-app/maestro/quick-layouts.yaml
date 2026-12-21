@@ -22,3 +22,22 @@ appId: com.nieldm.vozkey
 - assertVisible:
     id: quickLayout
     text: ".*Principal.*"
+- assertNotVisible:
+    id: quick.c
+- tapOn:
+    id: quickLayout
+- tapOn: "Distribución"
+- tapOn: "Cuatro cuadrados por lado"
+- assertVisible:
+    id: quick.c
+- assertVisible:
+    id: quick.d
+- assertVisible:
+    id: quick.up
+- takeScreenshot: quick-distribution-squares
+- tapOn:
+    id: quickLayout
+- tapOn: "Distribución"
+- tapOn: "Cruz y A/B"
+- assertNotVisible:
+    id: quick.c
