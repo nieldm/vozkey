@@ -110,8 +110,9 @@ final class DictationSettings {
 
 /// A model that transcribes a whole recording at once: 16 kHz mono samples in, text out.
 nonisolated protocol BatchTranscriber: Sendable {
-    /// `language` is an ISO code, or nil to detect it.
-    func transcribe(_ samples: [Float], language: String?) async throws -> String
+    /// `language` is an ISO code, or nil to detect it. `vocabulary` lists spellings to prefer;
+    /// models that take no prompt ignore it.
+    func transcribe(_ samples: [Float], language: String?, vocabulary: [String]) async throws -> String
 }
 
 /// Keeps one model loaded, since loading takes seconds. Only one: each holds hundreds of MB.
@@ -170,7 +171,7 @@ nonisolated private struct ParakeetTranscriber: BatchTranscriber {
         return Self(asr: asr)
     }
 
-    func transcribe(_ samples: [Float], language: String?) async throws -> String {
+    func transcribe(_ samples: [Float], language: String?, vocabulary: [String]) async throws -> String {
         var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
         return try await asr.transcribe(samples, decoderState: &state, language: language.flatMap(Language.init)).text
     }
@@ -183,10 +184,16 @@ nonisolated private struct WhisperTranscriber: BatchTranscriber, @unchecked Send
         Self(pipe: try await WhisperKit(WhisperKitConfig(modelFolder: folder.path(percentEncoded: false), download: false)))
     }
 
-    func transcribe(_ samples: [Float], language: String?) async throws -> String {
-        let options = DecodingOptions(task: .transcribe, language: language, detectLanguage: language == nil)
+    func transcribe(_ samples: [Float], language: String?, vocabulary: [String]) async throws -> String {
+        var options = DecodingOptions(task: .transcribe, language: language, detectLanguage: language == nil)
+        if let prompt = VocabularyEcho.prompt(vocabulary), let tokenizer = pipe.tokenizer {
+            // A leading space, as the words would follow earlier speech.
+            options.promptTokens = tokenizer.encode(text: " " + prompt)
+                .filter { $0 < tokenizer.specialTokens.specialTokenBegin }
+        }
         let results = try await pipe.transcribe(audioArray: samples, decodeOptions: options)
-        return results.map(\.text).joined(separator: " ")
+        let text = results.map(\.text).joined(separator: " ")
+        return VocabularyEcho.isEcho(text, vocabulary: vocabulary) ? "" : text
     }
 }
 
