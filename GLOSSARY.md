@@ -78,12 +78,12 @@ Un módulo de la app que añade Comandos de voz, botones del pad, ajustes o resp
 _Avoid_: extensión, integración, add-on
 
 **Agente**:
-Un agente de IA, como Claude Code, abierto en una sesión de Herdr en un ordenador. Tiene un estado: trabajando, esperando respuesta, terminado o inactivo.
+Un programa de IA, como Claude Code, que corre en una Terminal de hc. Tiene un estado: trabajando, inactivo, bloqueado esperando respuesta, terminado o con error.
 _Avoid_: bot, asistente, pane
 
-**Sesión de Herdr**:
-Un espacio de trabajo de Herdr que agrupa pestañas y Agentes, normalmente uno por proyecto.
-_Avoid_: workspace, ventana
+**Terminal de hc**:
+Una terminal que herdr-core mantiene viva en una máquina, con una dirección como `t12` o `work/t1`. Puede llevar dentro un Agente o un programa normal.
+_Avoid_: sesión, pestaña, pane
 
 **Botón físico**:
 Uno de los dos pulsadores de la propia placa: el de push to talk y el de siguiente destino. No confundir con los botones del pad del iPhone.

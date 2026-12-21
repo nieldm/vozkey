@@ -28,3 +28,14 @@ Valida `speak` sin OAuth: por ejemplo, «qué hora es» o leer el resultado de u
 3. Comandos: play/pausa, siguiente, anterior, «pon X», «me gusta» y «qué suena» (responde con `speak`).
 4. Botones del pad equivalentes.
 5. Prueba en el teléfono con `scripts/device-run.sh`.
+
+## Fase 5: Plugin hc (herdr-core)
+La lógica vive solo en el iPhone: `iPhone ─SSH (LAN o Tailscale)─▶ hc connect` (JSON-RPC 2.0, un mensaje por línea). Ni Herdr ni hc abren puertos de red; SSH es su vía remota oficial. Un solo core (el del Mac), que ya agrupa las otras máquinas.
+1. Prototipo: Citadel (SwiftNIO SSH) abre `hc connect` contra el Mac y recibe `hello` y `terminal.list`.
+2. Clave Ed25519 generada en el iPhone y guardada en `SecretStore`; la pantalla muestra la clave pública para pegarla en `authorized_keys`. En el Mac se activa «Inicio de sesión remoto».
+3. Cliente JSON-RPC con tipos sacados de `hc schema` (OpenRPC).
+4. Lista de Agentes por máquina y `where`.
+5. «Dile a <terminal> …» → `terminal.send`; «para» → `terminal.interrupt`.
+6. Leer la última respuesta → `terminal.read` + `speak`.
+7. Avisos por voz con `events.subscribe` (`done`, `blocked`, `error`) mientras la app está activa.
+Para más adelante: `terminal.run`, el visor en vivo (`terminal.attach`) y `doc.get/set`.
