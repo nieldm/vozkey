@@ -1,4 +1,6 @@
 # Bottom layers of ARCHITECTURE.md: files (or folders) per layer. A file here may use types
 # declared in its own layer and in the system frameworks, never types declared elsewhere in VozKey/.
-board: VozKey/Board/
-design: VozKey/Design/
+# Storage is below Board and Design, so both list it.
+storage: VozKey/Storage/
+board: VozKey/Board/ VozKey/Storage/
+design: VozKey/Design/ VozKey/Storage/
