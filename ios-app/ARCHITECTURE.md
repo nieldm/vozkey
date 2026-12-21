@@ -21,7 +21,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 - **Board** knows nothing about features or languages: it exposes cases and ids (`LinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
 - **Board** knows nothing about features. Features reach the board only through `VozKeyLink` and the message builders in `VozKeyProtocol`.
 - **Design** knows nothing about features or the board.
-- **Plugins** knows nothing about features or the board. A plugin reaches the app only through `PluginContext`: `type`, `speak` and `show`, the dictation `locale` and the `lastDictation`, plus its own `SettingsStorage` («plugin.<id>.») and `SecretStore`. Features run plugin actions only through `PluginRegistry.perform`, which catches errors and cuts an action off after 5 s.
+- **Plugins** knows nothing about features or the board. A plugin reaches the app only through `PluginContext`: `type`, `speak` and `show`, the dictation `locale` and the `lastDictation`, plus its own `SettingsStorage` («plugin.<id>.») and `SecretStore`. A plugin declares the default phrases of its commands; `PluginRegistry.voiceCommands(of:)` gives them with the user's edits, saved in that storage. Features run plugin actions only through `PluginRegistry.perform`, which catches errors and cuts an action off after 5 s.
 - **Storage** knows nothing above it. Every setting goes through `SettingsStorage`, never `UserDefaults` or `@AppStorage` directly.
 - **A view never builds or sends a board message itself.** It calls a runner (`PadRunner`, `CommandRunner`) that does. Runners hold no UI and are testable with a fake link.
 
@@ -57,7 +57,8 @@ VozKey/
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow)
   Text/        BoardText: the interface words for the Board types
-  Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; PluginsView
+  Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; PluginsView;
+               PhrasesEditor (the phrases of a built-in or plugin command)
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension
 ```

@@ -15,7 +15,11 @@ struct VoiceCommandsView: View {
             Section {
                 ForEach(BuiltinCommand.allCases) { kind in
                     NavigationLink {
-                        PhrasesEditor(kind: kind, store: store, grammars: grammars)
+                        PhrasesEditor(title: kind.name, detail: kind.detail, grammars: grammars,
+                                      phrases: { grammar in
+                                          Binding { store[grammar: grammar][kind] ?? [] } set: { store[grammar: grammar][kind] = $0 }
+                                      },
+                                      defaults: { $0 == .english ? kind.defaultEnglishPhrases : kind.defaultPhrases })
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Label(kind.name, systemImage: kind.symbol)
@@ -60,58 +64,5 @@ struct VoiceCommandsView: View {
         case .spanish: String(localized: "«cambiar a» y el destino: un nombre, «hueco 2», «todos» o «usb»")
         case .english: String(localized: "«switch to» y el destino: un nombre, «slot 2», «all» o «usb»")
         }
-    }
-}
-
-/// The phrases of one command, a list per grammar of the dictation language.
-private struct PhrasesEditor: View {
-    let kind: BuiltinCommand
-    @Bindable var store: VoiceCommandStore
-    let grammars: [CommandLexicon.Grammar]
-
-    var body: some View {
-        Form {
-            ForEach(grammars, id: \.self) { grammar in
-                list(grammar)
-            }
-            if grammars.contains(where: { phrases(for: $0).wrappedValue != defaults(for: $0) }) {
-                Section {
-                    Button("Volver a las originales", systemImage: "arrow.counterclockwise") {
-                        for grammar in grammars { phrases(for: grammar).wrappedValue = defaults(for: grammar) }
-                    }
-                }
-            }
-        }
-        .navigationTitle(kind.name)
-    }
-
-    private func list(_ grammar: CommandLexicon.Grammar) -> some View {
-        let phrases = phrases(for: grammar)
-        return Section {
-            ForEach(phrases.wrappedValue.indices, id: \.self) { i in
-                TextField("frase", text: phrases[i])
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-            }
-            .onDelete { phrases.wrappedValue.remove(atOffsets: $0) }
-            Button("Añadir frase", systemImage: "plus") { phrases.wrappedValue.append("") }
-        } header: {
-            VStack(alignment: .leading, spacing: 4) {
-                if grammar == grammars.first { Text(kind.detail) }
-                if grammars.count > 1 { Text(grammar == .english ? "Inglés" : "Español").bold() }
-            }
-        } footer: {
-            if grammar == grammars.last {
-                Text("Da igual las mayúsculas, los acentos y la puntuación. Añade variantes por si el dictado lo escribe distinto.")
-            }
-        }
-    }
-
-    private func phrases(for grammar: CommandLexicon.Grammar) -> Binding<[String]> {
-        Binding { store[grammar: grammar][kind] ?? [] } set: { store[grammar: grammar][kind] = $0 }
-    }
-
-    private func defaults(for grammar: CommandLexicon.Grammar) -> [String] {
-        grammar == .english ? kind.defaultEnglishPhrases : kind.defaultPhrases
     }
 }

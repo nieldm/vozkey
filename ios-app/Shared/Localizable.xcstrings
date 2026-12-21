@@ -5776,6 +5776,38 @@
           }
         }
       }
+    },
+    "Frases": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frases"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phrases"
+          }
+        }
+      }
+    },
+    "Se oyen las del idioma del dictado; en Automático, las de los dos. «Restaurar» vuelve a las del plugin.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se oyen las del idioma del dictado; en Automático, las de los dos. «Restaurar» vuelve a las del plugin."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Those of the dictation language are heard; in Automatic, both. “Restore” brings back the plugin’s own."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

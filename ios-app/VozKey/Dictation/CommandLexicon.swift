@@ -82,11 +82,11 @@ struct CommandLexicon: Equatable, Sendable {
     /// The lexicon for `language`, with the phrases saved in `store` and those of the active plugins.
     static func `for`(_ language: SpeechLanguage, store: VoiceCommandStore = .shared, plugins: PluginRegistry = .shared) -> CommandLexicon {
         let grammars = grammars(for: language)
-        let spoken = plugins.activePlugins.compactMap { $0 as? any ProvidesVoiceCommands }.flatMap { plugin in
-            plugin.voiceCommands.flatMap { command in
-                grammars.flatMap(command.phrases).map {
-                    PluginPhrase(phrase: $0, command: .plugin(plugin.id, command.action, args: command.args))
-                }
+        let spoken = plugins.activePlugins.flatMap { plugin in
+            plugins.voiceCommands(of: plugin.id).flatMap { command in
+                grammars.flatMap { command[grammar: $0] }
+                    .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                    .map { PluginPhrase(phrase: $0, command: .plugin(plugin.id, command.action, args: command.args)) }
             }
         }
         return CommandLexicon(phrases: store.phrases(for: language), grammars: grammars, plugins: spoken)
@@ -110,10 +110,8 @@ struct CommandLexicon: Equatable, Sendable {
 
 extension PluginVoiceCommand {
     /// The phrases said in `grammar`.
-    func phrases(_ grammar: CommandLexicon.Grammar) -> [String] {
-        switch grammar {
-        case .spanish: spanish
-        case .english: english
-        }
+    subscript(grammar grammar: CommandLexicon.Grammar) -> [String] {
+        get { grammar == .english ? english : spanish }
+        set { if grammar == .english { english = newValue } else { spanish = newValue } }
     }
 }

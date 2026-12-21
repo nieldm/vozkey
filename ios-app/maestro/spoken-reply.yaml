@@ -1,5 +1,5 @@
 # «Respuesta hablada», in the release list of Ajustes > Plugins and off by default: turn it on,
-# see its rate and «Probar voz», then run its «Qué hora es» pad button, which needs no board and
+# see its rate, edit a phrase and «Probar voz», then run its «Qué hora es» pad button, which needs no board and
 # shows the time on the status line of the main screen (the audio is not checked here).
 appId: com.nieldm.vozkey
 ---
@@ -26,6 +26,24 @@ appId: com.nieldm.vozkey
     point: "90%,50%"
 - assertVisible: "Velocidad"
 - assertVisible: "100.?%"
+# Its phrases: «qué hora es» becomes «dime la hora». While typing «enviar» the editor warns that
+# the built-in command wins; the new phrase is listed, and «Restaurar» brings the original back.
+- assertVisible: "«qué hora es», «what time is it»"
+- tapOn:
+    id: pluginCommand-time
+- tapOn:
+    id: phrase-es-0
+- eraseText
+- inputText: "enviar"
+- assertVisible: "«enviar» no se oirá: gana «enviar»"
+- eraseText
+- inputText: "dime la hora"
+- assertNotVisible: "Frases que no se oirán"
+- runFlow: back.yaml
+- assertVisible: "«dime la hora», «what time is it»"
+- tapOn:
+    id: pluginPhrasesRestore
+- assertVisible: "«qué hora es», «what time is it»"
 - tapOn:
     id: spokenReplyTry
 # While the voice speaks, Maestro's swipe (back.yaml) can hang: use the back button.

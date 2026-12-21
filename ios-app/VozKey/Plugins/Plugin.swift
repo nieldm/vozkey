@@ -35,15 +35,30 @@ protocol HandlesActions: VozKeyPlugin {
     func handle(_ action: PluginActionID, args: PluginArgs) async throws
 }
 
-/// The spoken phrases of one plugin action, per `CommandLexicon` grammar.
+/// The spoken phrases of one plugin action, per `CommandLexicon` grammar. The plugin declares
+/// its defaults; the user may change them in Ajustes > Plugins (`PluginRegistry.voiceCommands(of:)`).
 struct PluginVoiceCommand: Hashable, Sendable {
     var action: PluginActionID
     var args: PluginArgs = [:]
+    /// Its name in Ajustes > Plugins: «Qué hora es».
+    var title: String
+    var spanish: [String]
+    var english: [String]
+
+    /// Names the command in the saved phrases: its action and arguments, unique in its plugin.
+    var key: String {
+        ([action.rawValue] + args.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }).joined(separator: "&")
+    }
+}
+
+/// The phrases the user gave one plugin command, saved in the plugin's settings.
+struct PluginPhrases: Codable, Hashable, Sendable {
     var spanish: [String]
     var english: [String]
 }
 
 protocol ProvidesVoiceCommands: HandlesActions {
+    /// The default phrases of each command. Their `key`s differ.
     var voiceCommands: [PluginVoiceCommand] { get }
 }
 
@@ -63,7 +78,7 @@ protocol ProvidesPadActions: HandlesActions {
 /// secrets. Each output goes to what the app wired in `PluginRegistry.outputs` at the time of the call.
 struct PluginContext {
     let outputs: () -> PluginOutputs
-    /// Settings under «plugin.<id>.».
+    /// Settings under «plugin.<id>.». The app keeps the phrases the user edited there too, as «voiceCommands».
     let settings: any SettingsStorage
     /// Secrets in the Keychain namespace «plugin.<id>».
     let secrets: any SecretStore
