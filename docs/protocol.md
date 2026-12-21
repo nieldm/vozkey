@@ -49,9 +49,9 @@ La placa tiene dos identidades Bluetooth, cada una con su propia dirección y su
 | Identidad | Para | Anuncio | Servicio HID |
 | --- | --- | --- | --- |
 | 1, control | El iPhone | Siempre, con el UUID del servicio `VozKey`, sin nombre y no descubrible (sin la flag General), así los ordenadores no lo listan | Lectura y escritura denegadas, así iOS no la trata como teclado |
-| 0, teclado | Los destinos | General con nombre "VozKey" solo en emparejamiento. Fuera de él, dirigido a un único destino desconectado | Normal |
+| 0, teclado | Los destinos | General con nombre "VozKey" solo en emparejamiento. Fuera de él, sin nombre y abierto solo a un destino desconectado, por la lista de admitidos | Normal |
 
-Ningún destino conoce la dirección de control, así que su anuncio no despierta a un equipo dormido. Solo el iPhone puede ser control, y solo desde la identidad 1. Si varios destinos esperan reconexión, el anuncio dirigido les va tocando por turnos de 5 s.
+Ningún destino conoce la dirección de control, así que su anuncio no despierta a un equipo dormido. Solo el iPhone puede ser control, y solo desde la identidad 1. Si varios destinos esperan reconexión, el anuncio les va tocando por turnos de 5 s. No es un anuncio dirigido: los equipos con dirección privada, como Android y las Quest, no respondían a él.
 
 ### `command`
 
