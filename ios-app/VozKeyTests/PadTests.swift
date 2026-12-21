@@ -129,6 +129,39 @@ struct QuickControlsTests {
         #expect(q.layouts.map(\.name) == ["Principal"])
     }
 
+    @Test func aLayoutStartsWithTheCross() {
+        let q = QuickControls(storage: InMemoryStorage())
+        #expect(q.active.distribution == .cross)
+        q.add(name: "Juegos")
+        #expect(q.active.distribution == .cross)
+    }
+
+    @Test func aLayoutSavedBeforeDistributionsUsesTheCross() throws {
+        let old = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Edición","assigned":[]}"#
+        let layout = try JSONDecoder().decode(QuickLayout.self, from: Data(old.utf8))
+        #expect(layout.name == "Edición" && layout.distribution == .cross)
+    }
+
+    @Test func changingTheDistributionKeepsTheAssignments() {
+        let storage = InMemoryStorage()
+        let q = QuickControls(storage: storage)
+        q.assign(Self.mute, to: .a)
+        q.setDistribution(.squares)
+        let reloaded = QuickControls(storage: storage)
+        #expect(reloaded.active.distribution == .squares)
+        #expect(reloaded.button(.a) == Self.mute)
+        reloaded.duplicateActive()
+        #expect(reloaded.active.distribution == .squares)
+    }
+
+    @Test func squaresShowTheCrossAndFourFaceButtons() {
+        #expect(QuickDistribution.squares.left == [.up, .left, .right, .down])
+        #expect(QuickDistribution.squares.right == [.a, .b, .c, .d])
+        let q = QuickControls(storage: InMemoryStorage())
+        #expect(q.button(.c).action == .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Tab"))]))
+        #expect(q.button(.d).action == .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Space"))]))
+    }
+
     @Test func activeLayoutSurvivesReload() {
         let storage = InMemoryStorage()
         let q = QuickControls(storage: storage)

@@ -1185,6 +1185,38 @@
         }
       }
     },
+    "Cruz y A/B": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cruz y A/B"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross and A/B"
+          }
+        }
+      }
+    },
+    "Cuatro cuadrados por lado": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro cuadrados por lado"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four squares per side"
+          }
+        }
+      }
+    },
     "Cómo debería ser": {
       "localizations": {
         "es": {
