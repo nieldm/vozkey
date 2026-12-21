@@ -36,10 +36,11 @@ final class PluginRegistry {
 
     /// Every plugin compiled into the app.
     static var compiledIn: [any VozKeyPlugin] {
+        let shipped: [any VozKeyPlugin] = [SpokenReplyPlugin()]
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-VozKeyDemoPlugin") { return [DemoPlugin()] }
+        if ProcessInfo.processInfo.arguments.contains("-VozKeyDemoPlugin") { return [DemoPlugin()] + shipped }
         #endif
-        return []
+        return shipped
     }
 
     let plugins: [any VozKeyPlugin]

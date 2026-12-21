@@ -38,7 +38,8 @@ struct DPadView: View {
         case .left: "chevron.left"
         default: "chevron.right"
         }
-        return Button { if !button.isMando { run(button) } } label: {
+        let off = button.pluginIsOff()
+        return Button { if !button.isMando && !off { run(button) } } label: {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(theme.id == .retro ? Color.clear : theme.palette.secondaryText)
@@ -49,6 +50,8 @@ struct DPadView: View {
         }
         .buttonStyle(PadButtonStyle(button: button, link: link))
         .disabled(button.isMando && link.mandoSlot == nil)
+        // A plugin's button stays, dimmed, while the plugin is off, as on the pad.
+        .opacity(off ? 0.4 : 1)
         .accessibilityLabel("\(slot.name): \(button.title)")
         .accessibilityIdentifier("quick.\(slot.rawValue)")
         .contextMenu { AssignMenu(slot: slot, controls: controls, pages: pages) }
@@ -77,7 +80,8 @@ struct FaceButton: View {
 
     var body: some View {
         let button = controls.button(slot, pages: pages)
-        Button { if !button.isMando { run(button) } } label: {
+        let off = button.pluginIsOff()
+        Button { if !button.isMando && !off { run(button) } } label: {
             Group {
                 if theme.id == .retro {
                     Image(slot == .a ? "RetroA" : "RetroB").resizable().interpolation(.none)
@@ -94,6 +98,8 @@ struct FaceButton: View {
         }
         .buttonStyle(PadButtonStyle(button: button, link: link))
         .disabled(button.isMando && link.mandoSlot == nil)
+        // A plugin's button stays, dimmed, while the plugin is off, as on the pad.
+        .opacity(off ? 0.4 : 1)
         .accessibilityLabel("\(slot.name): \(button.title)")
         .accessibilityIdentifier("quick.\(slot.rawValue)")
         .contextMenu { AssignMenu(slot: slot, controls: controls, pages: pages) }

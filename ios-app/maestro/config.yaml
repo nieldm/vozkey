@@ -6,3 +6,4 @@ flows:
   - mando.yaml
   - simulated-board.yaml
   - plugins.yaml
+  - spoken-reply.yaml

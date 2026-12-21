@@ -250,7 +250,8 @@ struct ContentView: View {
         Task {
             do {
                 try await PadRunner.run(button, link: link)
-                status = button.title
+                // A plugin shows its own answer on the status line.
+                if button.plugin == nil { status = button.title }
             } catch {
                 status = error.localizedDescription
             }

@@ -153,16 +153,19 @@ final class CommandRunner {
 
     /// Where the plugins' outputs go. `type` writes the text as is on the active target. `speak`
     /// stops dictation first, as «parar» does, so the mic does not take the voice for dictation.
+    /// The last dictation is the newest Historial entry that is not a Comando de voz.
     func pluginOutputs(show: @escaping (String) -> Void) -> PluginOutputs {
         PluginOutputs(type: { [weak self] text in
             guard let self else { return }
             needsSpace = false
             try await link.send(text: text)
-        }, speak: { [weak self] text in
+        }, speak: { [weak self] text, rate in
             guard let self else { return }
             _ = await stopDictation()
-            await speaker.speak(text)
-        }, show: show)
+            speaker.speak(text, rate: rate)
+        }, show: show, locale: { DictationSettings.shared.language.locale }, lastDictation: { [history] in
+            history.items.first { $0.command == nil }?.text
+        })
     }
 
     /// Runs `work` after everything queued before it, so texts and commands said in a row reach
