@@ -26,6 +26,20 @@ struct PadTests {
         #expect(PadStore(storage: storage).pages == store.pages)
     }
 
+    @Test func editLandsOnItsButtonAfterTheListChanges() {
+        let store = PadStore(storage: InMemoryStorage())
+        let page = store.pages[0].id
+        let edited = store.pages[0].buttons[1]
+        store.pages[0].buttons.remove(at: 0)
+        var changed = edited
+        changed.symbol = "star"
+        store.set(changed, page: page, id: edited.id)
+        #expect(store.button(page: page, id: edited.id)?.symbol == "star")
+        #expect(store.pages[0].buttons.filter { $0.symbol == "star" }.count == 1)
+        store.set(nil, page: page, id: edited.id)
+        #expect(store.button(page: page, id: edited.id) == nil)
+    }
+
     @Test func oneListBecomesTheFirstPage() throws {
         let defaults = UserDefaults(suiteName: "PadTestsLegacy-\(UUID())")!
         let old = [PadButton(title: "Enter", symbol: "return", action: .keys([KeyCombo(modifiers: 0, key: 0x28)]))]

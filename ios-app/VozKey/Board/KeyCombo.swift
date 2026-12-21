@@ -43,7 +43,7 @@ struct HIDKey: Hashable, Sendable {
 
     /// The picker's sections, in order; the interface names them.
     enum Group: CaseIterable, Sendable {
-        case editing, navigation, letters, numbers, function
+        case editing, navigation, letters, numbers, symbols, function
     }
 
     static let all: [HIDKey] = {
@@ -69,6 +69,11 @@ struct HIDKey: Hashable, Sendable {
         }
         for (i, c) in "1234567890".enumerated() {
             keys.append(HIDKey(label: String(c), code: 0x1E + UInt8(i), group: .numbers))
+        }
+        // US-layout positions: the Mac types whatever its own layout puts on that key.
+        for (label, code) in [("-", 0x2D), ("=", 0x2E), ("[", 0x2F), ("]", 0x30), ("\\", 0x31), (";", 0x33),
+                              ("'", 0x34), ("`", 0x35), (",", 0x36), (".", 0x37), ("/", 0x38)] as [(String, UInt8)] {
+            keys.append(HIDKey(label: label, code: code, group: .symbols))
         }
         for n in 1...12 {
             keys.append(HIDKey(label: "F\(n)", code: 0x39 + UInt8(n), group: .function))

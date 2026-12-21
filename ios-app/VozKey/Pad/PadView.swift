@@ -93,10 +93,13 @@ struct PadView: View {
             Button("Cancelar", role: .cancel) {}
         }
         .navigationDestination(item: $editingButton) { ref in
-            if let p = store.pages.firstIndex(where: { $0.id == ref.page }),
-               let b = store.pages[p].buttons.firstIndex(where: { $0.id == ref.button }) {
-                PadButtonEditor(button: $store.pages[p].buttons[b]) {
-                    store.pages[p].buttons.remove(at: b)
+            if let current = store.button(page: ref.page, id: ref.button) {
+                PadButtonEditor(button: Binding {
+                    store.button(page: ref.page, id: ref.button) ?? current
+                } set: {
+                    store.set($0, page: ref.page, id: ref.button)
+                }) {
+                    store.set(nil, page: ref.page, id: ref.button)
                     editingButton = nil
                 }
             }

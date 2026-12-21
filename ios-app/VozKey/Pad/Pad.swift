@@ -63,6 +63,22 @@ final class PadStore {
         pages = storage[Self.key]
     }
 
+    /// One button, found by its ids on every read and write so an edit never lands on another
+    /// button when the pages change while it is open; writing nil removes it.
+    func button(page: PadPage.ID, id: PadButton.ID) -> PadButton? {
+        pages.first { $0.id == page }?.buttons.first { $0.id == id }
+    }
+
+    func set(_ button: PadButton?, page: PadPage.ID, id: PadButton.ID) {
+        guard let p = pages.firstIndex(where: { $0.id == page }),
+              let b = pages[p].buttons.firstIndex(where: { $0.id == id }) else { return }
+        if let button {
+            if pages[p].buttons[b] != button { pages[p].buttons[b] = button }
+        } else {
+            pages[p].buttons.remove(at: b)
+        }
+    }
+
     /// The buttons for the app in focus: that app's own buttons first, then the general ones.
     static func visible(_ items: [PadButton], focus: String?) -> [PadButton] {
         let usable = items.filter { $0.applies(focus: focus) }
