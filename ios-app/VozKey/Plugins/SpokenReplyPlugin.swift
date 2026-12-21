@@ -22,8 +22,8 @@ final class SpokenReplyPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadA
     }
 
     let voiceCommands = [
-        PluginVoiceCommand(action: time, spanish: ["qué hora es"], english: ["what time is it"]),
-        PluginVoiceCommand(action: `repeat`, spanish: ["repite"], english: ["repeat"]),
+        PluginVoiceCommand(action: time, title: String(localized: "Qué hora es"), spanish: ["qué hora es"], english: ["what time is it"]),
+        PluginVoiceCommand(action: `repeat`, title: String(localized: "Repetir"), spanish: ["repite"], english: ["repeat"]),
     ]
     let padActions = [
         PluginPadAction(action: time, title: String(localized: "Qué hora es"), symbol: "clock"),

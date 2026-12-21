@@ -13,7 +13,7 @@ final class EchoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions 
     var context: PluginContext?
     var activations = 0
     var handled: [PluginActionID] = []
-    var voiceCommands = [PluginVoiceCommand(action: "eco", args: ["text": "hola"], spanish: ["di hola"], english: ["say hello"])]
+    var voiceCommands = [PluginVoiceCommand(action: "eco", args: ["text": "hola"], title: "Hola", spanish: ["di hola"], english: ["say hello"])]
     var padActions = [PluginPadAction(action: "eco", args: ["text": "hola"], title: "Hola", symbol: "hand.wave")]
 
     init(id: PluginID = "eco") { self.id = id }

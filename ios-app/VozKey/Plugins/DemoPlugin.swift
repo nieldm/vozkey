@@ -17,8 +17,8 @@ final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions,
     }
 
     let voiceCommands = [
-        PluginVoiceCommand(action: "greet", spanish: ["saluda"], english: ["greet"]),
-        PluginVoiceCommand(action: "greet", spanish: ["borrar"], english: []),
+        PluginVoiceCommand(action: "greet", title: String(localized: "Saludar"), spanish: ["saluda"], english: ["greet"]),
+        PluginVoiceCommand(action: "greet", args: ["clash": "borrar"], title: String(localized: "Borrar"), spanish: ["borrar"], english: []),
     ]
     let padActions = [PluginPadAction(action: "greet", title: String(localized: "Saludar"), symbol: "hand.wave")]
 

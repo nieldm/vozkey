@@ -190,9 +190,9 @@ extension VoiceCommand {
         case .switchTo(let spoken): return "\(lexicon.grammars.first?.switchWords ?? "cambiar a") \(spoken)"
         case .shortcut(let shortcut): return shortcut.phrase
         case let .plugin(id, action, args):
-            let spoken = (plugins.plugin(id) as? any ProvidesVoiceCommands)?.voiceCommands
+            let spoken = plugins.voiceCommands(of: id)
                 .first { $0.action == action && $0.args == args }
-                .flatMap { command in lexicon.grammars.lazy.compactMap { command.phrases($0).first }.first }
+                .flatMap { command in lexicon.grammars.lazy.compactMap { command[grammar: $0].first }.first }
             return spoken ?? "\(plugins.plugin(id)?.name ?? id.rawValue): \(action.rawValue)"
         }
     }
