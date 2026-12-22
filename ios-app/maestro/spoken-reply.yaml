@@ -26,8 +26,14 @@ appId: com.nieldm.vozkey
     point: "90%,50%"
 - assertVisible: "Velocidad"
 - assertVisible: "100.?%"
-# Its phrases: «qué hora es» becomes «dime la hora». While typing «enviar» the editor warns that
+# Its phrases, behind «Frases de voz»: «qué hora es» becomes «dime la hora». While typing «enviar» the editor warns that
 # the built-in command wins; the new phrase is listed, and «Restaurar» brings the original back.
+- scrollUntilVisible:
+    element:
+      id: pluginPhrases
+- assertVisible: ".*2 comandos.*"
+- tapOn:
+    id: pluginPhrases
 - assertVisible: "«qué hora es», «what time is it»"
 - tapOn:
     id: pluginCommand-time
@@ -44,6 +50,7 @@ appId: com.nieldm.vozkey
 - tapOn:
     id: pluginPhrasesRestore
 - assertVisible: "«qué hora es», «what time is it»"
+- runFlow: back.yaml
 - tapOn:
     id: spokenReplyTry
 # While the voice speaks, Maestro's swipe (back.yaml) can hang: use the back button.

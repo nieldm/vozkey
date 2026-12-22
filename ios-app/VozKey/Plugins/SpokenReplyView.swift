@@ -9,6 +9,10 @@ private struct SpokenReplyView: View {
     @Bindable var plugin: SpokenReplyPlugin
 
     var body: some View {
+        Section("Ajustes") { content }
+    }
+
+    @ViewBuilder private var content: some View {
         LabeledContent("Velocidad") {
             Text(plugin.rate.formatted(.percent.precision(.fractionLength(0))))
         }

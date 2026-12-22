@@ -1,100 +1,150 @@
 import SwiftUI
-import UIKit
 
 extension HcPlugin {
     func settingsView() -> AnyView { AnyView(HcPluginView(plugin: self)) }
 }
 
-/// The Mac to reach (a LAN or Tailscale name, the account, the port), this iPhone's public key
-/// for its `authorized_keys`, «Probar conexión» and the Agentes by machine.
+/// The plugin's screen: the state of the connection, the row to the «Conexión» screen, and the
+/// Agentes by machine, each opening its sheet.
 private struct HcPluginView: View {
     @Bindable var plugin: HcPlugin
-    @State private var testing = false
-    @State private var copied = false
+    @State private var editing: HcTerminal?
 
     var body: some View {
-        TextField("Mac (nombre en la red o en Tailscale)", text: $plugin.host)
-            .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-            .accessibilityIdentifier("hcHost")
-        TextField("Usuario del Mac", text: $plugin.user)
-            .textInputAutocapitalization(.never).autocorrectionDisabled()
-            .accessibilityIdentifier("hcUser")
-        LabeledContent("Puerto SSH") {
-            TextField("22", value: $plugin.port, format: .number.grouping(.never))
-                .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                .accessibilityIdentifier("hcPort")
-        }
-        if let key = plugin.publicKey {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Clave de este iPhone").font(.caption).foregroundStyle(.secondary)
-                Text(key).font(.caption.monospaced()).textSelection(.enabled)
-                    .accessibilityIdentifier("hcPublicKey")
-                Text("Pégala en ~/.ssh/authorized_keys del Mac y activa «Inicio de sesión remoto» en Ajustes del Sistema > General > Compartir.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Button(copied ? "Copiada" : "Copiar clave", systemImage: copied ? "checkmark" : "doc.on.doc") {
-                UIPasteboard.general.string = key
-                copied = true
-            }
-            .accessibilityIdentifier("hcCopyKey")
-        }
-        Button("Probar conexión", systemImage: "bolt.horizontal") {
-            testing = true
-            Task {
-                await plugin.testConnection()
-                testing = false
+        Section("Conexión") {
+            HcStatusCard(plugin: plugin)
+                .sheet(item: $editing) { HcAgentSheet(plugin: plugin, agent: $0) }
+            if plugin.connection != .notConfigured {
+                NavigationLink {
+                    HcConnectionView(plugin: plugin)
+                } label: {
+                    LabeledContent("Mac, usuario y clave", value: plugin.core.isEmpty ? plugin.host : plugin.core)
+                }
+                .accessibilityIdentifier("hcConnectionRow")
             }
         }
-        .disabled(plugin.endpoint == nil || testing)
-        .accessibilityIdentifier("hcTest")
-        if let status = plugin.connectionStatus {
-            Text(status).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("hcStatus")
+        if plugin.connection == .notConfigured {
+            Section {} footer: { Text("Los Agentes aparecen aquí al conectar.") }
+        } else if plugin.agentsByMachine.isEmpty {
+            Section {
+                Text("Los Agentes aparecen aquí al conectar.").foregroundStyle(.secondary)
+                    .accessibilityIdentifier("hcNoAgents")
+            }
+        } else {
+            ForEach(plugin.agentsByMachine, id: \.name) { machine in
+                Section(machine.name) {
+                    ForEach(machine.agents, id: \.address) { agent in row(agent) }
+                }
+                .opacity(stale ? 0.5 : 1)
+            }
         }
-        Button("Olvidar huella del Mac", systemImage: "key.slash") { plugin.forgetHostKey() }
-            .disabled(plugin.endpoint == nil)
-            .accessibilityIdentifier("hcForgetHostKey")
-        if !machines.isEmpty { footer }
-        ForEach(machines, id: \.name) { machine in
-            VStack(alignment: .leading, spacing: 4) {
-                Text(machine.name).font(.headline)
-                ForEach(machine.agents, id: \.address) { agent in
-                    LabeledContent(agent.spokenName, value: HcSpeech.stateWord(agent.status?.state ?? "", english: false))
-                        .font(.caption)
-                    VoiceNameField(plugin: plugin, agent: agent)
-                    if let hueco = plugin.clashes[agent.address] {
-                        Label("«dile a \(agent.spokenName)» va al hueco «\(hueco)»: di «dile al agente \(agent.spokenName)» o dale otro nombre para la voz",
-                              systemImage: "exclamationmark.triangle")
-                            .font(.caption).accessibilityIdentifier("hcClash-\(agent.address)")
+    }
+
+    /// The list is the last known one while connecting or after an error.
+    private var stale: Bool {
+        switch plugin.connection {
+        case .connecting, .failed: true
+        default: false
+        }
+    }
+
+    private func row(_ agent: HcTerminal) -> some View {
+        Button {
+            editing = agent
+        } label: {
+            HStack(spacing: 10) {
+                Circle().fill(Self.color(agent.status?.state)).frame(width: 9, height: 9)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(agent.voiceName ?? agent.realName).foregroundStyle(.primary)
+                    if agent.voiceName != nil {
+                        Text(agent.realName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
+                Spacer()
+                if plugin.clashes[agent.address] != nil {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                        .accessibilityLabel("Choca con un hueco")
+                        .accessibilityIdentifier("hcClash-\(agent.address)")
+                }
+                Text(stale ? "—" : HcSpeech.stateWord(agent.status?.state ?? "", english: false))
+                    .foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
             }
         }
+        .disabled(plugin.connection == .connecting)
+        .accessibilityIdentifier("hcAgent-\(agent.address)")
     }
 
-    private var footer: some View {
-        Text("Desde el Mac: hc label t7 voz=tests").font(.caption).foregroundStyle(.secondary)
-    }
-
-    /// The Agentes by machine, the Mac first.
-    private var machines: [(name: String, agents: [HcTerminal])] {
-        let groups = Dictionary(grouping: plugin.terminals.filter(\.isAgent)) { $0.machine ?? plugin.core }
-        return groups.keys.sorted { ($0 == plugin.core ? "" : $0) < ($1 == plugin.core ? "" : $1) }.map { ($0, groups[$0] ?? []) }
+    static func color(_ state: String?) -> Color {
+        switch state {
+        case "working": .orange
+        case "blocked", "error": .red
+        case "done": .green
+        default: .gray
+        }
     }
 }
 
-/// «Nombre para la voz» of one Agente: saved as its label «voz» when the field is submitted.
-private struct VoiceNameField: View {
+/// The state of the connection, with what can be done from it.
+private struct HcStatusCard: View {
     let plugin: HcPlugin
-    let agent: HcTerminal
-    @State private var name = ""
-    @State private var error: String?
 
     var body: some View {
-        TextField("Nombre para la voz", text: $name)
-            .textInputAutocapitalization(.never).autocorrectionDisabled().font(.caption)
-            .onAppear { name = agent.voiceName ?? "" }
-            .onSubmit { Task { error = await plugin.setVoiceName(name, of: agent.address) } }
-            .accessibilityIdentifier("hcVoiceName-\(agent.address)")
-        if let error { Text(error).font(.caption).foregroundStyle(.red) }
+        VStack(alignment: .leading, spacing: 6) {
+            switch plugin.connection {
+            case .notConfigured:
+                Text("Sin configurar").bold()
+                Text("Indica el Mac y copia la clave de este iPhone en él.").font(.footnote).foregroundStyle(.secondary)
+                NavigationLink("Configurar conexión") { HcConnectionView(plugin: plugin) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("hcConfigure")
+            case .idle:
+                HStack(spacing: 8) {
+                    Circle().fill(.gray).frame(width: 9, height: 9)
+                    Text("Sin conectar").bold()
+                }
+                Text(plugin.host).font(.footnote).foregroundStyle(.secondary)
+                Button("Conectar", systemImage: "bolt.horizontal") { Task { await plugin.testConnection() } }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("hcConnect")
+            case .connecting:
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Conectando con \(plugin.core.isEmpty ? plugin.host : plugin.core)…").bold()
+                }
+                Text(plugin.host).font(.footnote).foregroundStyle(.secondary)
+                Button("Conectando…") {}.buttonStyle(.bordered).disabled(true)
+            case .connected(let at):
+                HStack(spacing: 8) {
+                    Circle().fill(.green).frame(width: 9, height: 9)
+                    Text("Conectado a \(plugin.core)").bold()
+                }
+                Text(summary(at)).font(.footnote).foregroundStyle(.secondary)
+            case .failed(let problem):
+                HStack(spacing: 8) {
+                    Circle().fill(.red).frame(width: 9, height: 9)
+                    Text("No se pudo conectar").bold()
+                }
+                Text(problem.reason).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("hcStatusReason")
+                // «Ver conexión» is the «Mac, usuario y clave» row just below: a link in this row would take it whole.
+                Button("Reintentar", systemImage: "arrow.clockwise") { Task { await plugin.testConnection() } }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("hcRetry")
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("hcStatus")
     }
+
+    private func summary(_ at: Date) -> String {
+        let agents = plugin.agentsByMachine
+        let count = agents.reduce(0) { $0 + $1.agents.count }
+        let ago = at.formatted(.relative(presentation: .named))
+        return String(localized: "\(count) Agentes en \(agents.count) máquinas · \(ago)")
+    }
+}
+
+extension HcTerminal: Identifiable {
+    var id: String { address }
 }
