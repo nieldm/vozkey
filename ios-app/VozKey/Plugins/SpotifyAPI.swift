@@ -65,6 +65,7 @@ final class SpotifyClient {
         case 401: throw SpotifyError.notLoggedIn
         case 403: throw SpotifyError.premiumRequired
         case 404: throw SpotifyError.noActiveDevice
+        case 400: throw SpotifyError.badRequest
         default: throw SpotifyError.http(status)
         }
     }

@@ -88,16 +88,22 @@ enum VoiceCommand: Codable, Hashable, Sendable {
 
         if let m = tailMatch(builtins.filter { !$0.0.contains(" ") }, in: trimmed, words: spokenWords, lead: lead) { return m }
 
+        // «dile a <nombre> …» is a message: what follows the name is never a plugin's argument (#57).
+        if isDirected(trimmed) { return nil }
+
         // Plugins last, longest phrase first (same length: in the given order), so no plugin can take
         // a built-in command or a shortcut.
         let plugins = lexicon.plugins.enumerated().sorted {
             $0.element.phrase.count != $1.element.phrase.count ? $0.element.phrase.count > $1.element.phrase.count : $0.offset < $1.offset
         }.map(\.element)
-        let takesText = Set(plugins.filter(\.takesText).map(\.command))
-        guard let m = tailMatch(plugins.map { ($0.phrase, $0.command) }, in: trimmed, words: spokenWords, lead: lead) else { return nil }
-        guard takesText.contains(m.command), case let .plugin(id, action, args) = m.command else { return m }
-        // The words before the phrase are the command's text: they are not typed.
-        return (.plugin(id, action, args: args.merging(["text": m.before]) { $1 }), "", lead..<m.span.upperBound)
+        for plugin in plugins {
+            guard let m = tailMatch([(plugin.phrase, plugin.command)], in: trimmed, words: spokenWords, lead: lead) else { continue }
+            guard plugin.takesText, case let .plugin(id, action, args) = m.command else { return m }
+            guard plugin.accepts(m.before) else { continue }
+            // The words before the phrase are the command's text: they are not typed.
+            return (.plugin(id, action, args: args.merging(["text": m.before]) { $1 }), "", lead..<m.span.upperBound)
+        }
+        return nil
     }
 
     /// The first candidate whose phrase is the last words of `trimmed`, compared without case, accents or punctuation.

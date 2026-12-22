@@ -53,6 +53,8 @@ struct SpotifyToken: Codable, Equatable {
 enum SpotifyError: LocalizedError, Equatable {
     case notConfigured, notLoggedIn, loginFailed, premiumRequired, noActiveDevice, nothingPlaying, notFound(String)
     case http(Int)
+    /// 400: Spotify did not understand the request, usually a search.
+    case badRequest
 
     var errorDescription: String? {
         switch self {
@@ -63,7 +65,8 @@ enum SpotifyError: LocalizedError, Equatable {
         case .noActiveDevice: String(localized: "Abre Spotify en algún dispositivo")
         case .nothingPlaying: String(localized: "No suena nada")
         case .notFound(let query): String(localized: "No encontré «\(query)» en Spotify")
-        case .http(let status): String(localized: "Spotify respondió \(status)")
+        case .badRequest: String(localized: "Spotify no entendió la búsqueda")
+        case .http(let status): String(localized: "Spotify no pudo hacerlo ahora (error \(status))")
         }
     }
 }

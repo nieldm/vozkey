@@ -47,6 +47,11 @@ struct PluginVoiceCommand: Hashable, Sendable {
     /// The words said before the phrase are its argument «text», not dictation: «pon Rosalía en
     /// Spotify» runs the command with «pon Rosalía» and types nothing.
     var takesText = false
+    /// With `takesText`, the text must start with one of these words («pon», «play»), in any
+    /// grammar, or the phrase is dictation. Empty: any text.
+    var leadingVerbs: [String] = []
+    /// With `takesText`, a longer text is dictation, not the command's argument.
+    var maxTextLength: Int?
 
     /// Names the command in the saved phrases: its action and arguments, unique in its plugin.
     var key: String {

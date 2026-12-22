@@ -29,7 +29,7 @@ final class SpotifyPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActio
         PluginVoiceCommand(action: previous, title: String(localized: "Canción anterior"), spanish: ["canción anterior"],
                            english: ["previous song"]),
         PluginVoiceCommand(action: search, title: String(localized: "Pon… en Spotify"), spanish: ["en spotify"], english: ["on spotify"],
-                           takesText: true),
+                           takesText: true, leadingVerbs: SpotifyPlugin.verbs, maxTextLength: 100),
         PluginVoiceCommand(action: like, title: String(localized: "Me gusta"), spanish: ["me gusta esta canción"], english: ["like this song"]),
         PluginVoiceCommand(action: nowPlaying, title: String(localized: "Qué suena"), spanish: ["qué suena"], english: ["what's playing"]),
     ]
@@ -111,10 +111,12 @@ final class SpotifyPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActio
         context?.show(String(localized: "Guardada: \(track.name)"))
     }
 
+    /// The words a search starts with: «pon Malamente en Spotify». Longest first.
+    static let verbs = ["ponme", "pon", "reproduce", "play", "put on"]
+
     /// «pon Bohemian Rhapsody» → «Bohemian Rhapsody»: the words before «en Spotify» without the verb.
     static func query(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        let verbs = ["ponme", "pon", "reproduce", "play", "put on"]
         for verb in verbs {
             let words = verb.split(separator: " ").count
             let spoken = trimmed.split(separator: " ", maxSplits: words, omittingEmptySubsequences: true)

@@ -145,6 +145,45 @@ struct SpotifyTests {
         #expect(http.paths == ["GET /v1/me/player", "PUT /v1/me/player/play"])
     }
 
+    /// #57: a «dile a» message that ends in «en spotify» goes to its Agente or hueco, not to Spotify.
+    @Test func directedMessageEndingInSpotifyIsNoSearch() throws {
+        let (_, r) = try setUp()
+        let lexicon = CommandLexicon.for(.spanish, store: VoiceCommandStore(storage: storage), plugins: r)
+        let issue = "Dile a Pedro. Crea un issue para ver cómo podemos agregar un comando de ayuda in the lab, "
+            + "que va a usar el modelo para pulir, y le podemos dar un prompt de todas las herramientas, atajos y frases "
+            + "que tenemos habilitadas, para que le puedas decir mira yo quiero poner una canción en spotify"
+        #expect(VoiceCommand.parse(issue, shortcuts: [], lexicon: lexicon) == nil)
+        #expect(VoiceCommand.parse("Dile al agente Pedro, pon Malamente en Spotify", shortcuts: [], lexicon: lexicon) == nil)
+        // «enviar» still ends a directed message.
+        let sent = try #require(VoiceCommand.parse("Dile a Pedro pon Malamente en Spotify enviar", shortcuts: [], lexicon: lexicon))
+        #expect(sent.command == .send)
+        #expect(sent.before == "Dile a Pedro pon Malamente en Spotify")
+    }
+
+    @Test func searchNeedsTheVerbAndAShortText() throws {
+        let (_, r) = try setUp()
+        let lexicon = CommandLexicon.for(.auto, store: VoiceCommandStore(storage: storage), plugins: r)
+        #expect(VoiceCommand.parse("yo quiero poner una canción en spotify", shortcuts: [], lexicon: lexicon) == nil)
+        #expect(VoiceCommand.parse("en spotify", shortcuts: [], lexicon: lexicon) == nil)
+        #expect(VoiceCommand.parse("Ponme Malamente en Spotify", shortcuts: [], lexicon: lexicon)?.command
+                == .plugin("spotify", "search", args: ["text": "Ponme Malamente"]))
+        #expect(VoiceCommand.parse("Reproduce Malamente en Spotify", shortcuts: [], lexicon: lexicon)?.command
+                == .plugin("spotify", "search", args: ["text": "Reproduce Malamente"]))
+        #expect(VoiceCommand.parse("Play Bohemian Rhapsody on Spotify", shortcuts: [], lexicon: lexicon)?.command
+                == .plugin("spotify", "search", args: ["text": "Play Bohemian Rhapsody"]))
+        let long = "pon " + String(repeating: "una canción muy larga ", count: 6)
+        #expect(VoiceCommand.parse(long + "en spotify", shortcuts: [], lexicon: lexicon) == nil)
+    }
+
+    @Test func aBadSearchSaysSoInWords() async throws {
+        let (_, r) = try setUp()
+        http.responses = [("", 400)]
+        #expect(await r.perform("spotify", "search", args: ["text": "pon algo"]) == .failed("Spotify no entendió la búsqueda"))
+        http.responses = [("", 500)]
+        #expect(await r.perform("spotify", "next", args: [:]) == .failed(SpotifyError.http(500).localizedDescription))
+        #expect(!SpotifyError.http(500).localizedDescription.hasPrefix("Spotify respondió"))
+    }
+
     @Test func noDeviceAndNoPremiumAreShownBriefly() async throws {
         let (_, r) = try setUp()
         http.responses = [("", 404)]
