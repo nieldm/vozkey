@@ -9,6 +9,10 @@ private struct DemoPluginView: View {
     @Bindable var plugin: DemoPlugin
 
     var body: some View {
+        Section("Ajustes") { content }
+    }
+
+    @ViewBuilder private var content: some View {
         TextField("Saludo", text: $plugin.greeting)
             .accessibilityIdentifier("demoGreeting")
         if plugin.connected {

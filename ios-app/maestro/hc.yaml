@@ -1,5 +1,6 @@
-# Ajustes > Plugins > hc: turn it on, see this iPhone's public key for the Mac's authorized_keys,
-# copy it, fill in the Mac and see «Probar conexión» become available.
+# Ajustes > Plugins > hc: turn it on, see «Sin configurar», open «Conexión», see this iPhone's
+# abbreviated key and copy it, fill in the Mac, see «Probar conexión» available, forget the host key,
+# and back on the plugin screen see the status card and the row to «Conexión».
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -20,20 +21,16 @@ appId: com.nieldm.vozkey
 - tapOn:
     id: pluginToggle
     point: "90%,50%"
-- scrollUntilVisible:
-    element:
-      id: hcPublicKey
-- assertVisible: "ssh-ed25519 .* VozKey"
-- scrollUntilVisible:
-    element:
-      id: hcTest
+- assertVisible: "Sin configurar"
+- assertNotVisible:
+    id: hcConnectionRow
+- tapOn:
+    id: hcConfigure
+- assertVisible: "ssh-ed25519 AAAA….* VozKey"
 - tapOn:
     id: hcCopyKey
 - assertVisible: "Copiada"
-- scrollUntilVisible:
-    direction: UP
-    element:
-      id: hcHost
+- assertVisible: "Copiar clave"
 - tapOn:
     id: hcHost
 - inputText: "mac.local"
@@ -41,9 +38,25 @@ appId: com.nieldm.vozkey
     id: hcUser
 - inputText: "yo"
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      id: hcTest
 - assertVisible:
     id: hcTest
     enabled: true
+- tapOn:
+    id: hcForgetHostKey
+- tapOn:
+    id: hcForgetHostKeyConfirm
+- assertVisible: "Huella olvidada"
+- runFlow: back.yaml
+# Configured: the status card and the row back to «Conexión».
+- assertNotVisible: "Sin configurar"
+- assertVisible:
+    id: hcConnectionRow
+- assertVisible: "Frases de voz"
+# Nothing tried yet: «Conectar»; mac.local does not answer, so it ends in an error with a reason.
+- tapOn:
+    id: hcConnect
+- extendedWaitUntil:
+    visible: "No se pudo conectar"
+    timeout: 20000
+- assertVisible:
+    id: hcRetry

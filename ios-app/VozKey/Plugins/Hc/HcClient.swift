@@ -33,6 +33,8 @@ enum HcError: LocalizedError, Equatable {
     case closed
     case notConfigured
     case hostKeyChanged
+    /// The shell ended before `hello`: no `hc` on the Mac.
+    case hcNotFound
     case unknownTerminal(String)
 
     var errorDescription: String? {
@@ -41,6 +43,7 @@ enum HcError: LocalizedError, Equatable {
         case .closed: String(localized: "Se cortó la conexión con hc")
         case .notConfigured: String(localized: "Falta el Mac de hc en Ajustes > Plugins")
         case .hostKeyChanged: String(localized: "La huella del Mac cambió: no me conecto")
+        case .hcNotFound: String(localized: "El Mac no tiene hc")
         case .unknownTerminal(let name): String(localized: "No encuentro la terminal «\(name)»")
         }
     }

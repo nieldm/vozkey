@@ -14,6 +14,10 @@ private struct SpotifyView: View {
     @State private var connecting = false
 
     var body: some View {
+        Section("Ajustes") { content }
+    }
+
+    @ViewBuilder private var content: some View {
         if !plugin.auth.isConfigured {
             Text("Esta compilación no tiene un client ID de Spotify. Crea una app en developer.spotify.com "
                  + "con la URI de redirección \(SpotifyConfig.redirectURI) y pon su client ID en SPOTIFY_CLIENT_ID.")

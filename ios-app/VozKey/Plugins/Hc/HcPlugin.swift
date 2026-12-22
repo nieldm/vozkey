@@ -31,21 +31,26 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
                            spanish: ["qué agentes hay"], english: ["list the agents"]),
     ]
 
-    var host = "" { didSet { context?.settings[Self.hostKey] = host.trimmingCharacters(in: .whitespaces) } }
-    var user = "" { didSet { context?.settings[Self.userKey] = user.trimmingCharacters(in: .whitespaces) } }
-    var port = 22 { didSet { context?.settings[Self.portKey] = port } }
+    var host = "" { didSet { context?.settings[Self.hostKey] = host.trimmingCharacters(in: .whitespaces); endpointChanged() } }
+    var user = "" { didSet { context?.settings[Self.userKey] = user.trimmingCharacters(in: .whitespaces); endpointChanged() } }
+    var port = 22 { didSet { context?.settings[Self.portKey] = port; endpointChanged() } }
     /// The Terminales de hc, kept current by the events while the app is active.
-    private(set) var terminals: [HcTerminal] = []
+    var terminals: [HcTerminal] = []
     /// The core's name: the Mac's hostname.
     private(set) var core = ""
-    /// The last result of connecting, for the settings screen.
-    private(set) var connectionStatus: String?
+    /// The connection as the settings screen shows it; `connection` adds «not configured».
+    var phase: HcConnection = .idle
+    /// «Probar conexión», «Copiar clave», «Olvidar huella» and saving a voice name.
+    var testState: HcActionState = .idle
+    var copyState: HcActionState = .idle
+    var forgetState: HcActionState = .idle
+    var voiceNameState: HcActionState = .idle
     /// The terminal last spoken to, for «para el agente» and «lee la respuesta».
     private(set) var lastTerminal: String?
 
-    @ObservationIgnored private var context: PluginContext?
+    @ObservationIgnored private(set) var context: PluginContext?
     @ObservationIgnored private let connector: Connector
-    @ObservationIgnored private var rpc: HcClient?
+    @ObservationIgnored var rpc: HcClient?
     @ObservationIgnored private var events: HcClient?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
@@ -75,6 +80,13 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         rpc?.close()
         rpc = nil
         context = nil
+    }
+
+    /// Another Mac: the last result no longer says anything about it.
+    private func endpointChanged() {
+        guard !testState.isRunning else { return }
+        testState = .idle
+        if case .failed = phase { phase = .idle }
     }
 
     var endpoint: HcEndpoint? {
@@ -150,41 +162,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         await context?.speak(text)
     }
 
-    /// «Probar conexión»: connects again and lists the terminals.
-    func testConnection() async {
-        rpc?.close()
-        rpc = nil
-        do {
-            let result: HcList = try await client().call("terminal.list", HcParams.Empty())
-            terminals = result.terminals
-            let agents = result.terminals.filter(\.isAgent).count
-            connectionStatus = String(localized: "Conectado a \(core): \(agents) Agentes")
-            listen()
-        } catch {
-            connectionStatus = error.localizedDescription
-        }
-    }
-
-    /// Gives a terminal its «Nombre para la voz» (label «voz»); blank removes it. nil when it worked, else the error.
-    func setVoiceName(_ name: String, of terminal: String) async -> String? {
-        do {
-            let _: HcTerminal = try await client().call("terminal.label", HcParams.Label.voice(terminal, name))
-            await refresh()
-            return nil
-        } catch {
-            return error.localizedDescription
-        }
-    }
-
-    /// «Olvidar huella»: the next connection trusts the Mac's host key again.
-    func forgetHostKey() {
-        guard let secrets = context?.secrets, let endpoint else { return }
-        try? HostKeyPins(secrets: secrets).forget(host: endpoint.host, port: endpoint.port)
-        connectionStatus = nil
-    }
-
     /// The connection for calls, opened and greeted with `hello` on first use.
-    private func client() async throws -> HcClient {
+    func client() async throws -> HcClient {
         if let rpc { return rpc }
         let client = try await open()
         rpc = client
@@ -198,7 +177,12 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     private func open() async throws -> HcClient {
         guard let context, let endpoint else { throw HcError.notConfigured }
         let client = HcClient(stream: try await connector(endpoint, context.secrets))
-        let hello: HcHello = try await client.call("hello", HcParams.Hello())
+        let hello: HcHello
+        do {
+            hello = try await client.call("hello", HcParams.Hello())
+        } catch HcError.closed {
+            throw HcError.hcNotFound
+        }
         core = hello.core.name
         return client
     }
@@ -206,18 +190,20 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// Follows the terminals' changes and says the notices, on a connection of its own.
     func listen() {
         guard events == nil, endpoint != nil, context != nil else { return }
+        if testState != .running { phase = .connecting }
         Task {
             do {
                 let client = try await open()
                 events = client
                 let snapshot: HcSubscribed = try await client.call("events.subscribe", HcParams.Empty())
                 terminals = snapshot.terminals
+                phase = .connected(at: Date())
                 for await (method, params) in client.notifications where method == "event" {
                     guard let event = try? JSONDecoder().decode(HcEvent.self, from: params) else { continue }
                     await apply(event)
                 }
             } catch {
-                connectionStatus = error.localizedDescription
+                if testState != .running { phase = .failed(HcProblem.from(error)) }
             }
             events = nil
         }
@@ -248,7 +234,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         }
     }
 
-    private func refresh() async {
+    func refresh() async {
         if let list: HcList = try? await client().call("terminal.list", HcParams.Empty()) { terminals = list.terminals }
     }
 

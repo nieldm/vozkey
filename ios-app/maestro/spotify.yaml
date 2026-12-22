@@ -1,5 +1,5 @@
-# «Spotify», in the release list of Ajustes > Plugins and off by default: turned on in a build
-# without SPOTIFY_CLIENT_ID it explains how to configure it, and lists «Pon… en Spotify».
+# «Spotify», in the release list of Ajustes > Plugins and off by default: turned on it offers
+# «Conectar con Spotify» (the app has its client ID), and lists «Pon… en Spotify» in «Frases de voz».
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -18,12 +18,12 @@ appId: com.nieldm.vozkey
 - tapOn:
     id: plugin-spotify
 - assertNotVisible:
-    id: spotifyNotConfigured
+    id: spotifyConnect
 - tapOn:
     id: pluginToggle
     point: "90%,50%"
+- assertVisible:
+    id: spotifyConnect
+- tapOn:
+    id: pluginPhrases
 - assertVisible: "Pon… en Spotify"
-- scrollUntilVisible:
-    element:
-      id: spotifyNotConfigured
-- assertVisible: ".*vozkey://spotify-callback.*"

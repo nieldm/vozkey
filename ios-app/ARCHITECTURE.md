@@ -58,11 +58,12 @@ VozKey/
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
-               Hc/ (the «hc» plugin: HcPlugin, HcPluginView, HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
+               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
+               HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers))
   Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; BackupView (export and import `.vozkey`); PluginsView;
-               PhrasesEditor (the phrases of a built-in or plugin command)
+               PluginPhrasesView (a plugin's «Frases de voz»), PhrasesEditor (the phrases of a built-in or plugin command)
 Shared/        what the Live Activity extension also compiles
 LiveActivity/  the extension
 ```

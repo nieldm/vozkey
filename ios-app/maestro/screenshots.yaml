@@ -187,8 +187,11 @@ appId: com.nieldm.vozkey
     point: "90%,50%"
 - takeScreenshot: 36-plugin-respuesta-hablada
 - tapOn:
+    id: pluginPhrases
+- tapOn:
     id: pluginCommand-time
 - takeScreenshot: 37-plugin-frases
+- runFlow: back.yaml
 - runFlow: back.yaml
 - runFlow: back.yaml
 - tapOn:
