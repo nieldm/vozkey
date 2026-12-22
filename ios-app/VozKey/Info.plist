@@ -23,6 +23,17 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.nieldm.vozkey.spotify</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>vozkey</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
@@ -33,6 +44,8 @@
 	<string>El dictado se procesa en el iPhone y no sale de él.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>SpotifyClientID</key>
+	<string>$(SPOTIFY_CLIENT_ID)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>VT323-Regular.ttf</string>
