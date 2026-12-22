@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Paste or type a text and send it to the active target as it is (no commands, no abbreviations).
+/// Paste or type a text and send it to the active target as it is (no commands, no abbreviations). It is kept in the Historial like a dictation.
 struct PasteView: View {
     @Environment(\.theme) private var theme
     let link: VozKeyLink
@@ -54,12 +54,15 @@ struct PasteView: View {
     private func send() {
         focused = false
         let toSend = text
+        let entry = HistoryStore.shared.record(toSend)
         Task {
             do {
                 status = String(localized: "Enviando…")
                 try await link.send(text: toSend)
+                HistoryStore.shared.mark(entry, sent: true)
                 status = String(localized: "Enviado")
             } catch {
+                HistoryStore.shared.mark(entry, sent: false, error: error.localizedDescription)
                 status = error.localizedDescription
             }
         }
