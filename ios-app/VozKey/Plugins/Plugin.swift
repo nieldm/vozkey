@@ -44,6 +44,9 @@ struct PluginVoiceCommand: Hashable, Sendable {
     var title: String
     var spanish: [String]
     var english: [String]
+    /// The words said before the phrase are its argument «text», not dictation: «pon Rosalía en
+    /// Spotify» runs the command with «pon Rosalía» and types nothing.
+    var takesText = false
 
     /// Names the command in the saved phrases: its action and arguments, unique in its plugin.
     var key: String {

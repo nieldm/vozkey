@@ -56,6 +56,7 @@ VozKey/
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles
   Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginRegistry (and PluginStore),
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
+               SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
                Hc/ (the «hc» plugin: HcPlugin, HcPluginView, HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers))
