@@ -69,6 +69,22 @@ struct CommandLexicon: Equatable, Sendable {
         var command: VoiceCommand
         /// The text before the phrase goes to the action as «text» (`PluginVoiceCommand.takesText`).
         var takesText = false
+        /// `PluginVoiceCommand.leadingVerbs`.
+        var leadingVerbs: [String] = []
+        /// `PluginVoiceCommand.maxTextLength`.
+        var maxTextLength: Int?
+
+        /// Whether `text`, the words before the phrase, may be this command's argument.
+        func accepts(_ text: String) -> Bool {
+            guard takesText else { return true }
+            if let maxTextLength, text.count > maxTextLength { return false }
+            guard !leadingVerbs.isEmpty else { return true }
+            let spoken = VoiceCommand.fold(text).split(separator: " ")
+            return leadingVerbs.contains { verb in
+                let words = VoiceCommand.fold(verb).split(separator: " ")
+                return spoken.count > words.count && Array(spoken.prefix(words.count)) == words
+            }
+        }
     }
 
     /// The grammars a dictation language speaks: Automático hears Spanish and English; the
@@ -88,7 +104,8 @@ struct CommandLexicon: Equatable, Sendable {
             plugins.voiceCommands(of: plugin.id).flatMap { command in
                 grammars.flatMap { command[grammar: $0] }
                     .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-                    .map { PluginPhrase(phrase: $0, command: .plugin(plugin.id, command.action, args: command.args), takesText: command.takesText) }
+                    .map { PluginPhrase(phrase: $0, command: .plugin(plugin.id, command.action, args: command.args), takesText: command.takesText,
+                                          leadingVerbs: command.leadingVerbs, maxTextLength: command.maxTextLength) }
             }
         }
         return CommandLexicon(phrases: store.phrases(for: language), grammars: grammars, plugins: spoken)

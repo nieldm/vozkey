@@ -36,6 +36,9 @@ extension VoiceCommand {
         return String(text[prefix.upperBound...])
     }
 
+    /// Starts with «dile a» or «dile al agente».
+    static func isDirected(_ text: String) -> Bool { directedWords(text) != nil || agentWords(text) != nil }
+
     private static let agentPrefix = #"^\s*(d[ií](le\s+al|lial)\s+agente|tell\s+(the\s+)?agent)[\s,]+"#
     private static let directedPrefix = #"^\s*d[ií](le\s+a|lia)l?\s+"#
 
