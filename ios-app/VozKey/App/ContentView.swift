@@ -3,17 +3,18 @@ import SwiftUI
 enum Screen: Hashable { case settings, paste, history, targets, pad, boardLog }
 
 struct ContentView: View {
-    @Environment(\.theme) private var theme
+    @Environment(\.theme) var theme
     @Environment(\.scenePhase) private var scenePhase
     let link: VozKeyLink
     let dictation: Dictation
-    @State private var status = ""
+    @State var status = ""
     @State private var runner: CommandRunner
     @State private var correcting = false
-    @State private var activity = DictationActivity()
+    @State var activity = DictationActivity()
     @State private var path: [Screen] = []
     @State private var showingMando = false
-    @State private var ayudante = Ayudante.shared
+    @State var ayudante = Ayudante.shared
+    @State var clearUndo = ClearUndo()
 
     init(link: VozKeyLink, dictation: Dictation) {
         self.link = link
@@ -90,10 +91,7 @@ struct ContentView: View {
             }
 
             HStack {
-                Text(status)
-                    .font(theme.fonts.caption)
-                    .foregroundStyle(theme.palette.secondaryText)
-                    .accessibilityIdentifier("status")
+                statusLine
                 Spacer()
                 if dictation.phase == .idle { LatencyLabel(latency: dictation.lastLatency) }
                 if dictation.phase == .idle, !runner.lastSent.isEmpty {
@@ -122,6 +120,7 @@ struct ContentView: View {
             PluginRegistry.shared.outputs = runner.pluginOutputs { status = $0 }
             startFromIntent()
             #if DEBUG
+            clearDemo()
             if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteDemo"), !DemoAyudanteModel.asked {
                 DemoAyudanteModel.asked = true
                 Task { await askAyudante("¿Cómo pulso intro?", "VozKey, ¿cómo pulso intro?") }
@@ -161,7 +160,7 @@ struct ContentView: View {
 
     private var placeholder: String {
         switch link.state {
-        case .ready: String(localized: "Toca el micrófono y habla. Al final puedes decir «enviar», «intro» o un atajo.")
+        case .ready: String(localized: "Toca el micrófono y habla. Al final puedes decir «enviar», «intro», «VozKey borrar» o un atajo.")
         case .bluetoothOff: String(localized: "Activa el Bluetooth para conectar con VozKey.")
         case .searching, .connecting: String(localized: "Enciende la placa VozKey. La app se conecta sola.")
         }
@@ -179,27 +178,10 @@ struct ContentView: View {
         }
     }
 
-    /// Spoken commands while listening. Except "borrar", the text heard before the command is sent first.
-    private func handle(_ commands: [VoiceCommand], _ text: String) {
-        activity.update(transcript: "")
-        if commands == [.clear], ayudante.pending != nil {
-            ayudante.cancel()
-            status = String(localized: "Cancelado")
-            return
-        }
-        if commands == [.clear] {
-            HistoryStore.shared.record(.clear)
-            status = String(localized: "Borrado")
-            activity.command(status, symbol: "trash")
-            return
-        }
-        Task { await dispatch(commands, text) }
-    }
-
     /// Sends `text` and runs `commands`. A leading «dile a <objetivo>» sends both to that target and
     /// leaves the active one alone. False when nothing went out: an unknown target, no text or an error.
     @discardableResult
-    private func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
+    func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
         // The Ayudante's card is up: «sí» runs its command and «no» closes it.
         if ayudante.pending != nil, let yes = Ayudante.confirmation(text) {
             if yes { confirmAyudante() } else { ayudante.cancel() }
@@ -261,6 +243,8 @@ struct ContentView: View {
         case .stop:
             status = String(localized: "Terminado")
             activity.end(success: true, message: status)
+        case .undo:
+            status = command.doneMessage
         case .send, .clear:
             status = String(localized: "Enviado, sigo escuchando…")
             activity.command(String(localized: "Enviado"), symbol: "paperplane.fill")

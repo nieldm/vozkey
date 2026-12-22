@@ -4,8 +4,10 @@ import Foundation
 enum VoiceCommand: Codable, Hashable, Sendable {
     /// "enviar": send what was heard so far and keep listening.
     case send
-    /// "borrar": discard what was heard so far.
+    /// «VozKey borrar»: discard what was heard so far (it can be undone, see `ClearUndo`).
     case clear
+    /// «deshacer», said alone: bring back what the last «VozKey borrar» discarded.
+    case undo
     /// "intro" / "escape": send what was heard, then that key.
     case key(VozKeyProtocol.SpecialKey)
     /// "cambiar a" / "switch to <target>": send what was heard, then switch the active target.
@@ -72,12 +74,14 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         }.map(\.element)
         // Built-in phrases, longest first. Those of several words go before "cambiar a", as
         // "dejar de escuchar" always did; single words after, so "cambiar a mac enviar" names "mac enviar".
-        let builtins = lexicon.phrases.flatMap { kind, list in kind.command.map { command in list.map { ($0, command) } } ?? [] }
-            .sorted { $0.0.count > $1.0.count }
-        // «VozKey, …» is a question for the Ayudante: only «enviar» and «parar» end it, so a command it
-        // asks about («¿cómo pulso intro?») is never run by being named.
+        if isUndo(trimmed, lexicon: lexicon) { return (.undo, "", lead..<(lead + trimmed.count)) }
+        let builtins = lexicon.phrases.flatMap { kind, list in
+            kind.command.map { command in command == .undo ? [] : list.map { ($0, command) } } ?? []
+        }.sorted { $0.0.count > $1.0.count }
+        // «VozKey, …» is a question for the Ayudante: only «enviar», «parar» and «VozKey borrar» end it, so a
+        // command it asks about («¿cómo pulso intro?») is never run by being named. «VozKey borrar» alone clears.
         if Ayudante.isTriggered(trimmed, lexicon: lexicon) {
-            return tailMatch(builtins.filter { $0.1 == .send || $0.1 == .stop }, in: trimmed, words: spokenWords, lead: lead)
+            return tailMatch(builtins.filter { [.send, .stop, .clear].contains($0.1) }, in: trimmed, words: spokenWords, lead: lead)
         }
         let candidates = ordered.map { ($0.phrase, VoiceCommand.shortcut($0)) }
             + builtins.filter { $0.0.contains(" ") }
@@ -109,6 +113,11 @@ enum VoiceCommand: Codable, Hashable, Sendable {
             return (.plugin(id, action, args: args.merging(["text": m.before]) { $1 }), "", lead..<m.span.upperBound)
         }
         return nil
+    }
+
+    /// «deshacer» only counts said alone, so a dictation that ends in the word keeps it.
+    private static func isUndo(_ trimmed: String, lexicon: CommandLexicon) -> Bool {
+        !trimmed.isEmpty && (lexicon.phrases[.undo] ?? []).contains { fold($0) == fold(trimmed) }
     }
 
     /// The first candidate whose phrase is the last words of `trimmed`, compared without case, accents or punctuation.
@@ -156,6 +165,7 @@ enum VoiceCommand: Codable, Hashable, Sendable {
     var doneMessage: String {
         switch self {
         case .clear: String(localized: "Borrado")
+        case .undo: String(localized: "Restaurado")
         case .shortcut(let shortcut): shortcut.phrase
         case .plugin: phrase()
         case .switchTo: String(localized: "Destino cambiado")
@@ -210,6 +220,7 @@ extension VoiceCommand {
         switch self {
         case .send: return builtin(.send)
         case .clear: return builtin(.clear)
+        case .undo: return builtin(.undo)
         case .stop: return builtin(.stop)
         case .key(.enter): return builtin(.enter)
         case .key(.escape): return builtin(.escape)
@@ -220,11 +231,11 @@ extension VoiceCommand {
         }
     }
 
-    /// Running it again from the Historial does something: «enviar», «borrar» and «parar» only act on a dictation.
+    /// Running it again from the Historial does something: «enviar», «borrar», «deshacer» and «parar» only act on a dictation.
     var canRepeat: Bool {
         switch self {
         case .key, .switchTo, .shortcut, .plugin: true
-        case .send, .clear, .stop: false
+        case .send, .clear, .undo, .stop: false
         }
     }
 }

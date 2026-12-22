@@ -1,0 +1,29 @@
+# «VozKey borrar» (#60): after a clear the status line offers «Borrado · Deshacer», which brings the text
+# back, and the Historial keeps the cleared text with Copiar and Volver a enviar.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyClearDemo: "YES"
+- assertVisible:
+    id: undoClear
+- assertVisible: "Borrado · Deshacer"
+- tapOn:
+    id: undoClear
+- assertVisible: "Restaurado"
+- tapOn:
+    id: menuButton
+- tapOn: "Historial"
+- assertVisible: "Texto de prueba que se borró por error"
+- tapOn:
+    text: "vozkey borrar"
+- assertVisible:
+    id: historyClearedText
+- assertVisible:
+    id: historyResendCleared
+- tapOn:
+    id: historyCopyCleared
+- assertVisible: "Copiado"

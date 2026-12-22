@@ -198,6 +198,12 @@ final class Dictation {
         try session.setActive(true, options: .notifyOthersOnDeactivation)
     }
 
+    /// Deshacer: puts back `text`, which a «VozKey borrar» took, before what was heard since.
+    func restore(_ text: String) {
+        guard phase == .listening, !text.isEmpty else { return }
+        finalized = text + (finalized.isEmpty ? "" : " " + finalized)
+    }
+
     private func handleCommand() {
         guard let (commands, before, _) = VoiceCommand.parseChain(finalized) else { return }
         finalized = ""

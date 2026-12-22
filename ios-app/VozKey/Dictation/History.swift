@@ -14,6 +14,8 @@ struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
     var command: VoiceCommand?
     /// The target of a «dile a», when it was not the active one.
     var target: UInt8?
+    /// What a «VozKey borrar» discarded, to copy or send it later. nil in entries saved before #60.
+    var cleared: String?
 }
 
 /// Kept on the phone only, in a file of its own that each change appends to. Newest first.
@@ -60,9 +62,10 @@ final class HistoryStore {
     }
 
     /// A Comando de voz that already ran: sent, or failed with `error`.
-    func record(_ command: VoiceCommand, target: UInt8? = nil, error: String? = nil) {
+    func record(_ command: VoiceCommand, target: UInt8? = nil, error: String? = nil, cleared: String? = nil) {
+        let cleared = cleared?.trimmingCharacters(in: .whitespacesAndNewlines)
         save(.put(HistoryEntry(text: command.phrase(), state: error == nil ? .sent : .failed,
-                               error: error, command: command, target: target)))
+                               error: error, command: command, target: target, cleared: cleared?.isEmpty == false ? cleared : nil)))
     }
 
     func mark(_ id: UUID?, sent: Bool, error: String? = nil) {

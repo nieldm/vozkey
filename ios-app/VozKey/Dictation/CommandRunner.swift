@@ -136,7 +136,7 @@ final class CommandRunner {
             // The text before "parar" was already sent. What the mic caught after it is a breath or
             // noise that a local model turns into "Uh", so it is dropped.
             _ = await stopDictation()
-        case .send, .clear, .shortcut:
+        case .send, .clear, .undo, .shortcut:
             break
         case .key(let key):
             try await link.send(key: key)

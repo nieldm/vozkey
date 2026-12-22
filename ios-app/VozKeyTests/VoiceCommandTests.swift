@@ -14,9 +14,8 @@ struct VoiceCommandTests {
     }
 
     @Test func clear() {
-        #expect(VoiceCommand.parse("esto no vale borrar")?.command == .clear)
-        #expect(VoiceCommand.parse("me equivoqué cancelar")?.command == .clear)
-        #expect(VoiceCommand.parse("otra vez, cancela.")?.command == .clear)
+        #expect(VoiceCommand.parse("esto no vale VozKey borrar")?.command == .clear)
+        #expect(VoiceCommand.parse("esto no vale, vozkey borrar.")?.before == "esto no vale")
     }
 
     @Test func commandAlone() {
@@ -79,7 +78,7 @@ struct VoiceCommandHighlightTests {
     @Test func chainStopsAtSwitchAndClear() {
         #expect(VoiceCommand.parseChain("hola cambiar a Mac intro", shortcuts: [])?.commands == [.switchTo("Mac intro")])
         #expect(VoiceCommand.parseChain("hola cambiar a Mac", shortcuts: [])?.commands == [.switchTo("Mac")])
-        #expect(VoiceCommand.parseChain("hola borrar enviar", shortcuts: [])?.commands == [.send])
+        #expect(VoiceCommand.parseChain("hola vozkey borrar enviar", shortcuts: [])?.commands == [.send])
         #expect(VoiceCommand.parseChain("hola intro escape", shortcuts: [])?.commands == [.key(.enter), .key(.escape)])
     }
 
