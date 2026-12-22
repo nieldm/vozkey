@@ -167,6 +167,8 @@ final class CommandRunner {
             speaker.speak(text, rate: rate)
         }, show: show, locale: { DictationSettings.shared.language.locale }, lastDictation: { [history] in
             history.items.first { $0.command == nil }?.text
+        }, huecoNames: { [weak self] in
+            self?.board().targets.map(\.name).filter { !$0.isEmpty } ?? []
         })
     }
 

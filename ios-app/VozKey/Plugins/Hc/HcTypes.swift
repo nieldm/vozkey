@@ -39,15 +39,17 @@ struct HcTerminal: Decodable, Equatable {
     var status: HcStatus?
     var foreground: Foreground?
 
+    /// The name the user gave it for the voice: the label «voz» (`hc label t7 voz=tests`).
+    var voiceName: String? { labels["voz"].flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } }
     /// Herdr's place for it: «vozkey / tab 2».
     var place: String? { labels["where"] }
     /// The machine it runs on, nil for the core's own.
     var machine: String? { address.contains("/") ? String(address.split(separator: "/")[0]) : nil }
     /// It runs an Agente: the program reports its status.
     var isAgent: Bool { state == "live" && status != nil }
-    /// How it is said aloud: its name, else its place, else its title, else its address.
+    /// How it is said aloud: its voice name, else its name, else its place, else its title, else its address.
     var spokenName: String {
-        [name, place, title].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? address
+        [voiceName, name, place, title].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? address
     }
 }
 
@@ -101,6 +103,16 @@ enum HcParams {
     struct Send: Encodable {
         var terminal: String
         var text: String
+    }
+    /// `terminal.label`: an empty value removes the label.
+    struct Label: Encodable {
+        var terminal: String
+        var labels: [String: String]
+
+        /// Sets «voz» to `name`, or removes it when `name` is blank.
+        static func voice(_ terminal: String, _ name: String) -> Label {
+            Label(terminal: terminal, labels: ["voz": name.trimmingCharacters(in: .whitespaces)])
+        }
     }
     struct Read: Encodable {
         var terminal: String

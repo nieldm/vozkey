@@ -53,20 +53,48 @@ private struct HcPluginView: View {
         Button("Olvidar huella del Mac", systemImage: "key.slash") { plugin.forgetHostKey() }
             .disabled(plugin.endpoint == nil)
             .accessibilityIdentifier("hcForgetHostKey")
+        if !machines.isEmpty { footer }
         ForEach(machines, id: \.name) { machine in
             VStack(alignment: .leading, spacing: 4) {
                 Text(machine.name).font(.headline)
                 ForEach(machine.agents, id: \.address) { agent in
                     LabeledContent(agent.spokenName, value: HcSpeech.stateWord(agent.status?.state ?? "", english: false))
                         .font(.caption)
+                    VoiceNameField(plugin: plugin, agent: agent)
+                    if let hueco = plugin.clashes[agent.address] {
+                        Label("«dile a \(agent.spokenName)» va al hueco «\(hueco)»: di «dile al agente \(agent.spokenName)» o dale otro nombre para la voz",
+                              systemImage: "exclamationmark.triangle")
+                            .font(.caption).accessibilityIdentifier("hcClash-\(agent.address)")
+                    }
                 }
             }
         }
+    }
+
+    private var footer: some View {
+        Text("Desde el Mac: hc label t7 voz=tests").font(.caption).foregroundStyle(.secondary)
     }
 
     /// The Agentes by machine, the Mac first.
     private var machines: [(name: String, agents: [HcTerminal])] {
         let groups = Dictionary(grouping: plugin.terminals.filter(\.isAgent)) { $0.machine ?? plugin.core }
         return groups.keys.sorted { ($0 == plugin.core ? "" : $0) < ($1 == plugin.core ? "" : $1) }.map { ($0, groups[$0] ?? []) }
+    }
+}
+
+/// «Nombre para la voz» of one Agente: saved as its label «voz» when the field is submitted.
+private struct VoiceNameField: View {
+    let plugin: HcPlugin
+    let agent: HcTerminal
+    @State private var name = ""
+    @State private var error: String?
+
+    var body: some View {
+        TextField("Nombre para la voz", text: $name)
+            .textInputAutocapitalization(.never).autocorrectionDisabled().font(.caption)
+            .onAppear { name = agent.voiceName ?? "" }
+            .onSubmit { Task { error = await plugin.setVoiceName(name, of: agent.address) } }
+            .accessibilityIdentifier("hcVoiceName-\(agent.address)")
+        if let error { Text(error).font(.caption).foregroundStyle(.red) }
     }
 }

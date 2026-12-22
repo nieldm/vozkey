@@ -29,6 +29,14 @@ extension VoiceCommand {
         return String(text[prefix.upperBound...])
     }
 
+    /// All the words after a leading «dile al agente» or «tell agent»: always for a plugin, never a hueco.
+    static func agentWords(_ text: String) -> String? {
+        guard let prefix = text.range(of: agentPrefix, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive])
+        else { return nil }
+        return String(text[prefix.upperBound...])
+    }
+
+    private static let agentPrefix = #"^\s*(d[ií](le\s+al|lial)\s+agente|tell\s+(the\s+)?agent)[\s,]+"#
     private static let directedPrefix = #"^\s*d[ií](le\s+a|lia)l?\s+"#
 
     static func directed(_ text: String, targets: [VozKeyProtocol.Target],

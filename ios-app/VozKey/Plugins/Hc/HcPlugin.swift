@@ -82,6 +82,9 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         return HcEndpoint(host: host, user: user, port: port)
     }
 
+    /// The Agentes whose name is also a hueco's, by address, with that hueco.
+    var clashes: [String: String] { HcSpeech.clashes(terminals, huecos: context?.huecoNames ?? []) }
+
     private var english: Bool { context?.locale.language.languageCode == .english }
 
     /// The `authorized_keys` line of this iPhone's key; made the first time.
@@ -159,6 +162,17 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
             listen()
         } catch {
             connectionStatus = error.localizedDescription
+        }
+    }
+
+    /// Gives a terminal its «Nombre para la voz» (label «voz»); blank removes it. nil when it worked, else the error.
+    func setVoiceName(_ name: String, of terminal: String) async -> String? {
+        do {
+            let _: HcTerminal = try await client().call("terminal.label", HcParams.Label.voice(terminal, name))
+            await refresh()
+            return nil
+        } catch {
+            return error.localizedDescription
         }
     }
 

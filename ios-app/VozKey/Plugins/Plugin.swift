@@ -103,6 +103,8 @@ struct PluginContext {
     var locale: Locale { outputs().locale() }
     /// The last dictated text in the Historial, if any.
     var lastDictation: String? { outputs().lastDictation() }
+    /// The names of the board's huecos: a «dile a» with one of them goes to the hueco, not to a plugin.
+    var huecoNames: [String] { outputs().huecoNames() }
 }
 
 /// The app's side of `PluginContext`: where its outputs go and what it may read. Until the main
@@ -113,4 +115,5 @@ struct PluginOutputs {
     var show: (String) -> Void = { _ in }
     var locale: () -> Locale = { .current }
     var lastDictation: () -> String? = { nil }
+    var huecoNames: () -> [String] = { [] }
 }

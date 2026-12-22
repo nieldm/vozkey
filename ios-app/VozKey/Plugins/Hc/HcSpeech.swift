@@ -29,7 +29,7 @@ enum HcSpeech {
 
     /// The names a terminal answers to: its name, its place and the project in it, its title, its address.
     static func names(of terminal: HcTerminal) -> Set<String> {
-        var names = [terminal.name, terminal.place, terminal.title, terminal.address,
+        var names = [terminal.voiceName, terminal.name, terminal.place, terminal.title, terminal.address,
                      terminal.place?.components(separatedBy: " / ").first,
                      terminal.address.split(separator: "/").last.map(String.init)].compactMap { $0 }.map(fold)
         // «t7» is often heard as «t 7».
@@ -37,10 +37,12 @@ enum HcSpeech {
         return Set(names.filter { !$0.isEmpty })
     }
 
-    /// The terminals that `spoken` names; Agentes first when a name fits several.
+    /// The terminals that `spoken` names: by voice name first, then by any name; Agentes first when a name fits several.
     static func matches(_ spoken: String, in terminals: [HcTerminal]) -> [HcTerminal] {
         let key = fold(spoken)
-        let found = terminals.filter { $0.state == "live" && names(of: $0).contains(key) }
+        let live = terminals.filter { $0.state == "live" }
+        let byVoice = live.filter { $0.voiceName.map(fold) == key }
+        let found = byVoice.isEmpty ? live.filter { names(of: $0).contains(key) } : byVoice
         let agents = found.filter(\.isAgent)
         return agents.isEmpty ? found : agents
     }
@@ -96,6 +98,16 @@ enum HcSpeech {
         let answer = block.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return answer.count > limit ? String(answer.prefix(limit)) + "…" : answer
+    }
+
+    /// The terminals a plain «dile a» would not reach, by address, with the hueco that takes their name.
+    static func clashes(_ terminals: [HcTerminal], huecos: [String]) -> [String: String] {
+        var found: [String: String] = [:]
+        for terminal in terminals where terminal.state == "live" {
+            let names = names(of: terminal)
+            if let hueco = huecos.first(where: { names.contains(fold($0)) }) { found[terminal.address] = hueco }
+        }
+        return found
     }
 
     /// The spoken notice of a new status: done, blocked or error, nil for the others.

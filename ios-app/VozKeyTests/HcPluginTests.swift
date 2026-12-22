@@ -39,6 +39,45 @@ struct HcPluginTests {
         #expect(HcSpeech.request("mac hola", terminals: terminals, english: false) == nil)
     }
 
+    @Test func dileAlAgenteAlwaysNamesAnAgente() {
+        #expect(VoiceCommand.agentWords("Dile al agente vozkey, corre los tests") == "vozkey, corre los tests")
+        #expect(VoiceCommand.agentWords("dilial agente api para") == "api para")
+        #expect(VoiceCommand.agentWords("tell the agent api read") == "api read")
+        #expect(VoiceCommand.agentWords("dile a Mac hola") == nil)
+        #expect(VoiceCommand.agentWords("dile a la gente hola") == nil)
+        let words = VoiceCommand.agentWords("dile al agente api lee") ?? ""
+        #expect(HcSpeech.request(words, terminals: terminals, english: false) == .read(terminal: "work/t1"))
+    }
+
+    @Test func anAgenteNamedLikeAHuecoIsFlagged() {
+        let clashes = HcSpeech.clashes(terminals, huecos: ["Mac", "API", "Vozkey tab dos"])
+        #expect(clashes == ["work/t1": "API", "t12": "Vozkey tab dos"])
+        #expect(HcSpeech.clashes(terminals, huecos: ["old"]).isEmpty)
+    }
+
+    @Test func theVoiceLabelIsMatchedFirst() {
+        var named = terminals
+        named[0].labels["voz"] = "api"
+        // «api» is work/t1's name, but t7's voice name wins.
+        #expect(HcSpeech.matches("api", in: named).map(\.address) == ["t7"])
+        #expect(named[0].spokenName == "api")
+        #expect(HcSpeech.matches("lets vr vibe unity", in: named).map(\.address) == ["t7"])
+        named[0].labels["voz"] = "  "
+        #expect(named[0].voiceName == nil)
+        named[0].labels["voz"] = "tests"
+        #expect(HcSpeech.clashes(named, huecos: ["Tests"]) == ["t7": "Tests"])
+    }
+
+    @Test func theVoiceLabelIsSetAndRemoved() throws {
+        func json(_ label: HcParams.Label) throws -> String {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            return String(decoding: try encoder.encode(label), as: UTF8.self)
+        }
+        #expect(try json(.voice("t7", " tests ")) == #"{"labels":{"voz":"tests"},"terminal":"t7"}"#)
+        #expect(try json(.voice("work/t1", "")) == #"{"labels":{"voz":""},"terminal":"work\/t1"}"#)
+    }
+
     @Test func aNameOfSeveralAgentsIsRefused() {
         let two = terminals + [Self.terminal("t20", place: "vozkey / tab 9")]
         guard case .refuse(let answer) = HcSpeech.request("vozkey hola", terminals: two, english: false) else {

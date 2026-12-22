@@ -186,6 +186,12 @@ struct ContentView: View {
     private func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
         var message = text
         var target: UInt8?
+        if let words = VoiceCommand.agentWords(text) {
+            guard let claim = PluginRegistry.shared.claimDirected(words) else {
+                return refuse(text, String(localized: "No encuentro ese Agente"))
+            }
+            return await performPlugin(claim.id, claim.action, claim.args, text)
+        }
         if let directed = VoiceCommand.directed(text, targets: link.targets) {
             if directed.target == nil, let words = VoiceCommand.directedWords(text),
                let claim = PluginRegistry.shared.claimDirected(words) {
