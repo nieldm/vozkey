@@ -74,6 +74,11 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         // "dejar de escuchar" always did; single words after, so "cambiar a mac enviar" names "mac enviar".
         let builtins = lexicon.phrases.flatMap { kind, list in kind.command.map { command in list.map { ($0, command) } } ?? [] }
             .sorted { $0.0.count > $1.0.count }
+        // «VozKey, …» is a question for the Ayudante: only «enviar» and «parar» end it, so a command it
+        // asks about («¿cómo pulso intro?») is never run by being named.
+        if Ayudante.isTriggered(trimmed) {
+            return tailMatch(builtins.filter { $0.1 == .send || $0.1 == .stop }, in: trimmed, words: spokenWords, lead: lead)
+        }
         let candidates = ordered.map { ($0.phrase, VoiceCommand.shortcut($0)) }
             + builtins.filter { $0.0.contains(" ") }
         if let m = tailMatch(candidates, in: trimmed, words: spokenWords, lead: lead) { return m }

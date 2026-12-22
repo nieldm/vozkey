@@ -151,7 +151,9 @@ final class Dictation {
         }
         let overNoise = DictationSettings.shared.overNoise
         let language = DictationSettings.shared.language.code
-        let vocabulary = PostProcessor.shared.vocabulary
+        // The Ayudante's name, so «VozKey, …» is heard as one word.
+        let vocabulary = PostProcessor.shared.vocabulary.contains("VozKey") ? PostProcessor.shared.vocabulary
+            : PostProcessor.shared.vocabulary + ["VozKey"]
         let (chunks, continuation) = AsyncStream<[Float]>.makeStream()
         samplesContinuation = continuation
         samplesTask = Task { [weak self] in

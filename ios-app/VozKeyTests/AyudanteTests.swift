@@ -1,0 +1,184 @@
+import Foundation
+import Testing
+@testable import VozKey
+
+final class FakeAyudanteModel: AyudanteModel {
+    var unavailableReason: String?
+    var reply: String?
+    private(set) var asked: [(question: String, instructions: String)] = []
+
+    init(reply: String?, unavailable: String? = nil) {
+        self.reply = reply
+        unavailableReason = unavailable
+    }
+
+    func reply(to question: String, instructions: String) async -> String? {
+        asked.append((question, instructions))
+        return reply
+    }
+}
+
+struct AyudanteTests {
+    let storage = InMemoryStorage()
+    let lexicon = CommandLexicon(phrases: VoiceCommandStore(storage: InMemoryStorage()).phrases(for: .spanish), grammars: [.spanish])
+    let cerrar = Shortcut(phrase: "cerrar app", steps: [.keys([KeyCombo(modifiers: KeyCombo.gui, key: 0x14)])])
+
+    func registry() -> PluginRegistry {
+        let r = PluginRegistry(plugins: [SpotifyPlugin()], store: PluginStore(storage: storage), storage: storage,
+                               secrets: { _ in InMemorySecretStore() })
+        r.setActive("spotify", true)
+        return r
+    }
+
+    func catalog() throws -> AyudanteCatalog {
+        AyudanteCatalog.build(lexicon: lexicon, shortcuts: [cerrar], plugins: registry(), padButtons: PadButton.defaults,
+                              targets: [try CommandRunnerTests.target(0, name: "Mac"), try CommandRunnerTests.target(1)])
+    }
+
+    // MARK: Trigger
+
+    @Test(arguments: ["VozKey, ¿cómo pongo música?", "voz key cómo pongo música", "Boskey, cómo pongo música",
+                      "voskey cómo pongo música", "Voz qui, cómo pongo música", "vozkey: cómo pongo música"])
+    func theNameAndItsMishearingsAsk(_ text: String) {
+        #expect(Ayudante.question(in: text)?.hasPrefix("cómo pongo música") == true)
+    }
+
+    @Test func englishAsksToo() {
+        #expect(Ayudante.question(in: "VozKey, how do I play music?") == "how do I play music?")
+    }
+
+    @Test(arguments: ["le dije a VozKey que pare", "hola vozkey", "el bosque está lejos", "voces que oigo", "vozkeys"])
+    func onlyAtTheStartAndAsAWord(_ text: String) {
+        #expect(Ayudante.question(in: text) == nil)
+    }
+
+    @Test func theNameAloneAsksNothing() {
+        #expect(Ayudante.question(in: "VozKey.") == "")
+    }
+
+    @Test func aQuestionRunsNoCommandItNamesButEnviarEndsIt() {
+        let spotify = CommandLexicon.for(.spanish, store: VoiceCommandStore(storage: InMemoryStorage()), plugins: registry())
+        #expect(VoiceCommand.match("VozKey, cómo pulso intro", shortcuts: [cerrar], lexicon: spotify) == nil)
+        #expect(VoiceCommand.match("VozKey, pon Malamente en spotify", shortcuts: [cerrar], lexicon: spotify) == nil)
+        #expect(VoiceCommand.match("VozKey cómo cierro la cerrar app", shortcuts: [cerrar], lexicon: spotify) == nil)
+        #expect(VoiceCommand.match("VozKey, cómo pulso intro enviar", shortcuts: [cerrar], lexicon: spotify)?.command == .send)
+    }
+
+    @Test(arguments: [("sí", true), ("Sí.", true), ("yes", true), ("no", false), ("No.", false), ("cancela", false)])
+    func yesAndNo(_ said: String, _ expected: Bool) {
+        #expect(Ayudante.confirmation(said) == expected)
+    }
+
+    @Test func otherWordsConfirmNothing() {
+        #expect(Ayudante.confirmation("sí, pero luego") == nil)
+    }
+
+    // MARK: Catalog
+
+    @Test func theCatalogHoldsWhatIsOn() throws {
+        let c = try catalog()
+        #expect(c.entry("enter")?.command == .key(.enter))
+        #expect(c.entry("enter")?.phrase == "intro / enter")
+        #expect(c.entry("a1")?.command == .shortcut(cerrar))
+        #expect(c.entries.contains { $0.command == .switchTo("Mac") })
+        #expect(c.entries.filter { if case .switchTo = $0.command { true } else { false } }.count == 1) // a hueco without a name is left out
+        let search = try #require(c.entries.first { $0.takesText })
+        #expect(search.phrase.hasSuffix("<texto> en spotify"))
+        #expect(c.phrasesOnly.map(\.phrase).contains("enviar"))
+        #expect(!c.entries.contains { $0.command == .send || $0.command == .stop || $0.command == .clear })
+    }
+
+    @Test func anInactivePluginIsLeftOut() throws {
+        let r = registry()
+        r.setActive("spotify", false)
+        let c = AyudanteCatalog.build(lexicon: lexicon, shortcuts: [], plugins: r, padButtons: [], targets: [])
+        #expect(!c.entries.contains { if case .plugin = $0.command { true } else { false } })
+    }
+
+    @Test func idsAreUnique() throws {
+        let ids = try catalog().entries.map(\.id)
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test func aBigCatalogKeepsTheEntriesClosestToTheQuestion() {
+        let many = (0..<100).map { Shortcut(phrase: "atajo \($0)", steps: []) } + [Shortcut(phrase: "abrir terminal", steps: [])]
+        let c = AyudanteCatalog.build(lexicon: lexicon, shortcuts: many, plugins: registry(), padButtons: [], targets: [])
+        let kept = c.relevant(to: "¿cómo abro la terminal?")
+        #expect(kept.count == AyudanteCatalog.maxEntries)
+        #expect(kept.contains { $0.phrase == "abrir terminal" })
+        #expect(c.instructions(for: "terminal", english: false).count < 6000)
+    }
+
+    // MARK: Reply
+
+    @Test func aValidReplyProposesItsCommand() throws {
+        let p = Ayudante.proposal(from: #"{"answer": "Di «intro».", "command": "enter", "args": {}}"#, catalog: try catalog())
+        #expect(p == AyudanteProposal(answer: "Di «intro».", command: .key(.enter), title: "Intro"))
+    }
+
+    @Test func aTextCommandTakesItsText() throws {
+        let c = try catalog()
+        let id = try #require(c.entries.first { $0.takesText }).id
+        let reply = "```json\n{\"answer\": \"Di «pon Malamente en Spotify».\", \"command\": \"\(id)\", \"args\": {\"text\": \"pon Malamente\"}}\n```"
+        let p = Ayudante.proposal(from: reply, catalog: c)
+        guard case let .plugin(_, _, args) = p.command else { Issue.record("no command"); return }
+        #expect(args["text"] == "pon Malamente")
+    }
+
+    @Test func aTextCommandWithoutTextProposesNothing() throws {
+        let c = try catalog()
+        let id = try #require(c.entries.first { $0.takesText }).id
+        #expect(Ayudante.proposal(from: "{\"answer\": \"Vale\", \"command\": \"\(id)\"}", catalog: c).command == nil)
+    }
+
+    @Test func anUnknownIdOnlyAnswers() throws {
+        let p = Ayudante.proposal(from: #"{"answer": "Hecho", "command": "rm -rf", "args": {}}"#, catalog: try catalog())
+        #expect(p == AyudanteProposal(answer: "Hecho", command: nil, title: nil))
+    }
+
+    @Test func garbageIsTheAnswer() throws {
+        let c = try catalog()
+        #expect(Ayudante.proposal(from: "<think>hmm</think>Di intro.", catalog: c) == AyudanteProposal(answer: "Di intro.", command: nil, title: nil))
+        #expect(Ayudante.proposal(from: "{nope", catalog: c).command == nil)
+        #expect(Ayudante.proposal(from: #"{"command": 3}"#, catalog: c).command == nil)
+    }
+
+    // MARK: Flow
+
+    @Test func askShowsTheCardAndConfirmRunsOnce() async throws {
+        let model = FakeAyudanteModel(reply: #"{"answer": "Di intro", "command": "enter"}"#)
+        let a = Ayudante(model: model)
+        await a.ask("¿cómo pulso intro?", catalog: try catalog(), english: false)
+        #expect(a.pending?.command == .key(.enter))
+        #expect(model.asked.first?.instructions.contains("enter | intro / enter | Intro") == true)
+        var ran: [VoiceCommand] = []
+        try await a.confirm { ran.append($0) }
+        try await a.confirm { ran.append($0) }
+        #expect(ran == [.key(.enter)])
+        #expect(a.pending == nil)
+    }
+
+    @Test func cancelRunsNothing() async throws {
+        let a = Ayudante(model: FakeAyudanteModel(reply: #"{"answer": "Di intro", "command": "enter"}"#))
+        await a.ask("¿cómo pulso intro?", catalog: try catalog(), english: false)
+        a.cancel()
+        var ran: [VoiceCommand] = []
+        try await a.confirm { ran.append($0) }
+        #expect(ran.isEmpty)
+        #expect(a.pending == nil)
+    }
+
+    @Test func withoutTheModelItSaysSo() async throws {
+        let model = FakeAyudanteModel(reply: "x", unavailable: "Descarga Qwen3 1.7B más abajo")
+        let p = await Ayudante(model: model).ask("¿qué hago?", catalog: try catalog(), english: false)
+        #expect(p.answer.contains("Descarga Qwen3 1.7B"))
+        #expect(p.command == nil)
+        #expect(model.asked.isEmpty)
+    }
+
+    @Test func aModelThatDoesNotAnswerSaysSo() async throws {
+        let p = await Ayudante(model: FakeAyudanteModel(reply: nil)).ask("¿qué hago?", catalog: try catalog(), english: false)
+        #expect(p.command == nil)
+        #expect(!p.answer.isEmpty)
+    }
+}

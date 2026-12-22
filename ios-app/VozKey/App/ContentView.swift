@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var activity = DictationActivity()
     @State private var path: [Screen] = []
     @State private var showingMando = false
+    @State private var ayudante = Ayudante.shared
 
     init(link: VozKeyLink, dictation: Dictation) {
         self.link = link
@@ -84,6 +85,10 @@ struct ContentView: View {
                            history: HistoryStore.shared.items, placeholder: placeholder, targets: link.targets)
                 .frame(maxHeight: .infinity)
 
+            if let proposal = ayudante.pending {
+                AyudanteCard(proposal: proposal, run: confirmAyudante) { ayudante.cancel() }
+            }
+
             HStack {
                 Text(status)
                     .font(theme.fonts.caption)
@@ -116,6 +121,12 @@ struct ContentView: View {
             link.onStatus = pushToTalk
             PluginRegistry.shared.outputs = runner.pluginOutputs { status = $0 }
             startFromIntent()
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteDemo"), !DemoAyudanteModel.asked {
+                DemoAyudanteModel.asked = true
+                Task { await askAyudante("¿Cómo pulso intro?", "VozKey, ¿cómo pulso intro?") }
+            }
+            #endif
         }
         .onChange(of: dictation.lastError) { _, error in
             guard let error else { return }
@@ -171,6 +182,11 @@ struct ContentView: View {
     /// Spoken commands while listening. Except "borrar", the text heard before the command is sent first.
     private func handle(_ commands: [VoiceCommand], _ text: String) {
         activity.update(transcript: "")
+        if commands == [.clear], ayudante.pending != nil {
+            ayudante.cancel()
+            status = String(localized: "Cancelado")
+            return
+        }
         if commands == [.clear] {
             HistoryStore.shared.record(.clear)
             status = String(localized: "Borrado")
@@ -184,6 +200,15 @@ struct ContentView: View {
     /// leaves the active one alone. False when nothing went out: an unknown target, no text or an error.
     @discardableResult
     private func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
+        // The Ayudante's card is up: «sí» runs its command and «no» closes it.
+        if ayudante.pending != nil, let yes = Ayudante.confirmation(text) {
+            if yes { confirmAyudante() } else { ayudante.cancel() }
+            return true
+        }
+        if let question = Ayudante.question(in: text) {
+            await askAyudante(question, text)
+            return true
+        }
         var message = text
         var target: UInt8?
         if let words = VoiceCommand.agentWords(text) {
@@ -343,5 +368,32 @@ extension ContentView {
 
     var activeTarget: ActiveTargetDisplay {
         ActiveTargetDisplay(status: link.status, targets: link.targets)
+    }
+}
+
+extension ContentView {
+    /// «VozKey, …»: dictation stops so the mic does not hear the answer, which is said and shown on the card.
+    func askAyudante(_ question: String, _ text: String) async {
+        _ = HistoryStore.shared.record(text)
+        _ = await dictation.stop()
+        status = String(localized: "VozKey está pensando…")
+        let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
+                                            plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
+        let proposal = await ayudante.ask(question, catalog: catalog, english: DictationSettings.shared.language.promptsInEnglish)
+        status = "VozKey"
+        SystemSpeaker.shared.speak(proposal.answer, rate: 1)
+    }
+
+    /// Ejecutar: the proposed command runs like a spoken one, so it goes to the Historial.
+    func confirmAyudante() {
+        Task {
+            do {
+                try await ayudante.confirm { command in
+                    try await runner.inOrder { try await runner.perform([command], text: "") { await report($0, done: $1) } }
+                }
+            } catch {
+                status = error.localizedDescription
+            }
+        }
     }
 }
