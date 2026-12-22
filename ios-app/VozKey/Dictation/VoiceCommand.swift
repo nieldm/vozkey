@@ -76,7 +76,7 @@ enum VoiceCommand: Codable, Hashable, Sendable {
             .sorted { $0.0.count > $1.0.count }
         // «VozKey, …» is a question for the Ayudante: only «enviar» and «parar» end it, so a command it
         // asks about («¿cómo pulso intro?») is never run by being named.
-        if Ayudante.isTriggered(trimmed) {
+        if Ayudante.isTriggered(trimmed, lexicon: lexicon) {
             return tailMatch(builtins.filter { $0.1 == .send || $0.1 == .stop }, in: trimmed, words: spokenWords, lead: lead)
         }
         let candidates = ordered.map { ($0.phrase, VoiceCommand.shortcut($0)) }

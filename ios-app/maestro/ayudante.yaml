@@ -49,3 +49,21 @@ appId: com.nieldm.vozkey
     id: menuButton
 - tapOn: "Historial"
 - assertVisible: "intro"
+# «Preguntar a VozKey» is a built-in Comando de voz: its phrases are the name and its mishearings.
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsVoiceCommands
+- tapOn:
+    id: settingsVoiceCommands
+- scrollUntilVisible:
+    element:
+      id: command-helper
+- assertVisible: "Preguntar a VozKey"
+- tapOn:
+    id: command-helper
+- assertVisible: "Al principio del dictado.*"
+- assertVisible: "boskey"

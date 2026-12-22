@@ -83,15 +83,50 @@ final class Ayudante {
     /// `catalog`, or a text command without its text, proposes nothing.
     static func proposal(from raw: String, catalog: AyudanteCatalog) -> AyudanteProposal {
         let reply = PostProcessor.dropThinking(raw)
-        guard let json = jsonObject(in: reply) else {
-            return AyudanteProposal(answer: reply.isEmpty ? String(localized: "No tengo respuesta.") : reply, command: nil, title: nil)
-        }
-        let answer = (json["answer"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let json = jsonObject(in: reply) else { return echoed(reply, catalog: catalog) }
+        let answer = (json["answer"] as? String).map { sanitized($0, catalog: catalog) } ?? ""
         let args = (json["args"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
         let entry = (json["command"] as? String).flatMap { catalog.entry($0.trimmingCharacters(in: .whitespaces)) }
         let command = entry?.command(args: args)
-        return AyudanteProposal(answer: answer.isEmpty ? (entry?.phrase ?? String(localized: "No tengo respuesta.")) : answer,
-                                command: command, title: command == nil ? nil : entry?.title)
+        let fallback = entry.map(say) ?? String(localized: "No tengo respuesta.")
+        return AyudanteProposal(answer: answer.isEmpty ? fallback : answer, command: command, title: command == nil ? nil : entry?.title)
+    }
+
+    /// No JSON: a small model often echoes a catalog line («p7 | ponme <texto> en spotify | texto») or just
+    /// an id. That id is the command; a text command without its text only says its phrase.
+    private static func echoed(_ reply: String, catalog: AyudanteCatalog) -> AyudanteProposal {
+        let first = reply.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        if let m = first.range(of: #"^\s*\[?[A-Za-z]+\d*\]?(?=\s*([|:\]]|$))"#, options: .regularExpression),
+           let entry = catalog.entry(first[m].trimmingCharacters(in: CharacterSet(charactersIn: "[] "))) {
+            let command = entry.takesText ? nil : entry.command
+            return AyudanteProposal(answer: say(entry), command: command, title: command == nil ? nil : entry.title)
+        }
+        let answer = sanitized(reply, catalog: catalog)
+        return AyudanteProposal(answer: answer.isEmpty ? String(localized: "No tengo respuesta.") : answer, command: nil, title: nil)
+    }
+
+    /// «Di «pon … en spotify».»: how to say an entry, with no placeholder.
+    static func say(_ entry: AyudanteEntry) -> String {
+        String(localized: "Di «\(spoken(entry.phrase))».")
+    }
+
+    private static func spoken(_ phrase: String) -> String {
+        phrase.replacingOccurrences(of: #"<[^>]*>"#, with: "…", options: .regularExpression)
+            .split(separator: "/").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? phrase
+    }
+
+    /// The answer as the user sees it: no ids, no catalog «|» lines, no «<texto>» placeholders.
+    static func sanitized(_ text: String, catalog: AyudanteCatalog) -> String {
+        var out = text.split(whereSeparator: \.isNewline).map { line -> String in
+            let fields = line.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard fields.count > 1 else { return String(line) }
+            return String(localized: "Di «\(spoken(fields.count > 1 && catalog.entry(fields[0]) != nil ? fields[1] : fields[0]))».")
+        }.joined(separator: " ")
+        for id in catalog.entries.map(\.id) where id.contains(where: \.isNumber) {
+            out = out.replacingOccurrences(of: #"\[?(?<![A-Za-z0-9])\#(id)(?![A-Za-z0-9])\]?:?"#, with: "", options: .regularExpression)
+        }
+        out = out.replacingOccurrences(of: #"<[^>]*>"#, with: "…", options: .regularExpression)
+        return out.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The first `{` to the last `}`, as a JSON object: models often wrap it in prose or ```json fences.
@@ -103,18 +138,25 @@ final class Ayudante {
 
     // MARK: Trigger
 
-    /// «VozKey» as speech recognition writes it: «Voz Key», «Boskey», «voskey», «voz qui», «Voice Key»…
-    private static let trigger = #"^\s*[¡¿"«]*(v|b)o(z|s|ice)[\s-]?(k|qu|c)(e[iy]|i|y)\b[\s,.:;!?¡¿]*"#
+    /// «VozKey» as speech recognition writes it; the default phrases of «Preguntar a VozKey»,
+    /// which the user edits in Ajustes › Comandos de voz.
+    static let defaultNames = ["vozkey", "voz key", "vos key", "boskey", "voskey", "bozkey", "boz key", "voz qui", "vozqui", "boski", "voski", "voice key"]
 
-    /// The question after a leading «VozKey», trimmed; empty when nothing follows the name; nil when
-    /// the text does not start with it. Only at the start: «le dije a VozKey…» is dictation.
-    static func question(in text: String) -> String? {
-        guard let prefix = text.range(of: trigger, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive])
-        else { return nil }
-        return String(text[prefix.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The question after a leading «VozKey» (one of the `.helper` phrases), trimmed; empty when nothing
+    /// follows the name; nil when the text does not start with it. Only at the start: «le dije a VozKey…» is dictation.
+    static func question(in text: String, lexicon: CommandLexicon = .current) -> String? {
+        let spoken = text.split(whereSeparator: \.isWhitespace)
+        for phrase in lexicon.phrases[.helper] ?? [] {
+            let words = VoiceCommand.fold(phrase).split(separator: " ")
+            guard !words.isEmpty, words.count <= spoken.count,
+                  spoken.prefix(words.count).map({ VoiceCommand.fold($0) }) == words.map(String.init) else { continue }
+            let rest = spoken.count > words.count ? text[spoken[words.count].startIndex...] : ""
+            return String(rest).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return nil
     }
 
-    static func isTriggered(_ text: String) -> Bool { question(in: text) != nil }
+    static func isTriggered(_ text: String, lexicon: CommandLexicon = .current) -> Bool { question(in: text, lexicon: lexicon) != nil }
 
     /// «sí» / «yes» confirms and «no» cancels while the card is up; nil for anything else.
     static func confirmation(_ text: String) -> Bool? {

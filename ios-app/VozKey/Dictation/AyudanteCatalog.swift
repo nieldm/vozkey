@@ -45,7 +45,7 @@ struct AyudanteCatalog: Sendable {
             case .enter, .escape:
                 entries.append(AyudanteEntry(id: kind.rawValue, title: kind.name, phrase: phrases.joined(separator: " / "),
                                              command: kind.command ?? .send))
-            case .ask:
+            case .ask, .helper:
                 only.append((kind.name, "\(first) <pregunta>"))
             case .send, .clear, .stop:
                 only.append((kind.name, first))
@@ -127,7 +127,7 @@ struct AyudanteCatalog: Sendable {
 
     /// The instructions for the model: what to do, then one line per command.
     func instructions(for question: String, english: Bool) -> String {
-        let lines = relevant(to: question).map { "\($0.id) | \($0.phrase) | \($0.title)\($0.takesText ? " | texto" : "")" }
+        let lines = relevant(to: question).map { "- [\($0.id)] «\($0.phrase)»: \($0.title)\($0.takesText ? " (con texto)" : "")" }
         let only = phrasesOnly.map { "- \($0.phrase): \($0.title)" }
         return AyudantePrompt.text(english: english) + "\n\n" + lines.joined(separator: "\n")
             + "\n\n" + AyudantePrompt.phrasesHeader(english: english) + "\n" + only.joined(separator: "\n")
@@ -148,18 +148,26 @@ nonisolated enum AyudantePrompt {
     static let spanishText = """
         Eres VozKey, el ayudante de una app que convierte la voz en teclas y acciones en un ordenador.
         Contesta la pregunta en una o dos frases cortas y di qué frase decir. Usa solo los comandos de la lista.
-        Cada línea de la lista es: id | lo que se dice | qué hace. Si un comando hace lo que se pide, propón su id.
-        Responde solo con JSON, sin nada más: {"answer": "...", "command": "<id>" o null, "args": {}}
-        Para un comando marcado «texto», args es {"text": "..."} con lo que va antes de la frase (p. ej. "pon Malamente").
-        Nunca inventes un id. Si nada sirve, command es null.
+        Cada línea de la lista es: [id] «lo que se dice»: qué hace. Si un comando hace lo que se pide, pon su id en "command".
+        No copies líneas de la lista. Responde solo con un objeto JSON, sin nada más.
+        Para un comando «(con texto)»: si la pregunta dice qué (una canción), args es {"text": "pon <eso>"}; si no, args es {}
+        y answer dice la frase. Nunca inventes un id. Si nada sirve, command es null.
+        Ejemplos (los id son de ejemplo, usa los de la lista):
+        ¿Cómo pulso intro? → {"answer": "Di «intro» al final de la frase.", "command": "enter", "args": {}}
+        ¿Cómo pongo música en Spotify? → {"answer": "Di «pon» y la canción, y luego «en Spotify».", "command": "p2", "args": {}}
+        Pon Malamente en Spotify → {"answer": "Pongo Malamente en Spotify.", "command": "p2", "args": {"text": "pon Malamente"}}
         """
 
     static let englishText = """
         You are VozKey, the helper of an app that turns voice into keys and actions on a computer.
         Answer the question in one or two short sentences and say which phrase to say. Use only the commands in the list.
-        Each line of the list is: id | what is said | what it does. If a command does what is asked, propose its id.
-        Reply only with JSON, nothing else: {"answer": "...", "command": "<id>" or null, "args": {}}
-        For a command marked «texto», args is {"text": "..."} with what goes before the phrase (e.g. "play Malamente").
-        Never invent an id. If nothing fits, command is null.
+        Each line of the list is: [id] «what is said»: what it does. If a command does what is asked, put its id in "command".
+        Do not copy lines of the list. Reply only with one JSON object, nothing else.
+        For a command «(con texto)»: if the question says what (a song), args is {"text": "play <that>"}; otherwise args is {}
+        and answer says the phrase. Never invent an id. If nothing fits, command is null.
+        Examples (the ids are examples, use those of the list):
+        How do I press enter? → {"answer": "Say «enter» at the end of the sentence.", "command": "enter", "args": {}}
+        How do I play music on Spotify? → {"answer": "Say «play» and the song, then «on Spotify».", "command": "p2", "args": {}}
+        Play Malamente on Spotify → {"answer": "Playing Malamente on Spotify.", "command": "p2", "args": {"text": "play Malamente"}}
         """
 }

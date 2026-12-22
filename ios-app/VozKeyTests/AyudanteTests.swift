@@ -40,7 +40,24 @@ struct AyudanteTests {
     @Test(arguments: ["VozKey, ¿cómo pongo música?", "voz key cómo pongo música", "Boskey, cómo pongo música",
                       "voskey cómo pongo música", "Voz qui, cómo pongo música", "vozkey: cómo pongo música"])
     func theNameAndItsMishearingsAsk(_ text: String) {
-        #expect(Ayudante.question(in: text)?.hasPrefix("cómo pongo música") == true)
+        #expect(Ayudante.question(in: text, lexicon: lexicon).map { VoiceCommand.fold($0).hasPrefix("como pongo musica") } == true)
+    }
+
+    @Test func theEditedPhrasesAreTheTrigger() {
+        let store = VoiceCommandStore(storage: InMemoryStorage())
+        store.phrases[.helper] = ["oye ordenador"]
+        let edited = CommandLexicon(phrases: store.phrases(for: .spanish), grammars: [.spanish])
+        #expect(Ayudante.question(in: "Oye ordenador, ¿qué hora es?", lexicon: edited) == "¿qué hora es?")
+        #expect(Ayudante.question(in: "VozKey, ¿qué hora es?", lexicon: edited) == nil)
+        store.reset()
+        #expect(store.phrases[.helper] == Ayudante.defaultNames)
+    }
+
+    @Test func helperIsABuiltinButNeverProposed() throws {
+        #expect(BuiltinCommand.helper.command == nil)
+        let c = try catalog()
+        #expect(c.phrasesOnly.contains { $0.title == BuiltinCommand.helper.name })
+        #expect(!c.entries.contains { $0.id == "helper" })
     }
 
     @Test func englishAsksToo() {
@@ -143,6 +160,37 @@ struct AyudanteTests {
         #expect(Ayudante.proposal(from: #"{"command": 3}"#, catalog: c).command == nil)
     }
 
+    @Test func theEchoedCatalogLineFromThePhoneSaysThePhrase() throws {
+        let c = try catalog()
+        let search = try #require(c.entries.first { $0.takesText })
+        let p = Ayudante.proposal(from: "\(search.id) | ponme <texto> en spotify | texto", catalog: c)
+        #expect(p.command == nil)
+        #expect(!p.answer.contains("|") && !p.answer.contains(search.id) && !p.answer.contains("<"))
+        #expect(p.answer.contains("en spotify"))
+    }
+
+    @Test func anEchoedIdOfAPlainCommandProposesIt() throws {
+        let p = Ayudante.proposal(from: "[enter] «intro / enter»: Intro", catalog: try catalog())
+        #expect(p.command == .key(.enter))
+        #expect(p.answer == "Di «intro».")
+        #expect(Ayudante.proposal(from: "a1", catalog: try catalog()).command == .shortcut(cerrar))
+    }
+
+    @Test func answersNeverShowIdsOrPlaceholders() throws {
+        let c = try catalog()
+        let id = try #require(c.entries.first { $0.takesText }).id
+        let p = Ayudante.proposal(from: "{\"answer\": \"Usa [\(id)]: di pon <texto> en spotify\", \"command\": \"\(id)\"}", catalog: c)
+        #expect(p.answer == "Usa di pon … en spotify")
+    }
+
+    @Test func aGenericQuestionForATextCommandAnswersWithItsPhrase() throws {
+        let c = try catalog()
+        let id = try #require(c.entries.first { $0.takesText }).id
+        let p = Ayudante.proposal(from: "{\"command\": \"\(id)\", \"args\": {}}", catalog: c)
+        #expect(p.command == nil)
+        #expect(p.answer.hasPrefix("Di «") && p.answer.contains("… en spotify"))
+    }
+
     // MARK: Flow
 
     @Test func askShowsTheCardAndConfirmRunsOnce() async throws {
@@ -150,7 +198,7 @@ struct AyudanteTests {
         let a = Ayudante(model: model)
         await a.ask("¿cómo pulso intro?", catalog: try catalog(), english: false)
         #expect(a.pending?.command == .key(.enter))
-        #expect(model.asked.first?.instructions.contains("enter | intro / enter | Intro") == true)
+        #expect(model.asked.first?.instructions.contains("- [enter] «intro / enter»: Intro") == true)
         var ran: [VoiceCommand] = []
         try await a.confirm { ran.append($0) }
         try await a.confirm { ran.append($0) }
