@@ -1,0 +1,69 @@
+# The Ayudante («VozKey, …») with the Debug-only demo model, launched with `-VozKeyAyudanteDemo`: the
+# main screen asks «¿Cómo pulso intro?» once and the card proposes «intro». Cancelar closes it; asked
+# again after turning on the Placa simulada, Ejecutar presses Enter and the Historial lists «intro».
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyAyudanteDemo: "YES"
+- assertVisible:
+    id: ayudanteCard
+- assertVisible: "Di «intro» al final de la frase."
+- assertVisible:
+    id: ayudanteRun
+- tapOn:
+    id: ayudanteCancel
+- assertNotVisible:
+    id: ayudanteCard
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: simulatedBoardToggle
+- tapOn:
+    id: simulatedBoardToggle
+    point: "90%,50%"
+- runFlow: back.yaml
+- assertNotVisible:
+    id: ayudanteCard
+- launchApp:
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyAyudanteDemo: "YES"
+- assertVisible: "Placa simulada"
+- tapOn:
+    id: ayudanteRun
+- assertNotVisible:
+    id: ayudanteCard
+- tapOn:
+    id: menuButton
+- tapOn: "Registro"
+- assertVisible: "Enter"
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Historial"
+- assertVisible: "intro"
+# «Preguntar a VozKey» is a built-in Comando de voz: its phrases are the name and its mishearings.
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsVoiceCommands
+- tapOn:
+    id: settingsVoiceCommands
+- scrollUntilVisible:
+    element:
+      id: command-helper
+- assertVisible: "Preguntar a VozKey"
+- tapOn:
+    id: command-helper
+- assertVisible: "Al principio del dictado.*"
+- assertVisible: "boskey"

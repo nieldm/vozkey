@@ -46,7 +46,8 @@ VozKey/
   Design/      Theme
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor,
-               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers)
+               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),
+               Ayudante («VozKey, …»: trigger, AyudanteModel over the Pulir model, reply parsing, confirm/cancel), AyudanteCatalog (what is enabled, as the prompt's list), AyudanteCard (Ejecutar / Cancelar)
   Shortcuts/   Shortcuts (Paso, Shortcut, ShortcutStore), ShortcutRunner (an Atajo's Pasos, on CommandRunner),
                ShortcutsView, ShortcutEditor*, PasosEditor (the list of Pasos)
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),

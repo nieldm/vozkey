@@ -28,6 +28,10 @@ _Avoid_: atajo de ventana
 Una frase dictada que hace algo en lugar de escribirse: «enviar», «borrar», «intro», «escape», «parar», «cambiar a» o un atajo. El Historial y la pantalla principal los muestran junto a los textos, en el orden en que se dijeron.
 _Avoid_: orden, acción, macro
 
+**Ayudante**:
+Quien contesta cuando un dictado empieza por «VozKey»: «VozKey, ¿cómo pongo música en Spotify?». Usa el modelo de Pulir con la lista de lo que está activado (Comandos de voz, Atajos, plugins, huecos), dice la respuesta y puede proponer uno de esos comandos, que solo se ejecuta tras confirmar («sí» o Ejecutar).
+_Avoid_: asistente
+
 **Atajo**:
 Una frase dictada que ejecuta una serie de Pasos en orden. También puede ir en un botón del pad. Si un Paso falla, el Atajo se para.
 _Avoid_: macro, rutina, secuencia

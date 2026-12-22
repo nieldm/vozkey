@@ -3,14 +3,14 @@ import Observation
 
 /// The commands the app brings, whose spoken phrases the user can edit.
 enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
-    case send, clear, enter, escape, stop, ask
+    case send, clear, enter, escape, stop, ask, helper
 
     var id: Self { self }
 
     /// What it does at the end of a phrase. "procesa" has none: it goes first (see `VoiceCommand.question`).
     var command: VoiceCommand? {
         switch self {
-        case .ask: nil
+        case .ask, .helper: nil
         case .send: .send
         case .clear: .clear
         case .enter: .key(.enter)
@@ -27,6 +27,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .escape: String(localized: "Escape")
         case .stop: String(localized: "Parar")
         case .ask: String(localized: "Procesar")
+        case .helper: String(localized: "Preguntar a VozKey")
         }
     }
 
@@ -38,6 +39,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .escape: String(localized: "Envía lo oído y pulsa Escape.")
         case .stop: String(localized: "Envía lo oído y deja de escuchar.")
         case .ask: String(localized: "Al principio de la frase: el modelo de Pulir lo procesa y se envía solo su respuesta.")
+        case .helper: String(localized: "Al principio del dictado: «VozKey, ¿cómo pongo música?». El Ayudante responde y puede proponer un comando.")
         }
     }
 
@@ -49,6 +51,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .escape: "escape"
         case .stop: "stop.circle"
         case .ask: "sparkles"
+        case .helper: "questionmark.bubble"
         }
     }
 
@@ -59,6 +62,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .enter: ["intro", "enter"]
         case .escape: ["escape"]
         case .ask: ["procesa", "procesar"]
+        case .helper: Ayudante.defaultNames
         case .stop: ["parar", "terminar", "dejar de escuchar", "deja de escuchar", "parar de escuchar", "para de escuchar"]
         }
     }
@@ -71,6 +75,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .enter: ["enter", "return"]
         case .escape: ["escape"]
         case .ask: ["process", "answer"]
+        case .helper: Ayudante.defaultNames
         case .stop: ["stop", "finish", "stop listening"]
         }
     }
