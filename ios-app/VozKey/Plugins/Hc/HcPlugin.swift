@@ -1,0 +1,266 @@
+import Foundation
+import Observation
+import UIKit
+
+/// «hc»: talks to the Agentes that herdr-core keeps in Terminales de hc on the Mac and the
+/// machines it groups, over SSH to `hc connect`. «Dile a <terminal> …» types to one, «para el
+/// agente» stops the last one, «lee la respuesta» reads its last answer aloud, and while the app is
+/// active it says when an Agente is done, blocked or failed.
+@Observable
+final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessages, ProvidesSettings {
+    static let hostKey = StorageKey("host", default: "")
+    static let userKey = StorageKey("user", default: "")
+    static let portKey = StorageKey("port", default: 22)
+    static let send: PluginActionID = "send"
+    static let interrupt: PluginActionID = "interrupt"
+    static let read: PluginActionID = "read"
+    static let list: PluginActionID = "list"
+    static let say: PluginActionID = "say"
+
+    /// Opens a line stream to `hc connect`; SSH in the app, a fake in tests.
+    typealias Connector = @MainActor (HcEndpoint, any SecretStore) async throws -> any HcLineStream
+
+    let id: PluginID = "hc"
+    let name = "hc (herdr-core)"
+    let voiceCommands = [
+        PluginVoiceCommand(action: interrupt, title: String(localized: "Parar el último Agente"),
+                           spanish: ["para el agente"], english: ["stop the agent"]),
+        PluginVoiceCommand(action: read, title: String(localized: "Leer su última respuesta"),
+                           spanish: ["lee la respuesta"], english: ["read the answer"]),
+        PluginVoiceCommand(action: list, title: String(localized: "Qué Agentes hay"),
+                           spanish: ["qué agentes hay"], english: ["list the agents"]),
+    ]
+
+    var host = "" { didSet { context?.settings[Self.hostKey] = host.trimmingCharacters(in: .whitespaces) } }
+    var user = "" { didSet { context?.settings[Self.userKey] = user.trimmingCharacters(in: .whitespaces) } }
+    var port = 22 { didSet { context?.settings[Self.portKey] = port } }
+    /// The Terminales de hc, kept current by the events while the app is active.
+    private(set) var terminals: [HcTerminal] = []
+    /// The core's name: the Mac's hostname.
+    private(set) var core = ""
+    /// The last result of connecting, for the settings screen.
+    private(set) var connectionStatus: String?
+    /// The terminal last spoken to, for «para el agente» and «lee la respuesta».
+    private(set) var lastTerminal: String?
+
+    @ObservationIgnored private var context: PluginContext?
+    @ObservationIgnored private let connector: Connector
+    @ObservationIgnored private var rpc: HcClient?
+    @ObservationIgnored private var events: HcClient?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    init(connector: @escaping Connector = HcPlugin.ssh) { self.connector = connector }
+
+    func activate(context: PluginContext) {
+        self.context = context
+        host = context.settings[Self.hostKey]
+        user = context.settings[Self.userKey]
+        port = context.settings[Self.portKey]
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.listen() }
+            },
+            center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.stopListening() }
+            },
+        ]
+        if UIApplication.shared.applicationState == .active { listen() }
+    }
+
+    func deactivate() {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        stopListening()
+        rpc?.close()
+        rpc = nil
+        context = nil
+    }
+
+    var endpoint: HcEndpoint? {
+        guard !host.isEmpty, !user.isEmpty else { return nil }
+        return HcEndpoint(host: host, user: user, port: port)
+    }
+
+    /// The Agentes whose name is also a hueco's, by address, with that hueco.
+    var clashes: [String: String] { HcSpeech.clashes(terminals, huecos: context?.huecoNames ?? []) }
+
+    private var english: Bool { context?.locale.language.languageCode == .english }
+
+    /// The `authorized_keys` line of this iPhone's key; made the first time.
+    var publicKey: String? {
+        guard let secrets = context?.secrets, let key = try? HcKey.load(from: secrets) else { return nil }
+        return HcKey.openSSH(key.publicKey)
+    }
+
+    func directedAction(_ words: String) -> (action: PluginActionID, args: PluginArgs)? {
+        switch HcSpeech.request(words, terminals: terminals, english: english) {
+        case .send(let terminal, let text): (Self.send, ["terminal": terminal, "text": text])
+        case .interrupt(let terminal): (Self.interrupt, ["terminal": terminal])
+        case .read(let terminal): (Self.read, ["terminal": terminal])
+        case .refuse(let answer): (Self.say, ["text": answer])
+        case nil: nil
+        }
+    }
+
+    /// It returns at once: hc may take seconds to deliver, and the answer is said when it comes.
+    func handle(_ action: PluginActionID, args: PluginArgs) async throws {
+        guard let context else { return }
+        if action == Self.say { return await answer(args["text"] ?? "") }
+        let target = args["terminal"] ?? lastTerminal
+        if action != Self.list {
+            guard let target else { return await answer(english ? "Tell an agent something first" : "Primero dile algo a un Agente") }
+            lastTerminal = target
+        }
+        Task {
+            do {
+                try await run(action, terminal: target ?? "", text: args["text"] ?? "")
+            } catch {
+                context.show(error.localizedDescription)
+                await context.speak(error.localizedDescription)
+            }
+        }
+    }
+
+    private func run(_ action: PluginActionID, terminal: String, text: String) async throws {
+        let name = terminals.first { $0.address == terminal }?.spokenName ?? terminal
+        switch action {
+        case Self.send:
+            let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: terminal, text: text))
+            context?.show(english ? "Sent to \(name)" : "Enviado a \(name)")
+        case Self.interrupt:
+            let result: HcInterrupted = try await client().call("terminal.interrupt", HcParams.Terminal(terminal: terminal))
+            let stopped = result.outcome == "stopped" || result.outcome == "exited"
+            await answer(stopped ? (english ? "\(name) stopped" : "\(name) paró")
+                                 : (english ? "\(name) did not stop" : "\(name) no paró"))
+        case Self.read:
+            let result: HcRead = try await client().call("terminal.read", HcParams.Read(terminal: terminal))
+            let text = HcSpeech.lastAnswer(result.text)
+            await answer(text.isEmpty ? (english ? "\(name) has said nothing" : "\(name) no ha dicho nada") : text)
+        case Self.list:
+            let result: HcList = try await client().call("terminal.list", HcParams.Empty())
+            terminals = result.terminals
+            await answer(HcSpeech.agentList(result.terminals, core: core, english: english))
+        default: break
+        }
+    }
+
+    private func answer(_ text: String) async {
+        context?.show(text)
+        await context?.speak(text)
+    }
+
+    /// «Probar conexión»: connects again and lists the terminals.
+    func testConnection() async {
+        rpc?.close()
+        rpc = nil
+        do {
+            let result: HcList = try await client().call("terminal.list", HcParams.Empty())
+            terminals = result.terminals
+            let agents = result.terminals.filter(\.isAgent).count
+            connectionStatus = String(localized: "Conectado a \(core): \(agents) Agentes")
+            listen()
+        } catch {
+            connectionStatus = error.localizedDescription
+        }
+    }
+
+    /// Gives a terminal its «Nombre para la voz» (label «voz»); blank removes it. nil when it worked, else the error.
+    func setVoiceName(_ name: String, of terminal: String) async -> String? {
+        do {
+            let _: HcTerminal = try await client().call("terminal.label", HcParams.Label.voice(terminal, name))
+            await refresh()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// «Olvidar huella»: the next connection trusts the Mac's host key again.
+    func forgetHostKey() {
+        guard let secrets = context?.secrets, let endpoint else { return }
+        try? HostKeyPins(secrets: secrets).forget(host: endpoint.host, port: endpoint.port)
+        connectionStatus = nil
+    }
+
+    /// The connection for calls, opened and greeted with `hello` on first use.
+    private func client() async throws -> HcClient {
+        if let rpc { return rpc }
+        let client = try await open()
+        rpc = client
+        Task { [weak self] in
+            for await _ in client.notifications {}
+            if self?.rpc === client { self?.rpc = nil }
+        }
+        return client
+    }
+
+    private func open() async throws -> HcClient {
+        guard let context, let endpoint else { throw HcError.notConfigured }
+        let client = HcClient(stream: try await connector(endpoint, context.secrets))
+        let hello: HcHello = try await client.call("hello", HcParams.Hello())
+        core = hello.core.name
+        return client
+    }
+
+    /// Follows the terminals' changes and says the notices, on a connection of its own.
+    func listen() {
+        guard events == nil, endpoint != nil, context != nil else { return }
+        Task {
+            do {
+                let client = try await open()
+                events = client
+                let snapshot: HcSubscribed = try await client.call("events.subscribe", HcParams.Empty())
+                terminals = snapshot.terminals
+                for await (method, params) in client.notifications where method == "event" {
+                    guard let event = try? JSONDecoder().decode(HcEvent.self, from: params) else { continue }
+                    await apply(event)
+                }
+            } catch {
+                connectionStatus = error.localizedDescription
+            }
+            events = nil
+        }
+    }
+
+    func stopListening() {
+        events?.close()
+        events = nil
+    }
+
+    /// Keeps `terminals` current and says a new done, blocked or error.
+    func apply(_ event: HcEvent) async {
+        guard let index = terminals.firstIndex(where: { $0.address == event.terminal }) else {
+            if event.type == "created" || event.type == "restarted" { await refresh() }
+            return
+        }
+        switch event.type {
+        case "status":
+            let old = terminals[index].status?.state
+            terminals[index].status = event.data?.status
+            guard let status = event.data?.status, status.state != old,
+                  let notice = HcSpeech.notice(status, of: terminals[index].spokenName, english: english) else { return }
+            await answer(notice)
+        case "labels": if let labels = event.data?.labels { terminals[index].labels = labels }
+        case "title": if let title = event.data?.title { terminals[index].title = title }
+        case "finished", "lost", "removed": terminals[index].state = "finished"
+        default: break
+        }
+    }
+
+    private func refresh() async {
+        if let list: HcList = try? await client().call("terminal.list", HcParams.Empty()) { terminals = list.terminals }
+    }
+
+    /// SSH with this iPhone's key; the Mac's host key is trusted the first time and pinned.
+    static func ssh(_ endpoint: HcEndpoint, _ secrets: any SecretStore) async throws -> any HcLineStream {
+        let pins = HostKeyPins(secrets: secrets)
+        let key = try HcKey.load(from: secrets)
+        let (stream, hostKey) = try await SSHLineStream.open(endpoint, key: key, pinned: pins.pinned(host: endpoint.host, port: endpoint.port))
+        guard try pins.check(hostKey, host: endpoint.host, port: endpoint.port) != .changed else {
+            stream.close()
+            throw HcError.hostKeyChanged
+        }
+        return stream
+    }
+}

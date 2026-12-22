@@ -1,0 +1,121 @@
+import Foundation
+
+// The parts of the herdr-core API (`hc schema`, OpenRPC, protocol generation 1) the hc plugin uses.
+// Fields it does not read are left out; unknown fields are ignored.
+
+/// `hello`: who the core is.
+struct HcHello: Decodable, Equatable {
+    struct Core: Decodable, Equatable {
+        var id: String
+        /// The hostname by default: «occulus».
+        var name: String
+    }
+    var generation: Int
+    var version: String
+    var core: Core
+}
+
+/// A program's own status record (OSC 7501). `state`: idle, working, done, blocked or error.
+struct HcStatus: Codable, Equatable {
+    var state: String
+    var app: String?
+    var msg: String?
+    var title: String?
+    /// permission, question or auth, when blocked.
+    var kind: String?
+}
+
+/// A Terminal de hc. `address` is `t7` here, `piepi/t3` on another machine.
+struct HcTerminal: Decodable, Equatable {
+    struct Foreground: Decodable, Equatable {
+        var name: String
+    }
+    var address: String
+    var name: String?
+    var title: String?
+    /// live or finished.
+    var state: String
+    var labels: [String: String]
+    var status: HcStatus?
+    var foreground: Foreground?
+
+    /// The name the user gave it for the voice: the label «voz» (`hc label t7 voz=tests`).
+    var voiceName: String? { labels["voz"].flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } }
+    /// Herdr's place for it: «vozkey / tab 2».
+    var place: String? { labels["where"] }
+    /// The machine it runs on, nil for the core's own.
+    var machine: String? { address.contains("/") ? String(address.split(separator: "/")[0]) : nil }
+    /// It runs an Agente: the program reports its status.
+    var isAgent: Bool { state == "live" && status != nil }
+    /// How it is said aloud: its voice name, else its name, else its place, else its title, else its address.
+    var spokenName: String {
+        [voiceName, name, place, title].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? address
+    }
+}
+
+/// `terminal.list`.
+struct HcList: Decodable, Equatable {
+    var terminals: [HcTerminal]
+}
+
+/// `terminal.read`: the screen plus history, as text.
+struct HcRead: Decodable, Equatable {
+    var text: String
+}
+
+/// `terminal.send`: the program's status word when the text went in.
+struct HcSent: Decodable, Equatable {
+    var status: String?
+    var turn: Int
+}
+
+/// `terminal.interrupt`. `outcome`: stopped, exited, still_working or unknown.
+struct HcInterrupted: Decodable, Equatable {
+    var outcome: String
+    var key: String
+}
+
+/// `events.subscribe`: the snapshot; `event` notifications follow on the same connection.
+struct HcSubscribed: Decodable, Equatable {
+    var seq: Int
+    var terminals: [HcTerminal]
+}
+
+/// An `event` notification: `{"seq":…,"terminal":"t13","type":"status","data":{"status":{…}}}`.
+struct HcEvent: Decodable, Equatable {
+    struct Payload: Decodable, Equatable {
+        var status: HcStatus?
+        var labels: [String: String]?
+        var title: String?
+    }
+    var seq: Int
+    var terminal: String
+    /// created, lost, restarted, keep, finished, removed, status, turn, title, labels, size or doc.
+    var type: String
+    var data: Payload?
+}
+
+/// Params of the methods it calls, by name.
+enum HcParams {
+    struct Hello: Encodable { var generation = 1 }
+    struct Empty: Encodable {}
+    struct Terminal: Encodable { var terminal: String }
+    struct Send: Encodable {
+        var terminal: String
+        var text: String
+    }
+    /// `terminal.label`: an empty value removes the label.
+    struct Label: Encodable {
+        var terminal: String
+        var labels: [String: String]
+
+        /// Sets «voz» to `name`, or removes it when `name` is blank.
+        static func voice(_ terminal: String, _ name: String) -> Label {
+            Label(terminal: terminal, labels: ["voz": name.trimmingCharacters(in: .whitespaces)])
+        }
+    }
+    struct Read: Encodable {
+        var terminal: String
+        var lines = 200
+    }
+}

@@ -1,0 +1,49 @@
+# Ajustes > Plugins > hc: turn it on, see this iPhone's public key for the Mac's authorized_keys,
+# copy it, fill in the Mac and see «Probar conexión» become available.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsPlugins
+- tapOn:
+    id: settingsPlugins
+- tapOn:
+    id: plugin-hc
+- tapOn:
+    id: pluginToggle
+    point: "90%,50%"
+- scrollUntilVisible:
+    element:
+      id: hcPublicKey
+- assertVisible: "ssh-ed25519 .* VozKey"
+- scrollUntilVisible:
+    element:
+      id: hcTest
+- tapOn:
+    id: hcCopyKey
+- assertVisible: "Copiada"
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: hcHost
+- tapOn:
+    id: hcHost
+- inputText: "mac.local"
+- tapOn:
+    id: hcUser
+- inputText: "yo"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: hcTest
+- assertVisible:
+    id: hcTest
+    enabled: true

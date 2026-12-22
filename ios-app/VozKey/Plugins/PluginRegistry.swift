@@ -36,7 +36,7 @@ final class PluginRegistry {
 
     /// Every plugin compiled into the app.
     static var compiledIn: [any VozKeyPlugin] {
-        let shipped: [any VozKeyPlugin] = [SpokenReplyPlugin(), SpotifyPlugin()]
+        let shipped: [any VozKeyPlugin] = [SpokenReplyPlugin(), SpotifyPlugin(), HcPlugin()]
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-VozKeyDemoPlugin") { return [DemoPlugin()] + shipped }
         #endif
@@ -152,6 +152,14 @@ final class PluginRegistry {
                 finish(.failed(String(localized: "No respondió a tiempo")))
             }
         }
+    }
+
+    /// The first active plugin that takes «dile a» + `words`, with the action to perform.
+    func claimDirected(_ words: String) -> (id: PluginID, action: PluginActionID, args: PluginArgs)? {
+        for plugin in activePlugins {
+            if let claim = (plugin as? any ClaimsDirectedMessages)?.directedAction(words) { return (plugin.id, claim.action, claim.args) }
+        }
+        return nil
     }
 
     static func prefix(_ id: PluginID) -> String { "plugin.\(id.rawValue)." }

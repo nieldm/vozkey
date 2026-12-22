@@ -17,6 +17,15 @@ packages:
   SwiftTransformers:
     url: https://github.com/huggingface/swift-transformers
     exactVersion: 1.4.0
+  Citadel:
+    url: https://github.com/orlandos-nl/Citadel
+    exactVersion: 0.12.0
+  SwiftNIOSSH:
+    url: https://github.com/Joannis/swift-nio-ssh
+    exactVersion: 0.3.5
+  SwiftNIO:
+    url: https://github.com/apple/swift-nio
+    from: 2.81.0
 settings:
   base:
     DEVELOPMENT_TEAM: XCD7YJUC25
@@ -45,6 +54,11 @@ targets:
         product: MLXFoundationModels
       - package: SwiftTransformers
         product: Tokenizers
+      - package: Citadel
+      - package: SwiftNIOSSH
+        product: NIOSSH
+      - package: SwiftNIO
+        product: NIOCore
     info:
       path: VozKey/Info.plist
       properties:
