@@ -218,14 +218,14 @@ final class Dictation {
         finalized = text + (finalized.isEmpty ? "" : " " + finalized)
     }
 
-    /// Adds a finalized phrase, or runs it when the whole phrase is a command: a command only
-    /// counts said on its own, after a pause, so «…y luego borrar» is written, not run.
+    /// Adds a finalized phrase, or runs the commands it holds (see `VoiceCommand.isolated`)
+    /// with everything heard before them.
     private func add(_ segment: String, separator: String = "") {
-        guard let commands = VoiceCommand.isolated(segment) else {
+        guard let (commands, head) = VoiceCommand.isolated(segment) else {
             finalized += separator + segment
             return
         }
-        let before = finalized.trimmingCharacters(in: .whitespacesAndNewlines)
+        let before = (finalized + (head.isEmpty ? "" : separator + head)).trimmingCharacters(in: .whitespacesAndNewlines)
         finalized = ""
         lastCommand = commands.last
         onCommand?(commands, before)

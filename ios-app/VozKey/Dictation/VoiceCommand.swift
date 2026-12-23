@@ -28,15 +28,6 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         match(text, shortcuts: shortcuts, lexicon: lexicon).map { ($0.command, $0.before) }
     }
 
-    /// The commands of a phrase said on its own, between pauses: "intro publicar" gives
-    /// [intro, publicar]; "quiero publicar" or "…y luego borrar" give nil, since a command
-    /// that ends a longer phrase is usually a word the user meant to write.
-    static func isolated(_ segment: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
-                         lexicon: CommandLexicon = .current) -> [VoiceCommand]? {
-        guard let chain = parseChain(segment, shortcuts: shortcuts, lexicon: lexicon), chain.before.isEmpty else { return nil }
-        return chain.commands
-    }
-
     /// Every command at the end of `text`, in spoken order: "haz esto intro publicar" gives
     /// [intro, publicar] and "haz esto". "cambiar a" ends a chain (it takes the rest as the name),
     /// and "descartar" only counts alone, since it discards the text.

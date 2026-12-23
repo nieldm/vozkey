@@ -101,11 +101,23 @@ struct VoiceCommandHighlightTests {
 
     /// A command only runs when the phrase between pauses is nothing but the command.
     @Test func isolatedCommandsOnly() {
-        #expect(VoiceCommand.isolated("Publicar.", shortcuts: []) == [.send])
-        #expect(VoiceCommand.isolated(" intro publicar", shortcuts: []) == [.key(.enter), .send])
-        #expect(VoiceCommand.isolated("cambiar a Mac", shortcuts: []) == [.switchTo("Mac")])
+        #expect(VoiceCommand.isolated("Publicar.", shortcuts: [])?.commands == [.send])
+        #expect(VoiceCommand.isolated(" intro publicar", shortcuts: [])?.commands == [.key(.enter), .send])
+        #expect(VoiceCommand.isolated("cambiar a Mac", shortcuts: [])?.commands == [.switchTo("Mac")])
         #expect(VoiceCommand.isolated("quiero cambiar las palabras publicar", shortcuts: []) == nil)
         #expect(VoiceCommand.isolated("hola a todos, publicar", shortcuts: []) == nil)
         #expect(VoiceCommand.isolated("hola", shortcuts: []) == nil)
+    }
+
+    /// «VozKey» is heard by its sound, and a command that starts with it also counts at the end of a phrase.
+    @Test func vozkeyBySound() {
+        let r = VoiceCommand.isolated("Llamar a la gente Pedro. Bosque descartar.", shortcuts: [])
+        #expect(r?.commands == [.clear])
+        #expect(r?.before == "Llamar a la gente Pedro.")
+        #expect(VoiceCommand.isolated("voz que deshacer", shortcuts: [])?.commands == [.undo])
+        #expect(VoiceCommand.isolated("Boski descartar", shortcuts: [])?.commands == [.clear])
+        #expect(VoiceCommand.isolated("paseamos por el bosque", shortcuts: []) == nil)
+        #expect(VoiceCommand.isolated("el bosque publicar", shortcuts: []) == nil)
+        #expect(!VoiceCommand.sounds("mosca", like: "vozkey"))
     }
 }
