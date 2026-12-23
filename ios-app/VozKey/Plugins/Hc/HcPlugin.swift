@@ -11,6 +11,9 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     static let hostKey = StorageKey("host", default: "")
     static let userKey = StorageKey("user", default: "")
     static let portKey = StorageKey("port", default: 22)
+    static let noticesKey = StorageKey("notices", default: HcNotices.attention)
+    /// A notice repeated by the same Agente within this time is only shown.
+    static let repeatWindow: Duration = .seconds(60)
     static let send: PluginActionID = "send"
     static let interrupt: PluginActionID = "interrupt"
     static let read: PluginActionID = "read"
@@ -34,6 +37,10 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     var host = "" { didSet { context?.settings[Self.hostKey] = host.trimmingCharacters(in: .whitespaces); endpointChanged() } }
     var user = "" { didSet { context?.settings[Self.userKey] = user.trimmingCharacters(in: .whitespaces); endpointChanged() } }
     var port = 22 { didSet { context?.settings[Self.portKey] = port; endpointChanged() } }
+    /// «Avisos hablados».
+    var notices = HcNotices.attention { didSet { context?.settings[Self.noticesKey] = notices } }
+    /// When each Agente last said each state, to say a repeat only once a minute.
+    @ObservationIgnored private var spokenAt: [String: ContinuousClock.Instant] = [:]
     /// The Terminales de hc, kept current by the events while the app is active.
     var terminals: [HcTerminal] = []
     /// The core's name: the Mac's hostname.
@@ -64,6 +71,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         host = context.settings[Self.hostKey]
         user = context.settings[Self.userKey]
         port = context.settings[Self.portKey]
+        notices = context.settings[Self.noticesKey]
         let center = NotificationCenter.default
         observers = [
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -241,9 +249,23 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         if event.terminal == callTerminal { return await callStatusChanged(from: old) }
         guard let status = event.data?.status, status.state != old,
               let notice = HcSpeech.notice(status, of: terminals[index].spokenName, english: english) else { return }
-        // In a Llamada only the called Agente speaks; the others' notices are shown.
-        if call != nil { return context?.show(notice) ?? () }
+        guard shouldSpeak(event.terminal, state: status.state) else { return context?.show(notice) ?? () }
         await answer(notice)
+    }
+
+    /// A notice is said when no Llamada is on, «Avisos hablados» lets it (all, or only blocked and error),
+    /// and the same Agente did not say the same state within `repeatWindow`.
+    func shouldSpeak(_ terminal: String, state: String, now: ContinuousClock.Instant = .now) -> Bool {
+        guard call == nil else { return false }
+        switch notices {
+        case .none: return false
+        case .attention: guard ["blocked", "error"].contains(state) else { return false }
+        case .all: break
+        }
+        let key = terminal + "|" + state
+        if let last = spokenAt[key], now - last < Self.repeatWindow { return false }
+        spokenAt[key] = now
+        return true
     }
 
     func refresh() async {

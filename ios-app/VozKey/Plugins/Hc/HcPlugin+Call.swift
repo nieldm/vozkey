@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Llamada with one Agente: every dictation goes to it, and when it is done or waits for an
-/// answer, its last answer is read aloud and the mic listens again.
+/// answer, its last answer is read aloud (summarized when long; «más detalle» reads it whole) and the mic listens again.
 extension HcPlugin {
     /// Calls the terminal at `address` and starts listening.
     func startCall(_ address: String) async {
@@ -11,10 +11,20 @@ extension HcPlugin {
         await context?.listen()
     }
 
+    /// «llama al agente Pedro»: the one live Agente (or terminal) that the whole name names.
+    func startCall(named name: String) async -> Bool {
+        let found = HcSpeech.matches(name, in: terminals)
+        guard found.count == 1 else { return false }
+        await startCall(found[0].address)
+        return true
+    }
+
     func say(_ text: String) async {
         guard let terminal = callTerminal, call != nil else { return }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        if PluginCall.isMoreDetail(text) { return await moreDetail() }
+        if HcSpeech.isReadRequest(text) { return await readAnswer() }
         call?.lines.append(CallLine(fromUser: true, text: text))
         call?.waiting = true
         do {
@@ -24,6 +34,14 @@ extension HcPlugin {
             call?.lines.append(CallLine(fromUser: false, text: error.localizedDescription))
             await context?.reply(error.localizedDescription)
         }
+    }
+
+    func moreDetail() async {
+        guard let detail = call?.lastDetail else {
+            return await context?.reply(english ? "That was the whole answer" : "Esa era toda la respuesta") ?? ()
+        }
+        call?.lines.append(CallLine(fromUser: false, text: detail))
+        await context?.reply(HcSpeech.speakable(detail))
     }
 
     func hangUp() {
@@ -36,20 +54,46 @@ extension HcPlugin {
         guard let address = callTerminal, let terminal = terminals.first(where: { $0.address == address }) else { return }
         let state = terminal.status?.state ?? ""
         call?.status = HcSpeech.stateWord(state, english: english)
-        guard call?.waiting == true, state != old, ["done", "blocked", "error"].contains(state) else { return }
+        // It answered: done, blocked or failed, or back to idle after working (some Agentes never say done).
+        let answered = ["done", "blocked", "error"].contains(state) || (state == "idle" && old == "working")
+        guard call?.waiting == true, state != old, answered else { return }
+        await readAnswer()
+    }
+
+    /// Reads the called Agente's last answer now: when it answered, or when asked with «lee la respuesta».
+    func readAnswer() async {
+        guard let address = callTerminal, let terminal = terminals.first(where: { $0.address == address }) else { return }
+        let state = terminal.status?.state ?? ""
         call?.waiting = false
-        let text: String
+        var line: CallLine
         do {
             let result: HcRead = try await client().call("terminal.read", HcParams.Read(terminal: address))
-            let answer = HcSpeech.lastAnswer(result.text)
-            text = answer.isEmpty ? (HcSpeech.notice(terminal.status ?? HcStatus(state: state), of: terminal.spokenName, english: english)
-                                     ?? terminal.spokenName) : answer
+            let answer = HcSpeech.lastAnswer(result.text, limit: Self.detailLimit)
+            if answer.isEmpty {
+                line = CallLine(fromUser: false, text: HcSpeech.notice(terminal.status ?? HcStatus(state: state), of: terminal.spokenName,
+                                                                       english: english) ?? terminal.spokenName)
+            } else {
+                line = await spoken(answer)
+            }
         } catch {
-            text = error.localizedDescription
+            line = CallLine(fromUser: false, text: error.localizedDescription)
         }
         guard callTerminal == address else { return }
-        call?.lines.append(CallLine(fromUser: false, text: text))
-        await context?.reply(text)
+        call?.lines.append(line)
+        await context?.reply(HcSpeech.speakable(line.text))
+    }
+
+    /// Longer answers are summarized; «más detalle» reads up to `detailLimit`.
+    static let summaryThreshold = 280
+    static let detailLimit = 3000
+
+    /// A short answer as it is; a long one summarized by the Pulir model, with the whole one kept as detail.
+    /// Without a model, the first `summaryThreshold` characters, the rest still in the detail.
+    private func spoken(_ answer: String) async -> CallLine {
+        guard answer.count > Self.summaryThreshold else { return CallLine(fromUser: false, text: answer) }
+        let spoken = HcSpeech.speakable(answer)
+        let short = await context?.summarize(spoken) ?? String(spoken.prefix(Self.summaryThreshold)) + "…"
+        return CallLine(fromUser: false, text: short, detail: answer)
     }
 
     /// The called terminal closed: the Llamada ends and says so.

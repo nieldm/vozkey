@@ -196,6 +196,10 @@ struct ContentView: View {
     @discardableResult
     func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
         if let call = PluginRegistry.shared.activeCall { return await sayInCall(call, text) }
+        // «llama al agente Pedro», said alone or ended with «enviar», «intro» or «parar».
+        if commands.allSatisfy({ [.send, .stop, .key(.enter)].contains($0) }), let started = await startCallBySpeech(text) {
+            return started
+        }
         // The Ayudante's card is up: «sí» runs its command and «no» closes it.
         if ayudante.pending != nil, let yes = Ayudante.confirmation(text) {
             if yes { confirmAyudante() } else { ayudante.cancel() }

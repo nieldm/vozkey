@@ -5,6 +5,8 @@ struct CallLine: Identifiable, Equatable, Sendable {
     let id = UUID()
     let fromUser: Bool
     let text: String
+    /// The whole answer when `text` is its summary: read with «más detalle».
+    var detail: String?
 }
 
 /// A Llamada as the screen shows it: who is on the other side, what it is doing, and the conversation.
@@ -21,12 +23,34 @@ struct PluginCall: Equatable, Sendable {
     static let hangUpPhrases: Set = ["colgar", "cuelga", "cuelgo", "terminar llamada", "termina la llamada", "fin de la llamada",
                                      "hang up", "end call", "end the call"]
 
-    static func isHangUp(_ text: String) -> Bool {
-        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es"))
+    /// The phrases that ask for the whole last answer, said alone.
+    static let moreDetailPhrases: Set = ["mas detalle", "mas detalles", "dame mas detalle", "dame mas detalles", "con mas detalle",
+                                         "mas detalle por favor", "more detail", "more details", "tell me more"]
+
+    static func isHangUp(_ text: String) -> Bool { hangUpPhrases.contains(fold(text)) }
+    static func isMoreDetail(_ text: String) -> Bool { moreDetailPhrases.contains(fold(text)) }
+
+    private static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es"))
             .replacingOccurrences(of: #"[\p{P}]"#, with: "", options: .regularExpression)
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return hangUpPhrases.contains(folded)
     }
+
+    /// What opens a Llamada, at the start of a dictation: «llama al agente Pedro».
+    static let callPhrases = ["llama al agente", "llamar al agente", "llama a la agente", "llama a", "llamar a", "llamale a",
+                              "call the agent", "call agent", "call"]
+
+    /// The name after a leading «llama a», or nil when the text does not start with one.
+    static func callee(in text: String) -> String? {
+        let folded = fold(text)
+        for phrase in callPhrases where folded.hasPrefix(phrase + " ") {
+            return String(folded.dropFirst(phrase.count + 1))
+        }
+        return nil
+    }
+
+    /// The last answer that was summarized, whole.
+    var lastDetail: String? { lines.last { !$0.fromUser }?.detail }
 }
 
 /// A plugin that holds Llamadas: while `call` is on, every dictation goes to `say` and the answers
@@ -35,5 +59,9 @@ protocol HoldsCalls: VozKeyPlugin {
     var call: PluginCall? { get }
     /// A dictation said during the Llamada.
     func say(_ text: String) async
+    /// Opens a Llamada with what `name` names, all of it; false when it names nothing of the plugin's.
+    func startCall(named name: String) async -> Bool
+    /// Reads the whole last answer and adds it to the conversation.
+    func moreDetail() async
     func hangUp()
 }

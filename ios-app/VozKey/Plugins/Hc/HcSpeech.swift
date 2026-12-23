@@ -73,6 +73,31 @@ enum HcSpeech {
         return nil
     }
 
+    /// `text` as it is read aloud: no links, file paths, code or markdown marks; what the screen shows keeps them.
+    static func speakable(_ text: String) -> String {
+        var out = text
+        let drops = [
+            #"```[\s\S]*?```"#,                                     // code blocks
+            #"`[^`\n]*`"#,                                           // inline code
+            #"\b(?:https?|ftp|ssh|file)://\S+"#,                    // links
+            #"\bwww\.\S+"#,
+            #"(?:~|\.{1,2})?/(?:[\w.@+-]+/)*[\w.@+-]+"#,           // paths: /a/b, ~/a, ./a
+            #"\b[\w-]+(?:/[\w.-]+)+\.\w{1,6}\b"#,               // a/b/c.swift
+            #"\b[\w-]+\.(?:swift|ts|tsx|js|py|md|json|yaml|yml|rs|go|kt|java|sh|txt|plist)\b(?::\d+)?"#, // file.swift:12
+        ]
+        for pattern in drops {
+            out = out.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+        }
+        out = out.replacingOccurrences(of: #"[*_#>|]+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\(\s*\)|\[\s*\]"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+([,.;:])"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// «lee la respuesta», said alone: in a Llamada it reads the Agente's last answer at once.
+    static func isReadRequest(_ text: String) -> Bool { readWords.contains(fold(text)) }
+
     /// The last thing an Agente said on its screen. For Claude Code, the last «⏺» block that is
     /// not a tool call, without the prompt box below; otherwise the last paragraph.
     static func lastAnswer(_ screen: String, limit: Int = 700) -> String {

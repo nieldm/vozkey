@@ -119,3 +119,10 @@ enum HcParams {
         var lines = 200
     }
 }
+
+/// Which notices are said aloud outside a Llamada; the others are only shown. `attention`: an
+/// Agente waiting for an answer or failing, not one that is done.
+enum HcNotices: String, Codable, CaseIterable, Identifiable {
+    case attention, all, none
+    var id: Self { self }
+}
