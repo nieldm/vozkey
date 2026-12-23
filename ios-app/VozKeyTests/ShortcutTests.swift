@@ -5,7 +5,7 @@ import Testing
 struct ShortcutTests {
     let quit = Shortcut(phrase: "cerrar app", steps: [.keys([KeyCombo(modifiers: KeyCombo.gui, key: 0x14)])],
                         variants: [1: [.keys([KeyCombo(modifiers: KeyCombo.alt, key: 0x3D)])]])
-    let send = Shortcut(phrase: "enviar", combo: KeyCombo(modifiers: KeyCombo.ctrl, key: 0x28))
+    let send = Shortcut(phrase: "publicar", combo: KeyCombo(modifiers: KeyCombo.ctrl, key: 0x28))
 
     @Test func phraseAtEnd() {
         let r = VoiceCommand.parse("Hasta luego, Cerrar App.", shortcuts: [quit])
@@ -19,8 +19,8 @@ struct ShortcutTests {
     }
 
     @Test func shortcutShadowsBuiltIn() {
-        #expect(VoiceCommand.parse("hola enviar", shortcuts: [send])?.command == .shortcut(send))
-        #expect(VoiceCommand.parse("hola enviar", shortcuts: [])?.command == .send)
+        #expect(VoiceCommand.parse("hola publicar", shortcuts: [send])?.command == .shortcut(send))
+        #expect(VoiceCommand.parse("hola publicar", shortcuts: [])?.command == .send)
     }
 
     @Test func variantPerTarget() {
@@ -65,7 +65,7 @@ struct OpeningPunctuationTests {
     @Test func questionAroundCommandLeavesNoStray() {
         let quit = Shortcut(phrase: "cerrar app", combo: KeyCombo(modifiers: KeyCombo.gui, key: 0x14))
         #expect(VoiceCommand.parse("Hola. ¿Cerrar app?", shortcuts: [quit])?.before == "Hola.")
-        #expect(VoiceCommand.parse("Listo, ¡enviar!", shortcuts: [])?.before == "Listo")
+        #expect(VoiceCommand.parse("Listo, ¡publicar!", shortcuts: [])?.before == "Listo")
     }
 }
 

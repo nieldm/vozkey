@@ -24,11 +24,11 @@ struct AyudanteEntry: Hashable, Sendable {
 
 /// What is enabled right now, for the Ayudante's prompt: the built-in commands with the user's
 /// phrases, the Atajos, the active plugins' commands and pad actions, the pad's Atajo and plugin
-/// buttons, and the huecos. «enviar», «borrar» and «parar» only act on a dictation, so they are
+/// buttons, and the huecos. «publicar», «descartar» and «parar» only act on a dictation, so they are
 /// told to the model as phrases but never proposed.
 struct AyudanteCatalog: Sendable {
     let entries: [AyudanteEntry]
-    /// Phrases of the commands that cannot be proposed: «enviar», «borrar», «parar», «procesa».
+    /// Phrases of the commands that cannot be proposed: «publicar», «descartar», «parar», «procesa».
     let phrasesOnly: [(title: String, phrase: String)]
 
     /// The most lines a prompt carries; a bigger catalog keeps the ones closest to the question.

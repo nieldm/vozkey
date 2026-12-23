@@ -25,7 +25,7 @@ struct MicPadView: View {
             Spacer(minLength: 8)
             VKMicButton(listening: phase == .listening, preparing: phase == .preparing, processing: processing, action: toggle)
                 .disabled(phase == .preparing || phase == .finishing)
-                .accessibilityLabel(phase == .listening ? "Parar y enviar" : "Dictar")
+                .accessibilityLabel(phase == .listening ? "Parar y publicar" : "Dictar")
                 .accessibilityIdentifier("micButton")
                 .overlay(alignment: .topTrailing) {
                     if phase == .listening {
@@ -63,7 +63,7 @@ struct MicPadView: View {
                 .overlay(Circle().stroke(theme.palette.border, lineWidth: theme.borderWidth))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Cerrar sin enviar")
+        .accessibilityLabel("Cerrar sin publicar")
         .accessibilityIdentifier("cancelButton")
     }
 }

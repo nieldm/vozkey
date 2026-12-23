@@ -26,7 +26,7 @@ struct PluginRecognitionTests {
         #expect(VoiceCommand.parse("vale di hola", shortcuts: [], lexicon: spanish)?.command == hello)
         #expect(VoiceCommand.parse("okay say hello", shortcuts: [], lexicon: spanish) == nil)
         #expect(VoiceCommand.parse("okay say hello", shortcuts: [], lexicon: lexicon(.english, plugins))?.command == hello)
-        #expect(VoiceCommand.parseChain("vale di hola enviar", shortcuts: [], lexicon: spanish)?.commands == [hello, .send])
+        #expect(VoiceCommand.parseChain("vale di hola publicar", shortcuts: [], lexicon: spanish)?.commands == [hello, .send])
     }
 
     @Test func anInactivePluginIsNotHeard() {
@@ -35,7 +35,7 @@ struct PluginRecognitionTests {
 
     @Test func builtInsShortcutsAndCambiarAWinOverAPlugin() {
         plugin.voiceCommands = [
-            PluginVoiceCommand(action: "a", title: "a", spanish: ["enviar"], english: []),
+            PluginVoiceCommand(action: "a", title: "a", spanish: ["publicar"], english: []),
             PluginVoiceCommand(action: "b", title: "b", spanish: ["cerrar app"], english: []),
             PluginVoiceCommand(action: "c", title: "c", spanish: ["cambiar a spotify"], english: []),
             PluginVoiceCommand(action: "d", title: "d", spanish: ["di hola"], english: []),
@@ -44,12 +44,12 @@ struct PluginRecognitionTests {
         other.voiceCommands = [PluginVoiceCommand(action: "e", title: "e", spanish: ["di hola"], english: [])]
         let spanish = lexicon(.spanish, registry([plugin, other]))
         let close = Shortcut(phrase: "cerrar app", combo: KeyCombo(modifiers: KeyCombo.gui, key: HIDKey.code("Q")))
-        #expect(VoiceCommand.parse("texto enviar", shortcuts: [close], lexicon: spanish)?.command == .send)
+        #expect(VoiceCommand.parse("texto publicar", shortcuts: [close], lexicon: spanish)?.command == .send)
         #expect(VoiceCommand.parse("texto cerrar app", shortcuts: [close], lexicon: spanish)?.command == .shortcut(close))
         #expect(VoiceCommand.parse("cambiar a spotify", shortcuts: [close], lexicon: spanish)?.command == .switchTo("spotify"))
 
         let conflicts = spanish.pluginConflicts(shortcuts: [close])
-        #expect(conflicts.map(\.phrase.phrase) == ["enviar", "cerrar app", "cambiar a spotify", "di hola"])
+        #expect(conflicts.map(\.phrase.phrase) == ["publicar", "cerrar app", "cambiar a spotify", "di hola"])
         #expect(conflicts.map(\.winner) == [.send, .shortcut(close), .switchTo("spotify"), .plugin("eco", "d", args: [:])])
     }
 
@@ -99,10 +99,10 @@ struct PluginRecognitionTests {
         let plugins = registry()
         #expect(lexicon(.spanish, plugins).pluginConflicts(shortcuts: []).isEmpty)
         var command = plugins.voiceCommands(of: "eco")[0]
-        command.spanish = ["enviar"]
+        command.spanish = ["publicar"]
         plugins.setPhrases(command, of: "eco")
         let conflicts = lexicon(.spanish, plugins).pluginConflicts(shortcuts: [])
-        #expect(conflicts.map(\.phrase.phrase) == ["enviar"])
+        #expect(conflicts.map(\.phrase.phrase) == ["publicar"])
         #expect(conflicts.map(\.winner) == [.send])
     }
 

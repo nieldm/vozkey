@@ -173,7 +173,7 @@ struct ContentView: View {
 
     private var placeholder: String {
         switch link.state {
-        case .ready: String(localized: "Toca el micrófono y habla. Al final puedes decir «enviar», «intro», «VozKey borrar» o un atajo.")
+        case .ready: String(localized: "Toca el micrófono y habla. Al final puedes decir «publicar», «intro», «VozKey descartar» o un atajo.")
         case .bluetoothOff: String(localized: "Activa el Bluetooth para conectar con VozKey.")
         case .searching, .connecting: String(localized: "Enciende la placa VozKey. La app se conecta sola.")
         }
@@ -196,7 +196,7 @@ struct ContentView: View {
     @discardableResult
     func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
         if let call = PluginRegistry.shared.activeCall { return await sayInCall(call, text) }
-        // «llama al agente Pedro», said alone or ended with «enviar», «intro» or «parar».
+        // «llama al agente Pedro», said alone or ended with «publicar», «intro» or «parar».
         if commands.allSatisfy({ [.send, .stop, .key(.enter)].contains($0) }), let started = await startCallBySpeech(text) {
             return started
         }

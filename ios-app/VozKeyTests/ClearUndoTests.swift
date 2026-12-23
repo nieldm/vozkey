@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import VozKey
 
-/// #60: «borrar» is «VozKey borrar», Deshacer brings the text back, and the Historial keeps it.
+/// #60: «borrar» is «VozKey descartar», Deshacer brings the text back, and the Historial keeps it.
 @MainActor
 struct ClearUndoTests {
     private let lexicon = CommandLexicon.for(.spanish, store: VoiceCommandStore(storage: InMemoryStorage()))
@@ -18,16 +18,16 @@ struct ClearUndoTests {
     }
 
     @Test func vozkeyBorrarAtTheEndClears() {
-        let r = parse("un párrafo largo que no quiero, VozKey borrar.")
+        let r = parse("un párrafo largo que no quiero, VozKey descartar.")
         #expect(r?.commands == [.clear] && r?.before == "un párrafo largo que no quiero")
-        #expect(parse("otra cosa boski borrar")?.commands == [.clear])
+        #expect(parse("otra cosa boski descartar")?.commands == [.clear])
         #expect(parse("oops VozKey clear", english)?.commands == [.clear])
     }
 
     @Test func vozkeyBorrarAloneClearsAndIsNoQuestion() {
-        let r = parse("VozKey, borrar.")
+        let r = parse("VozKey, descartar.")
         #expect(r?.commands == [.clear] && r?.before == "")
-        #expect(parse("Boski borrar")?.commands == [.clear])
+        #expect(parse("Boski descartar")?.commands == [.clear])
         // A real question still goes to the Ayudante and names commands without running them.
         #expect(parse("VozKey, ¿cómo pulso intro?") == nil)
     }

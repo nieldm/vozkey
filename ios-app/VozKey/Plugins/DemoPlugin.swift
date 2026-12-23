@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 /// A plugin for the Maestro flows, in Debug builds launched with `-VozKeyDemoPlugin`. It says or
-/// types a greeting, keeps a test account in its secrets, and has a phrase that clashes with «borrar».
+/// types a greeting, keeps a test account in its secrets, and has a phrase that clashes with «publicar».
 /// With `-VozKeyCallDemo` too, the main screen calls it: it answers each dictation with «Has dicho: …».
 @Observable
 final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions, ProvidesSettings, HoldsCalls {
@@ -20,7 +20,7 @@ final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions,
 
     let voiceCommands = [
         PluginVoiceCommand(action: "greet", title: String(localized: "Saludar"), spanish: ["saluda"], english: ["greet"]),
-        PluginVoiceCommand(action: "greet", args: ["clash": "borrar"], title: String(localized: "Borrar"), spanish: ["borrar"], english: []),
+        PluginVoiceCommand(action: "greet", args: ["clash": "publicar"], title: String(localized: "Publicar"), spanish: ["publicar"], english: []),
     ]
     let padActions = [PluginPadAction(action: "greet", title: String(localized: "Saludar"), symbol: "hand.wave")]
 

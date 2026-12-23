@@ -154,8 +154,8 @@ struct SpotifyTests {
             + "que tenemos habilitadas, para que le puedas decir mira yo quiero poner una canción en spotify"
         #expect(VoiceCommand.parse(issue, shortcuts: [], lexicon: lexicon) == nil)
         #expect(VoiceCommand.parse("Dile al agente Pedro, pon Malamente en Spotify", shortcuts: [], lexicon: lexicon) == nil)
-        // «enviar» still ends a directed message.
-        let sent = try #require(VoiceCommand.parse("Dile a Pedro pon Malamente en Spotify enviar", shortcuts: [], lexicon: lexicon))
+        // «publicar» still ends a directed message.
+        let sent = try #require(VoiceCommand.parse("Dile a Pedro pon Malamente en Spotify publicar", shortcuts: [], lexicon: lexicon))
         #expect(sent.command == .send)
         #expect(sent.before == "Dile a Pedro pon Malamente en Spotify")
     }

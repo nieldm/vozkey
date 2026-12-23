@@ -62,7 +62,7 @@ struct CallView: View {
                 .tint(.red)
                 .accessibilityIdentifier("callHangUp")
                 Spacer()
-                Button("Borrar", systemImage: "delete.left", action: dictation.discard)
+                Button("Descartar", systemImage: "delete.left", action: dictation.discard)
                     .buttonStyle(.bordered)
                     .disabled(dictation.phase != .listening || dictation.transcript.isEmpty)
                     .accessibilityIdentifier("callDiscard")
@@ -73,7 +73,7 @@ struct CallView: View {
                         .accessibilityIdentifier("callInterrupt")
                 } else {
                     Button(action: toggle) {
-                        Label(dictation.phase == .listening ? "Enviar" : "Hablar",
+                        Label(dictation.phase == .listening ? "Publicar" : "Hablar",
                               systemImage: dictation.phase == .listening ? "paperplane.fill" : "mic.fill")
                     }
                     .buttonStyle(.bordered)

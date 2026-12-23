@@ -13,7 +13,7 @@ struct VoiceCommandStoreTests {
         store.phrases[.send] = ["mándalo"]
         let phrases = VoiceCommandStore(storage: storage).phrases
         #expect(VoiceCommand.parse("hola mándalo", shortcuts: [], lexicon: CommandLexicon(phrases: phrases, grammars: [.spanish]))?.command == .send)
-        #expect(VoiceCommand.parse("hola enviar", shortcuts: [], lexicon: CommandLexicon(phrases: phrases, grammars: [.spanish])) == nil)
+        #expect(VoiceCommand.parse("hola publicar", shortcuts: [], lexicon: CommandLexicon(phrases: phrases, grammars: [.spanish])) == nil)
     }
 
     @Test func multiWordPhrasesWork() {
@@ -36,5 +36,16 @@ struct VoiceCommandStoreTests {
         store.phrases[.send] = []
         store.reset()
         #expect(store.phrases[.send] == BuiltinCommand.send.defaultPhrases)
+    }
+}
+
+struct RenamedCommandTests {
+    /// «enviar» became «publicar» and «VozKey borrar» «VozKey descartar»: saved lists follow, the user's own phrases stay.
+    @Test func savedOldWordsBecomeTheNewOnes() {
+        #expect(VoiceCommandStore.renamed(["enviar", "envía", "manda"], .send) == ["publicar", "publica", "manda"])
+        #expect(VoiceCommandStore.renamed(["vozkey borrar", "boski borrar", "quita eso"], .clear)
+                == ["vozkey descartar", "boski descartar", "quita eso"])
+        #expect(VoiceCommandStore.renamed(["publicar", "enviar"], .send) == ["publicar"])
+        #expect(VoiceCommandStore.renamed(["intro"], .enter) == ["intro"])
     }
 }

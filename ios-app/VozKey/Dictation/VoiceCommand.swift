@@ -2,11 +2,11 @@ import Foundation
 
 /// Spoken commands recognized at the end of a finalized dictation segment.
 enum VoiceCommand: Codable, Hashable, Sendable {
-    /// "enviar": send what was heard so far and keep listening.
+    /// "publicar": send what was heard so far and keep listening.
     case send
-    /// «VozKey borrar»: discard what was heard so far (it can be undone, see `ClearUndo`).
+    /// «VozKey descartar»: discard what was heard so far (it can be undone, see `ClearUndo`).
     case clear
-    /// «deshacer», said alone: bring back what the last «VozKey borrar» discarded.
+    /// «deshacer», said alone: bring back what the last «VozKey descartar» discarded.
     case undo
     /// "intro" / "escape": send what was heard, then that key.
     case key(VozKeyProtocol.SpecialKey)
@@ -28,9 +28,9 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         match(text, shortcuts: shortcuts, lexicon: lexicon).map { ($0.command, $0.before) }
     }
 
-    /// Every command at the end of `text`, in spoken order: "haz esto intro enviar" gives
-    /// [intro, enviar] and "haz esto". "cambiar a" ends a chain (it takes the rest as the name),
-    /// and "borrar" only counts alone, since it discards the text.
+    /// Every command at the end of `text`, in spoken order: "haz esto intro publicar" gives
+    /// [intro, publicar] and "haz esto". "cambiar a" ends a chain (it takes the rest as the name),
+    /// and "descartar" only counts alone, since it discards the text.
     static func parseChain(_ text: String, shortcuts: [Shortcut] = ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
                            lexicon: CommandLexicon = .current)
         -> (commands: [VoiceCommand], before: String, span: Range<Int>)? {
@@ -49,7 +49,7 @@ enum VoiceCommand: Codable, Hashable, Sendable {
             if before.isEmpty { break }
         }
         guard !commands.isEmpty else { return nil }
-        // "borrar" inside a chain is a word, not a command: only the last command counts.
+        // "descartar" inside a chain is a word, not a command: only the last command counts.
         if commands.count > 1, commands.contains(.clear) {
             return match(text, shortcuts: shortcuts, lexicon: lexicon).map { ([$0.command], $0.before, $0.span) }
         }
@@ -73,13 +73,13 @@ enum VoiceCommand: Codable, Hashable, Sendable {
                 ? $0.element.phrase.count > $1.element.phrase.count : $0.offset < $1.offset
         }.map(\.element)
         // Built-in phrases, longest first. Those of several words go before "cambiar a", as
-        // "dejar de escuchar" always did; single words after, so "cambiar a mac enviar" names "mac enviar".
+        // "dejar de escuchar" always did; single words after, so "cambiar a mac publicar" names "mac publicar".
         if isUndo(trimmed, lexicon: lexicon) { return (.undo, "", lead..<(lead + trimmed.count)) }
         let builtins = lexicon.phrases.flatMap { kind, list in
             kind.command.map { command in command == .undo ? [] : list.map { ($0, command) } } ?? []
         }.sorted { $0.0.count > $1.0.count }
-        // «VozKey, …» is a question for the Ayudante: only «enviar», «parar» and «VozKey borrar» end it, so a
-        // command it asks about («¿cómo pulso intro?») is never run by being named. «VozKey borrar» alone clears.
+        // «VozKey, …» is a question for the Ayudante: only «publicar», «parar» and «VozKey descartar» end it, so a
+        // command it asks about («¿cómo pulso intro?») is never run by being named. «VozKey descartar» alone clears.
         if Ayudante.isTriggered(trimmed, lexicon: lexicon) {
             return tailMatch(builtins.filter { [.send, .stop, .clear].contains($0.1) }, in: trimmed, words: spokenWords, lead: lead)
         }
@@ -164,7 +164,7 @@ enum VoiceCommand: Codable, Hashable, Sendable {
     /// What the status line says once the command ran.
     var doneMessage: String {
         switch self {
-        case .clear: String(localized: "Borrado")
+        case .clear: String(localized: "Descartado")
         case .undo: String(localized: "Restaurado")
         case .shortcut(let shortcut): shortcut.phrase
         case .plugin: phrase()
@@ -231,7 +231,7 @@ extension VoiceCommand {
         }
     }
 
-    /// Running it again from the Historial does something: «enviar», «borrar», «deshacer» and «parar» only act on a dictation.
+    /// Running it again from the Historial does something: «publicar», «descartar», «deshacer» and «parar» only act on a dictation.
     var canRepeat: Bool {
         switch self {
         case .key, .switchTo, .shortcut, .plugin: true

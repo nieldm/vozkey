@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// What the last «VozKey borrar» discarded, which Deshacer brings back for a few seconds.
+/// What the last «VozKey descartar» discarded, which Deshacer brings back for a few seconds.
 /// After that it is only in the Historial.
 @MainActor @Observable
 final class ClearUndo {

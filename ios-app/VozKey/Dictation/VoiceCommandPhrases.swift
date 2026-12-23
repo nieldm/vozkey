@@ -22,8 +22,8 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var name: String {
         switch self {
-        case .send: String(localized: "Enviar")
-        case .clear: String(localized: "Borrar")
+        case .send: String(localized: "Publicar")
+        case .clear: String(localized: "Descartar")
         case .undo: String(localized: "Deshacer")
         case .enter: String(localized: "Intro")
         case .escape: String(localized: "Escape")
@@ -35,10 +35,10 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var detail: String {
         switch self {
-        case .send: String(localized: "Envía lo oído y sigue escuchando.")
+        case .send: String(localized: "Publica lo oído y sigue escuchando.")
         case .clear:
-            String(localized: "Descarta lo oído y sigue escuchando. Se puede deshacer, y lo borrado queda en el Historial.")
-        case .undo: String(localized: "Dicho solo, unos segundos después de borrar: recupera el texto borrado.")
+            String(localized: "Descarta lo oído y sigue escuchando. Se puede deshacer, y lo descartado queda en el Historial.")
+        case .undo: String(localized: "Dicho solo, unos segundos después de descartar: recupera el texto descartado.")
         case .enter: String(localized: "Envía lo oído y pulsa Intro.")
         case .escape: String(localized: "Envía lo oído y pulsa Escape.")
         case .stop: String(localized: "Envía lo oído y deja de escuchar.")
@@ -62,8 +62,8 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var defaultPhrases: [String] {
         switch self {
-        case .send: ["enviar", "envía"]
-        case .clear: Ayudante.defaultNames.map { "\($0) borrar" }
+        case .send: ["publicar", "publica"]
+        case .clear: Ayudante.defaultNames.map { "\($0) descartar" }
         case .undo: ["deshacer", "deshaz"] + Ayudante.defaultNames.map { "\($0) deshacer" }
         case .enter: ["intro", "enter"]
         case .escape: ["escape"]
@@ -144,7 +144,20 @@ final class VoiceCommandStore {
     /// Every command: its saved phrases, else its defaults.
     private static func filled(_ saved: [BuiltinCommand: [String]],
                                _ fallback: KeyPath<BuiltinCommand, [String]>) -> [BuiltinCommand: [String]] {
-        Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { ($0, saved[$0] ?? $0[keyPath: fallback]) })
+        Dictionary(uniqueKeysWithValues: BuiltinCommand.allCases.map { command in
+            (command, saved[command].map { renamed($0, command) } ?? command[keyPath: fallback])
+        })
+    }
+
+    /// «enviar» became «publicar» and «borrar» «descartar»: saved phrases with the old words get the new
+    /// ones, and the user's other phrases stay.
+    static func renamed(_ list: [String], _ command: BuiltinCommand) -> [String] {
+        let renamed: [String] = switch command {
+        case .send: list.map { ["enviar": "publicar", "envía": "publica", "envia": "publica"][$0] ?? $0 }
+        case .clear: list.map { $0.hasSuffix(" borrar") ? String($0.dropLast(" borrar".count)) + " descartar" : $0 }
+        default: list
+        }
+        return renamed.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
 
     private func save() {

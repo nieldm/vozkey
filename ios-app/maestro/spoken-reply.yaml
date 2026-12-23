@@ -26,7 +26,7 @@ appId: com.nieldm.vozkey
     point: "90%,50%"
 - assertVisible: "Velocidad"
 - assertVisible: "100.?%"
-# Its phrases, behind «Frases de voz»: «qué hora es» becomes «dime la hora». While typing «enviar» the editor warns that
+# Its phrases, behind «Frases de voz»: «qué hora es» becomes «dime la hora». While typing «publicar» the editor warns that
 # the built-in command wins; the new phrase is listed, and «Restaurar» brings the original back.
 - scrollUntilVisible:
     element:
@@ -40,8 +40,8 @@ appId: com.nieldm.vozkey
 - tapOn:
     id: phrase-es-0
 - eraseText
-- inputText: "enviar"
-- assertVisible: "«enviar» no se oirá: gana «enviar»"
+- inputText: "publicar"
+- assertVisible: "«publicar» no se oirá: gana «publicar»"
 - eraseText
 - inputText: "dime la hora"
 - assertNotVisible: "Frases que no se oirán"
