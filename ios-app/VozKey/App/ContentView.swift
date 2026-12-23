@@ -118,7 +118,7 @@ struct ContentView: View {
             if dictation.phase == .idle { activity.endStale() }
             dictation.onCommand = handle
             link.onStatus = pushToTalk
-            PluginRegistry.shared.outputs = runner.pluginOutputs { status = $0 }
+            PluginRegistry.shared.outputs = runner.pluginOutputs(show: { status = $0 }, listen: listenInCall)
             #if DEBUG
             // Maestro: como si Siri lo hubiera pedido.
             if ProcessInfo.processInfo.arguments.contains("-VozKeyDictateRequest") { DictateRequest.pending = .init(target: nil) }
@@ -126,6 +126,7 @@ struct ContentView: View {
             startFromIntent()
             #if DEBUG
             clearDemo()
+            callDemo()
             if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteDemo"), !DemoAyudanteModel.asked {
                 DemoAyudanteModel.asked = true
                 Task { await askAyudante("¿Cómo pulso intro?", "VozKey, ¿cómo pulso intro?") }
@@ -165,6 +166,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $correcting) { CorrectionSheet(text: runner.lastSent) }
         .fullScreenCover(isPresented: $showingMando) { MandoView(link: link) }
+        .fullScreenCover(isPresented: inCall) {
+            CallView(dictation: dictation, toggle: toggle) { PluginRegistry.shared.activeCall?.hangUp() }
+        }
     }
 
     private var placeholder: String {
@@ -191,6 +195,7 @@ struct ContentView: View {
     /// leaves the active one alone. False when nothing went out: an unknown target, no text or an error.
     @discardableResult
     func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
+        if let call = PluginRegistry.shared.activeCall { return await sayInCall(call, text) }
         // The Ayudante's card is up: «sí» runs its command and «no» closes it.
         if ayudante.pending != nil, let yes = Ayudante.confirmation(text) {
             if yes { confirmAyudante() } else { ayudante.cancel() }
@@ -325,7 +330,7 @@ extension ContentView {
         }
     }
 
-    private func toggle() {
+    func toggle() {
         Task {
             switch dictation.phase {
             case .idle:

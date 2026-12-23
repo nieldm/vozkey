@@ -155,8 +155,9 @@ final class CommandRunner {
 
     /// Where the plugins' outputs go. `type` writes the text as is on the active target. `speak`
     /// stops dictation first, as «parar» does, so the mic does not take the voice for dictation.
-    /// The last dictation is the newest Historial entry that is not a Comando de voz.
-    func pluginOutputs(show: @escaping (String) -> Void) -> PluginOutputs {
+    /// The last dictation is the newest Historial entry that is not a Comando de voz. `reply` speaks the
+    /// same way, waits for the end and then calls `listen`, which starts dictation.
+    func pluginOutputs(show: @escaping (String) -> Void, listen: @escaping () async -> Void = {}) -> PluginOutputs {
         PluginOutputs(type: { [weak self] text in
             guard let self else { return }
             needsSpace = false
@@ -169,7 +170,12 @@ final class CommandRunner {
             history.items.first { $0.command == nil }?.text
         }, huecoNames: { [weak self] in
             self?.board().targets.map(\.name).filter { !$0.isEmpty } ?? []
-        })
+        }, reply: { [weak self] text in
+            guard let self else { return }
+            _ = await stopDictation()
+            await speaker.speakToEnd(text, rate: 1)
+            await listen()
+        }, listen: listen)
     }
 
     /// Runs `work` after everything queued before it, so texts and commands said in a row reach

@@ -1,0 +1,108 @@
+import SwiftUI
+
+/// The Llamada with a plugin (`HoldsCalls`) covers the main screen (see the `ContentView` extension below).
+/// The Llamada: who is called and what it is doing, the conversation, what is being heard, the mic and Colgar.
+struct CallView: View {
+    @Environment(\.theme) private var theme
+    let dictation: Dictation
+    let toggle: () -> Void
+    let hangUp: () -> Void
+    private var call: PluginCall? { PluginRegistry.shared.activeCall?.call }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 4) {
+                Label(call?.title ?? "", systemImage: "phone.fill")
+                    .font(theme.fonts.title)
+                    .accessibilityIdentifier("callTitle")
+                Text(call?.waiting == true ? String(localized: "Trabajando…") : call?.status ?? "")
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .accessibilityIdentifier("callStatus")
+            }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(call?.lines ?? []) { line in
+                            Text(line.text)
+                                .padding(10)
+                                .background(RoundedRectangle(cornerRadius: 12)
+                                    .fill(line.fromUser ? Color.accentColor.opacity(0.2) : theme.palette.secondaryText.opacity(0.15)))
+                                .frame(maxWidth: .infinity, alignment: line.fromUser ? .trailing : .leading)
+                                .id(line.id)
+                        }
+                    }
+                }
+                .onChange(of: call?.lines.last?.id) { _, id in
+                    if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
+                }
+            }
+            .frame(maxHeight: .infinity)
+            if dictation.phase == .listening {
+                Text(dictation.transcript.isEmpty ? String(localized: "Escuchando…") : dictation.transcript)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VKWaveform(levels: dictation.levels)
+            }
+            HStack {
+                Button(role: .destructive, action: hangUp) {
+                    Label("Colgar", systemImage: "phone.down.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .accessibilityIdentifier("callHangUp")
+                Spacer()
+                Button(action: toggle) {
+                    Label(dictation.phase == .listening ? "Enviar" : "Hablar",
+                          systemImage: dictation.phase == .listening ? "paperplane.fill" : "mic.fill")
+                }
+                .buttonStyle(.bordered)
+                .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
+                .accessibilityIdentifier("callMic")
+            }
+            Text("Di «colgar» para terminar.")
+                .font(theme.fonts.caption)
+                .foregroundStyle(theme.palette.secondaryText)
+        }
+        .padding()
+        .themedScreen()
+    }
+}
+
+/// The Llamada with a plugin (`HoldsCalls`): its screen covers the main one, every dictation goes to
+/// it with no board command run, and «colgar» ends it.
+extension ContentView {
+    var inCall: Binding<Bool> {
+        Binding(get: { PluginRegistry.shared.activeCall != nil },
+                set: { if !$0 { PluginRegistry.shared.activeCall?.hangUp() } })
+    }
+
+    func sayInCall(_ call: any HoldsCalls, _ text: String) async -> Bool {
+        _ = HistoryStore.shared.record(text)
+        if PluginCall.isHangUp(text) {
+            _ = await dictation.stop()
+            call.hangUp()
+            status = String(localized: "Llamada terminada")
+            return true
+        }
+        await call.say(text)
+        return true
+    }
+
+    /// A Llamada asks to listen: the mic starts if it is off.
+    func listenInCall() async {
+        if dictation.phase == .idle { toggle() }
+    }
+}
+
+#if DEBUG
+extension ContentView {
+    /// Maestro: with `-VozKeyDemoPlugin` and `-VozKeyCallDemo`, the demo plugin is called at launch.
+    func callDemo() {
+        guard ProcessInfo.processInfo.arguments.contains("-VozKeyCallDemo"),
+              let demo = PluginRegistry.shared.plugin("demo") as? DemoPlugin, demo.call == nil else { return }
+        PluginRegistry.shared.setActive(demo.id, true)
+        demo.startCall()
+    }
+}
+#endif

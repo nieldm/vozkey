@@ -78,6 +78,11 @@ final class PluginRegistry {
 
     var activePlugins: [any VozKeyPlugin] { plugins.filter { isActive($0.id) } }
 
+    /// The active plugin holding a Llamada, if any: every dictation goes to it.
+    var activeCall: (any HoldsCalls)? {
+        activePlugins.lazy.compactMap { $0 as? any HoldsCalls }.first { $0.call != nil }
+    }
+
     /// Turns a plugin on or off. Doing it twice changes nothing.
     func setActive(_ id: PluginID, _ on: Bool) {
         guard let plugin = plugin(id), on != isActive(id) else { return }

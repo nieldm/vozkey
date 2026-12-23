@@ -21,7 +21,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 - **Board** knows nothing about features or languages: it exposes cases and ids (`LinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
 - **Board** knows nothing about features. Features reach the board only through `VozKeyLink` and the message builders in `VozKeyProtocol`.
 - **Design** knows nothing about features or the board.
-- **Plugins** knows nothing about features or the board. A plugin reaches the app only through `PluginContext`: `type`, `speak` and `show`, the dictation `locale` and the `lastDictation`, plus its own `SettingsStorage` («plugin.<id>.») and `SecretStore`. A plugin declares the default phrases of its commands; `PluginRegistry.voiceCommands(of:)` gives them with the user's edits, saved in that storage. A plugin that adopts `ClaimsDirectedMessages` may take a «dile a <nombre> …» whose name is no hueco (`PluginRegistry.claimDirected`). Features run plugin actions only through `PluginRegistry.perform`, which catches errors and cuts an action off after 5 s.
+- **Plugins** knows nothing about features or the board. A plugin reaches the app only through `PluginContext`: `type`, `speak` and `show`, the dictation `locale` and the `lastDictation`, plus its own `SettingsStorage` («plugin.<id>.») and `SecretStore`. A plugin declares the default phrases of its commands; `PluginRegistry.voiceCommands(of:)` gives them with the user's edits, saved in that storage. A plugin that adopts `HoldsCalls` holds a Llamada (`PluginCall`): while `PluginRegistry.activeCall` is set, the main screen shows `CallView` and every dictation goes to the plugin's `say`; it answers through `PluginContext.reply`, which speaks, waits for the end and listens again. A plugin that adopts `ClaimsDirectedMessages` may take a «dile a <nombre> …» whose name is no hueco (`PluginRegistry.claimDirected`). Features run plugin actions only through `PluginRegistry.perform`, which catches errors and cuts an action off after 5 s.
 - **Storage** knows nothing above it. Every setting goes through `SettingsStorage`, never `UserDefaults` or `@AppStorage` directly.
 - **A view never builds or sends a board message itself.** It calls a runner (`PadRunner`, `CommandRunner`) that does. Runners hold no UI and are testable with a fake link.
 
@@ -40,7 +40,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 ```
 VozKey/
   Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
-  App/         VozKeyApp, ContentView, MicPadView*, PasteView
+  App/         VozKeyApp, ContentView, MicPadView*, PasteView, CallView (the Llamada's screen and how the main screen routes to it)
   Board/       Protocol, VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme
@@ -56,11 +56,11 @@ VozKey/
                MandoView (the whole Mando on screen)
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles,
                VoiceTargetList (the huecos Siri can name)
-  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginRegistry (and PluginStore),
+  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginCall (HoldsCalls, PluginCall, «colgar»), PluginRegistry (and PluginStore),
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
-               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
+               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
                HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers))
   Text/        BoardText: the interface words for the Board types

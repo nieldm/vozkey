@@ -1,0 +1,23 @@
+# A Llamada with the Debug-only demo plugin, launched with `-VozKeyDemoPlugin` and `-VozKeyCallDemo`:
+# the call screen covers the main one with the Agente's name and its greeting, and Colgar ends it.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyDemoPlugin: "YES"
+      -VozKeyCallDemo: "YES"
+- assertVisible:
+    id: callTitle
+- assertVisible: "Agente de prueba"
+- assertVisible: "Hola, te escucho."
+- assertVisible:
+    id: callMic
+- tapOn:
+    id: callHangUp
+- assertNotVisible:
+    id: callTitle
+- assertVisible:
+    id: menuButton

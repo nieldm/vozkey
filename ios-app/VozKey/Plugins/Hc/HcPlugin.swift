@@ -7,7 +7,7 @@ import UIKit
 /// agente» stops the last one, «lee la respuesta» reads its last answer aloud, and while the app is
 /// active it says when an Agente is done, blocked or failed.
 @Observable
-final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessages, ProvidesSettings {
+final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessages, ProvidesSettings, HoldsCalls {
     static let hostKey = StorageKey("host", default: "")
     static let userKey = StorageKey("user", default: "")
     static let portKey = StorageKey("port", default: 22)
@@ -47,6 +47,9 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     var voiceNameState: HcActionState = .idle
     /// The terminal last spoken to, for «para el agente» and «lee la respuesta».
     private(set) var lastTerminal: String?
+    /// The Llamada on now (`HcPlugin+Call`), and the terminal it calls.
+    var call: PluginCall?
+    @ObservationIgnored var callTerminal: String?
 
     @ObservationIgnored private(set) var context: PluginContext?
     @ObservationIgnored private let connector: Connector
@@ -97,7 +100,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// The Agentes whose name is also a hueco's, by address, with that hueco.
     var clashes: [String: String] { HcSpeech.clashes(terminals, huecos: context?.huecoNames ?? []) }
 
-    private var english: Bool { context?.locale.language.languageCode == .english }
+    var english: Bool { context?.locale.language.languageCode == .english }
 
     /// The `authorized_keys` line of this iPhone's key; made the first time.
     var publicKey: String? {
@@ -157,7 +160,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         }
     }
 
-    private func answer(_ text: String) async {
+    func answer(_ text: String) async {
         context?.show(text)
         await context?.speak(text)
     }
@@ -221,17 +224,26 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
             return
         }
         switch event.type {
-        case "status":
-            let old = terminals[index].status?.state
-            terminals[index].status = event.data?.status
-            guard let status = event.data?.status, status.state != old,
-                  let notice = HcSpeech.notice(status, of: terminals[index].spokenName, english: english) else { return }
-            await answer(notice)
+        case "status": await statusChanged(at: index, to: event)
         case "labels": if let labels = event.data?.labels { terminals[index].labels = labels }
         case "title": if let title = event.data?.title { terminals[index].title = title }
-        case "finished", "lost", "removed": terminals[index].state = "finished"
+        case "finished", "lost", "removed":
+            terminals[index].state = "finished"
+            if event.terminal == callTerminal { await callEnded() }
         default: break
         }
+    }
+
+    /// A new status: the Llamada's Agente updates the call; the others say done, blocked or error once.
+    private func statusChanged(at index: Int, to event: HcEvent) async {
+        let old = terminals[index].status?.state
+        terminals[index].status = event.data?.status
+        if event.terminal == callTerminal { return await callStatusChanged(from: old) }
+        guard let status = event.data?.status, status.state != old,
+              let notice = HcSpeech.notice(status, of: terminals[index].spokenName, english: english) else { return }
+        // In a Llamada only the called Agente speaks; the others' notices are shown.
+        if call != nil { return context?.show(notice) ?? () }
+        await answer(notice)
     }
 
     func refresh() async {

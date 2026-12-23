@@ -4,13 +4,15 @@ import Observation
 
 /// A plugin for the Maestro flows, in Debug builds launched with `-VozKeyDemoPlugin`. It says or
 /// types a greeting, keeps a test account in its secrets, and has a phrase that clashes with «borrar».
+/// With `-VozKeyCallDemo` too, the main screen calls it: it answers each dictation with «Has dicho: …».
 @Observable
-final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions, ProvidesSettings {
+final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions, ProvidesSettings, HoldsCalls {
     static let greetingKey = StorageKey("greeting", default: "hola")
     let id: PluginID = "demo"
     let name = String(localized: "Plugin de prueba")
     private(set) var context: PluginContext?
     private(set) var connected = false
+    private(set) var call: PluginCall?
 
     var greeting = greetingKey.defaultValue {
         didSet { context?.settings[Self.greetingKey] = greeting }
@@ -34,6 +36,20 @@ final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions,
         try? context?.secrets.write(Data("demo".utf8), for: "account")
         connected = true
     }
+
+    func startCall() {
+        call = PluginCall(title: String(localized: "Agente de prueba"), status: String(localized: "inactivo"),
+                          lines: [CallLine(fromUser: false, text: String(localized: "Hola, te escucho."))])
+    }
+
+    func say(_ text: String) async {
+        call?.lines.append(CallLine(fromUser: true, text: text))
+        let answer = String(localized: "Has dicho: \(text)")
+        call?.lines.append(CallLine(fromUser: false, text: answer))
+        await context?.reply(answer)
+    }
+
+    func hangUp() { call = nil }
 
     func handle(_ action: PluginActionID, args: PluginArgs) async throws {
         context?.show(greeting)

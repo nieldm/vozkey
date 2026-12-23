@@ -37,6 +37,16 @@ struct HcAgentSheet: View {
                     }
                 }
                 Section {
+                    Button("Llamar", systemImage: "phone.fill") {
+                        dismiss()
+                        Task { await plugin.startCall(agent.address) }
+                    }
+                    .disabled(agent.state != "live")
+                    .accessibilityIdentifier("hcCall-\(agent.address)")
+                } footer: {
+                    Text("Todo lo que digas va a este Agente y sus respuestas se leen en voz alta. Di «colgar» para terminar.")
+                }
+                Section {
                     LabeledContent("Terminal", value: agent.address)
                     LabeledContent("Proyecto", value: project)
                     LabeledContent("Estado", value: HcSpeech.stateWord(agent.status?.state ?? "", english: false))
