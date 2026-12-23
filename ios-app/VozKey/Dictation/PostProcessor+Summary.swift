@@ -1,14 +1,18 @@
 import Foundation
 
-/// An Agente's long answer in a Llamada → one or two short spoken sentences, with the chosen Pulir model.
+/// An Agente's long answer in a Llamada → one or two short spoken sentences in its own voice, with the chosen Pulir model.
 extension PostProcessor {
     static func summaryPrompt(english: Bool) -> String {
         english ? """
-            Summarize what a programming agent answered in one or two short sentences, to be read aloud.
-            Keep what it did, what it found or what it asks. No lists, code, file paths or markdown. Reply only with the summary.
+            You get the answer of a programming agent. Say it again yourself, as that agent talking to the user, in the first person
+            («I changed…», «I found…», «Do you want me to…?»), in one or two short sentences to be read aloud.
+            Never talk about «the agent». Keep what it did, what it found or what it asks. No lists, code, file paths or markdown.
+            Reply only with those sentences.
             """ : """
-            Resume en una o dos frases cortas lo que respondió un agente de programación, para leerlo en voz alta.
-            Conserva qué hizo, qué encontró o qué pregunta. Sin listas, código, rutas de archivos ni markdown. Responde solo con el resumen.
+            Recibes la respuesta de un agente de programación. Dila tú, como ese agente hablando al usuario, en primera persona
+            («He cambiado…», «Encontré…», «¿Quieres que…?»), en una o dos frases cortas para leer en voz alta.
+            Nunca hables de «el agente». Conserva qué hizo, qué encontró o qué pregunta. Sin listas, código, rutas de archivos ni markdown.
+            Responde solo con esas frases.
             """
     }
 
