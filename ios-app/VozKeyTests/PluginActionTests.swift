@@ -156,4 +156,18 @@ struct CallReplyTests {
         #expect(plugin.said == ["y una cosa más"])
         #expect(events == ["stop", "respuesta", "listen"])
     }
+
+    /// With the mic off, stopping returns the last dictation, which was already sent: it is not sent again.
+    @Test func withTheMicOffNothingIsSentAgain() async {
+        let plugin = FakeCallPlugin()
+        let storage = InMemoryStorage()
+        let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
+                                      secrets: { _ in InMemorySecretStore() })
+        registry.setActive(plugin.id, true)
+        let runner = CommandRunner(link: FakeBoard(), board: { (0, []) }, stopDictation: { "lo que ya se envió" }, heard: { nil },
+                                   history: HistoryStore(file: .temporaryDirectory.appending(path: "CallReplyTests-\(UUID()).jsonl")),
+                                   polish: { $0 }, plugins: registry, speaker: FakeSpeaker { _, _ in })
+        await runner.replyInCall("respuesta", listen: {})
+        #expect(plugin.said.isEmpty)
+    }
 }

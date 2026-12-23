@@ -21,8 +21,8 @@ final class CommandRunner {
     let link: any BoardSender
     private let board: () -> (active: UInt8?, targets: [VozKeyProtocol.Target])
     private let stopDictation: () async -> String
-    /// What is being heard and not yet sent: a Llamada's answer waits for it.
-    private let heard: () -> String
+    /// What is being heard and not yet sent, nil when the mic is off: a Llamada's answer waits for it.
+    private let heard: () -> String?
     private let history: HistoryStore
     private let polish: (String) async -> String
     private let answer: (String) async -> String?
@@ -32,7 +32,7 @@ final class CommandRunner {
     init(link: any BoardSender,
          board: @escaping () -> (active: UInt8?, targets: [VozKeyProtocol.Target]),
          stopDictation: @escaping () async -> String,
-         heard: @escaping () -> String = { "" },
+         heard: @escaping () -> String? = { nil },
          history: HistoryStore = .shared,
          polish: @escaping (String) async -> String = {
              await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
@@ -52,7 +52,7 @@ final class CommandRunner {
 
     convenience init(link: VozKeyLink, dictation: Dictation) {
         self.init(link: link, board: { (link.status?.activeTarget, link.targets) }, stopDictation: { await dictation.stop() },
-                  heard: { dictation.phase == .listening ? dictation.transcript : "" })
+                  heard: { dictation.phase == .listening ? dictation.transcript : nil })
     }
 
     /// Chat mode wraps every message in Enter, so messages never run together there.
@@ -185,11 +185,13 @@ final class CommandRunner {
     /// `patience`), and what the mic still held when it stopped goes to the Llamada instead of being lost.
     func replyInCall(_ text: String, listen: () async -> Void, patience: Duration = .seconds(60)) async {
         let clock = ContinuousClock(), deadline = clock.now + patience
-        while !heard().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, clock.now < deadline {
+        while heard()?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, clock.now < deadline {
             try? await Task.sleep(for: .milliseconds(300))
         }
+        // With the mic off, stopping gives back the last dictation, already sent: only a live mic's text is new.
+        let listening = heard() != nil
         let left = await stopDictation().trimmingCharacters(in: .whitespacesAndNewlines)
-        if !left.isEmpty, let call = plugins.activeCall {
+        if listening, !left.isEmpty, let call = plugins.activeCall {
             _ = history.record(left)
             await call.say(left)
         }

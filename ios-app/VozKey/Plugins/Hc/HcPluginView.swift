@@ -23,6 +23,17 @@ private struct HcPluginView: View {
                 .accessibilityIdentifier("hcConnectionRow")
             }
         }
+        Section {
+            Picker("Avisos hablados", selection: $plugin.notices) {
+                Text("Cuando te necesitan").tag(HcNotices.attention)
+                Text("Todos").tag(HcNotices.all)
+                Text("Ninguno").tag(HcNotices.none)
+            }
+            .accessibilityIdentifier("hcNotices")
+        } footer: {
+            Text("«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. "
+                 + "Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio.")
+        }
         if plugin.connection == .notConfigured {
             Section {} footer: { Text("Los Agentes aparecen aquí al conectar.") }
         } else if plugin.agentsByMachine.isEmpty {

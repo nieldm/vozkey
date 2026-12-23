@@ -161,9 +161,9 @@ struct HcPluginTests {
         #expect(sent().contains { $0.contains(#""text":"corre los tests""#) })
         #expect(plugin.lastTerminal == "t12")
 
-        streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":2,"terminal":"t12","type":"status","data":{"status":{"state":"done"}}}}"#)
+        streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":2,"terminal":"t12","type":"status","data":{"status":{"state":"blocked"}}}}"#)
         while spoken.isEmpty { await Task.yield() }
-        #expect(spoken == ["vozkey / tab 2 terminó"])
+        #expect(spoken == ["vozkey / tab 2 espera tu respuesta"])
         #expect(registry.claimDirected("mac hola") == nil)
     }
 }

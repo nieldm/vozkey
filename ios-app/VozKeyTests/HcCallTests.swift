@@ -121,3 +121,26 @@ struct CallByVoiceTests {
         #expect(plugin.call?.title == "pedro")
     }
 }
+
+@MainActor
+struct HcNoticeTests {
+    @Test func onlyWhatNeedsYouIsSpokenByDefault() {
+        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        #expect(plugin.notices == .attention)
+        #expect(!plugin.shouldSpeak("t12", state: "done"))
+        #expect(plugin.shouldSpeak("t12", state: "blocked"))
+        #expect(plugin.shouldSpeak("t13", state: "error"))
+        plugin.notices = .none
+        #expect(!plugin.shouldSpeak("t14", state: "blocked"))
+    }
+
+    @Test func aRepeatWithinAMinuteIsOnlyShown() {
+        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        plugin.notices = .all
+        let now = ContinuousClock.now
+        #expect(plugin.shouldSpeak("t12", state: "done", now: now))
+        #expect(!plugin.shouldSpeak("t12", state: "done", now: now + .seconds(20)))
+        #expect(plugin.shouldSpeak("t12", state: "blocked", now: now + .seconds(20)))
+        #expect(plugin.shouldSpeak("t12", state: "done", now: now + .seconds(61)))
+    }
+}

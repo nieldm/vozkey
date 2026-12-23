@@ -60,7 +60,7 @@ VozKey/
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
-               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
+               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llama al agente …»), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
                HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers))
   Text/        BoardText: the interface words for the Board types
