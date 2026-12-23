@@ -10,6 +10,7 @@ struct ContentView: View {
     @State var status = ""
     @State private var runner: CommandRunner
     @State private var correcting = false
+    @State private var intentSwitch = TargetSwitch()
     @State var activity = DictationActivity()
     @State private var path: [Screen] = []
     @State private var showingMando = false
@@ -118,6 +119,10 @@ struct ContentView: View {
             dictation.onCommand = handle
             link.onStatus = pushToTalk
             PluginRegistry.shared.outputs = runner.pluginOutputs { status = $0 }
+            #if DEBUG
+            // Maestro: como si Siri lo hubiera pedido.
+            if ProcessInfo.processInfo.arguments.contains("-VozKeyDictateRequest") { DictateRequest.pending = .init(target: nil) }
+            #endif
             startFromIntent()
             #if DEBUG
             clearDemo()
@@ -146,6 +151,10 @@ struct ContentView: View {
         .onChange(of: link.lastError) { _, error in if let error { status = error.localizedDescription } }
         .onChange(of: activeFocus, initial: true) { _, app in FocusProfiles.shared.current = app }
         .onChange(of: link.focus, initial: true) { _, focus in runner.followChat(focus) }
+        .onChange(of: link.targets, initial: true) { _, targets in
+            guard !targets.isEmpty, VoiceTargets.save(VoiceTarget.list(from: targets)) else { return }
+            VozKeyShortcuts.updateAppShortcutParameters()
+        }
         .onChange(of: activeTarget) { _, t in
             activity.setTarget(icon: t.icon, name: t.name, symbol: t.symbol)
             runner.needsSpace = false
@@ -282,6 +291,20 @@ struct ContentView: View {
 }
 
 extension ContentView {
+    /// Siri o el control: elige el hueco pedido, si lo hay y no es el activo, y graba.
+    func startFromIntent() {
+        guard DictateRequest.pending != nil, dictation.phase == .idle, let request = DictateRequest.take() else { return }
+        Task {
+            if let id = request.target, link.status != nil, link.status?.activeTarget != id {
+                await intentSwitch.choose(id, link: link) {
+                    TargetSwitch.Board(active: link.status?.activeTarget,
+                                       connected: link.targets.first { $0.id == id }?.connected)
+                }
+            }
+            toggle()
+        }
+    }
+
     static let listening = String(localized: "Escuchando…")
 
     /// Push to talk: the board's PTT bit starts dictation on press and sends on release.
@@ -300,12 +323,6 @@ extension ContentView {
             status = String(localized: "Cancelado")
             activity.end(success: false, message: status)
         }
-    }
-
-    private func startFromIntent() {
-        guard DictateRequest.pending, dictation.phase == .idle else { return }
-        DictateRequest.pending = false
-        toggle()
     }
 
     private func toggle() {
