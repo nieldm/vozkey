@@ -98,4 +98,14 @@ struct VoiceCommandHighlightTests {
         #expect(VoiceCommand.askSpan(in: "  Procesa, suma", lexicon: lexicon) == 2..<9)
         #expect(VoiceCommand.parse("procesa", lexicon: lexicon) == nil) // not a command at the end
     }
+
+    /// A command only runs when the phrase between pauses is nothing but the command.
+    @Test func isolatedCommandsOnly() {
+        #expect(VoiceCommand.isolated("Publicar.", shortcuts: []) == [.send])
+        #expect(VoiceCommand.isolated(" intro publicar", shortcuts: []) == [.key(.enter), .send])
+        #expect(VoiceCommand.isolated("cambiar a Mac", shortcuts: []) == [.switchTo("Mac")])
+        #expect(VoiceCommand.isolated("quiero cambiar las palabras publicar", shortcuts: []) == nil)
+        #expect(VoiceCommand.isolated("hola a todos, publicar", shortcuts: []) == nil)
+        #expect(VoiceCommand.isolated("hola", shortcuts: []) == nil)
+    }
 }

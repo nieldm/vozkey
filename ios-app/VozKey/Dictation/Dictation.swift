@@ -130,9 +130,8 @@ final class Dictation {
                             self?.volatile = ""
                             continue
                         }
-                        self?.finalized += text
                         self?.volatile = ""
-                        self?.handleCommand()
+                        self?.add(text)
                     } else {
                         self?.volatile = text
                     }
@@ -201,8 +200,7 @@ final class Dictation {
             let heard = try await transcriber.transcribe(phrase, language: language, vocabulary: vocabulary)
             let text = VocabularyCorrection.correct(heard.trimmingCharacters(in: .whitespaces), vocabulary: vocabulary)
             guard !text.isEmpty else { return }
-            finalized += (finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ") + text
-            handleCommand()
+            add(text, separator: finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ")
         } catch {
             lastError = error.localizedDescription
         }
@@ -220,8 +218,14 @@ final class Dictation {
         finalized = text + (finalized.isEmpty ? "" : " " + finalized)
     }
 
-    private func handleCommand() {
-        guard let (commands, before, _) = VoiceCommand.parseChain(finalized) else { return }
+    /// Adds a finalized phrase, or runs it when the whole phrase is a command: a command only
+    /// counts said on its own, after a pause, so «…y luego borrar» is written, not run.
+    private func add(_ segment: String, separator: String = "") {
+        guard let commands = VoiceCommand.isolated(segment) else {
+            finalized += separator + segment
+            return
+        }
+        let before = finalized.trimmingCharacters(in: .whitespacesAndNewlines)
         finalized = ""
         lastCommand = commands.last
         onCommand?(commands, before)
