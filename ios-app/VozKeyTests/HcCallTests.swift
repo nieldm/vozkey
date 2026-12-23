@@ -144,3 +144,12 @@ struct HcNoticeTests {
         #expect(plugin.shouldSpeak("t12", state: "done", now: now + .seconds(61)))
     }
 }
+
+struct SummaryCheckTests {
+    @Test func placeholdersAndTheCopiedExampleAreRejected() {
+        #expect(!PostProcessor.isUsableSummary("He cambiado… Encontré… ¿Lo he entendido bien?"))
+        #expect(!PostProcessor.isUsableSummary("Arreglé el fallo del login, el token duraba cinco minutos en vez de un día."))
+        #expect(!PostProcessor.isUsableSummary("Vale."))
+        #expect(PostProcessor.isUsableSummary("Entendí los dos issues: el Historial con las llamadas y las llamadas por Bluetooth. ¿Los creo?"))
+    }
+}
