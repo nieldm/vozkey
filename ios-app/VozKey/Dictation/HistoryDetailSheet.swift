@@ -11,6 +11,7 @@ struct HistoryDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var actions = HistoryActions()
     @State private var copied = false
+    @State private var copiedCleared = false
     @State private var correcting = false
 
     private var entry: HistoryEntry? { store.items.first { $0.id == id } }
@@ -42,6 +43,7 @@ struct HistoryDetailSheet: View {
                     ?? String(localized: "El activo"))
                 if let error = entry.error { LabeledContent("Error", value: error) }
             }
+            if let cleared = entry.cleared { clearedSection(cleared) }
             Section { sendActions(entry) }
             Section {
                 Button(copied ? "Copiado" : "Copiar", systemImage: copied ? "checkmark" : "doc.on.doc") { copy(entry) }
@@ -59,6 +61,25 @@ struct HistoryDetailSheet: View {
                 .accessibilityIdentifier("historyDetailDelete")
                 .disabled(actions.isBusy)
             }
+        }
+    }
+
+    /// What a «VozKey borrar» discarded, to get it back.
+    private func clearedSection(_ cleared: String) -> some View {
+        Section("Texto borrado") {
+            Text(cleared).textSelection(.enabled).accessibilityIdentifier("historyClearedText")
+            actionButton(.resend, "Volver a enviar", "paperplane", id: "historyResendCleared") {
+                try await link.send(text: cleared)
+            }
+            Button(copiedCleared ? "Copiado" : "Copiar", systemImage: copiedCleared ? "checkmark" : "doc.on.doc") {
+                UIPasteboard.general.string = cleared
+                copiedCleared = true
+                Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    copiedCleared = false
+                }
+            }
+            .accessibilityIdentifier("historyCopyCleared")
         }
     }
 

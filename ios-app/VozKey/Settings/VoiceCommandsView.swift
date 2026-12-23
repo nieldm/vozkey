@@ -35,7 +35,10 @@ struct VoiceCommandsView: View {
                     }
                 }
             } footer: {
-                Text("Se dicen al final de una frase, antes de una pausa, y se pueden encadenar: «haz estos cambios intro enviar».")
+                Text("""
+                    Casi todos se dicen al final de una frase, antes de una pausa, y se pueden encadenar: \
+                    «haz estos cambios intro enviar». «Procesar» y «Preguntar a VozKey» van al principio, y «Deshacer» se dice solo.
+                    """)
             }
             Section {
                 NavigationLink {

@@ -3,7 +3,7 @@ import Observation
 
 /// The commands the app brings, whose spoken phrases the user can edit.
 enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
-    case send, clear, enter, escape, stop, ask, helper
+    case send, clear, undo, enter, escape, stop, ask, helper
 
     var id: Self { self }
 
@@ -13,6 +13,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         case .ask, .helper: nil
         case .send: .send
         case .clear: .clear
+        case .undo: .undo
         case .enter: .key(.enter)
         case .escape: .key(.escape)
         case .stop: .stop
@@ -23,6 +24,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .send: String(localized: "Enviar")
         case .clear: String(localized: "Borrar")
+        case .undo: String(localized: "Deshacer")
         case .enter: String(localized: "Intro")
         case .escape: String(localized: "Escape")
         case .stop: String(localized: "Parar")
@@ -34,7 +36,9 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
     var detail: String {
         switch self {
         case .send: String(localized: "Envía lo oído y sigue escuchando.")
-        case .clear: String(localized: "Descarta lo oído y sigue escuchando.")
+        case .clear:
+            String(localized: "Descarta lo oído y sigue escuchando. Se puede deshacer, y lo borrado queda en el Historial.")
+        case .undo: String(localized: "Dicho solo, unos segundos después de borrar: recupera el texto borrado.")
         case .enter: String(localized: "Envía lo oído y pulsa Intro.")
         case .escape: String(localized: "Envía lo oído y pulsa Escape.")
         case .stop: String(localized: "Envía lo oído y deja de escuchar.")
@@ -47,6 +51,7 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .send: "paperplane"
         case .clear: "trash"
+        case .undo: "arrow.uturn.backward"
         case .enter: "return"
         case .escape: "escape"
         case .stop: "stop.circle"
@@ -58,7 +63,8 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
     var defaultPhrases: [String] {
         switch self {
         case .send: ["enviar", "envía"]
-        case .clear: ["borrar", "borra", "cancelar", "cancela"]
+        case .clear: Ayudante.defaultNames.map { "\($0) borrar" }
+        case .undo: ["deshacer", "deshaz"] + Ayudante.defaultNames.map { "\($0) deshacer" }
         case .enter: ["intro", "enter"]
         case .escape: ["escape"]
         case .ask: ["procesa", "procesar"]
@@ -71,7 +77,8 @@ enum BuiltinCommand: String, CaseIterable, Identifiable, Codable, Sendable {
     var defaultEnglishPhrases: [String] {
         switch self {
         case .send: ["send"]
-        case .clear: ["delete", "clear", "cancel"]
+        case .clear: Ayudante.defaultNames.map { "\($0) clear" }
+        case .undo: ["undo"] + Ayudante.defaultNames.map { "\($0) undo" }
         case .enter: ["enter", "return"]
         case .escape: ["escape"]
         case .ask: ["process", "answer"]
@@ -92,8 +99,21 @@ final class VoiceCommandStore {
     var phrases: [BuiltinCommand: [String]] { didSet { save() } }
     var englishPhrases: [BuiltinCommand: [String]] { didSet { save() } }
 
-    private static let phrasesKey = StorageKey("voiceCommands", default: [BuiltinCommand: [String]]())
-    private static let englishKey = StorageKey("voiceCommands.en", default: [BuiltinCommand: [String]]())
+    /// v2 (#60): «borrar» became «VozKey borrar». A list still equal to the old defaults was never
+    /// edited and takes the new ones; an edited list stays as the user left it.
+    private static let phrasesKey = StorageKey("voiceCommands", version: 2, default: [BuiltinCommand: [String]]())
+        .migrating(from: "voiceCommands", as: [BuiltinCommand: [String]].self) { upgrade($0, from: oldClear) }
+    private static let englishKey = StorageKey("voiceCommands.en", version: 2, default: [BuiltinCommand: [String]]())
+        .migrating(from: "voiceCommands.en", as: [BuiltinCommand: [String]].self) { upgrade($0, from: oldEnglishClear) }
+    static let oldClear = ["borrar", "borra", "cancelar", "cancela"]
+    static let oldEnglishClear = ["delete", "clear", "cancel"]
+
+    /// Drops a `.clear` list equal to the old defaults, so the new defaults fill it.
+    static func upgrade(_ saved: [BuiltinCommand: [String]], from old: [String]) -> [BuiltinCommand: [String]] {
+        var saved = saved
+        if saved[.clear] == old { saved[.clear] = nil }
+        return saved
+    }
     private let storage: any SettingsStorage
 
     init(storage: any SettingsStorage = UserDefaultsStorage.app) {

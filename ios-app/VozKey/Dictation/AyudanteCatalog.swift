@@ -47,7 +47,7 @@ struct AyudanteCatalog: Sendable {
                                              command: kind.command ?? .send))
             case .ask, .helper:
                 only.append((kind.name, "\(first) <pregunta>"))
-            case .send, .clear, .stop:
+            case .send, .clear, .undo, .stop:
                 only.append((kind.name, first))
             }
         }

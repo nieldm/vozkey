@@ -35,7 +35,7 @@ struct CommandLexiconTests {
         #expect(VoiceCommand.parse("pulsa clear", shortcuts: [], lexicon: auto) == nil)
         #expect(VoiceCommand.parse("pulsa cancel", shortcuts: [], lexicon: auto) == nil)
         #expect(VoiceCommand.parse("oops scratch that", shortcuts: [], lexicon: auto)?.command == .clear)
-        #expect(VoiceCommand.parse("me equivoqué borrar", shortcuts: [], lexicon: auto)?.command == .clear)
+        #expect(VoiceCommand.parse("me equivoqué vozkey borrar", shortcuts: [], lexicon: auto)?.command == .clear)
     }
 
     @Test func englishPhrasesAreSaved() {
