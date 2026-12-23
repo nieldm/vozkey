@@ -7,6 +7,7 @@ struct CallView: View {
     let dictation: Dictation
     let toggle: () -> Void
     let hangUp: () -> Void
+    var speaker = SystemSpeaker.shared
     private var call: PluginCall? { PluginRegistry.shared.activeCall?.call }
 
     var body: some View {
@@ -65,13 +66,20 @@ struct CallView: View {
                     .buttonStyle(.bordered)
                     .disabled(dictation.phase != .listening || dictation.transcript.isEmpty)
                     .accessibilityIdentifier("callDiscard")
-                Button(action: toggle) {
-                    Label(dictation.phase == .listening ? "Enviar" : "Hablar",
-                          systemImage: dictation.phase == .listening ? "paperplane.fill" : "mic.fill")
+                if speaker.speaking {
+                    // Cortar: the answer stops and the Llamada listens again by itself.
+                    Button("Cortar", systemImage: "mic.fill", action: speaker.stop)
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("callInterrupt")
+                } else {
+                    Button(action: toggle) {
+                        Label(dictation.phase == .listening ? "Enviar" : "Hablar",
+                              systemImage: dictation.phase == .listening ? "paperplane.fill" : "mic.fill")
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
+                    .accessibilityIdentifier("callMic")
                 }
-                .buttonStyle(.bordered)
-                .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
-                .accessibilityIdentifier("callMic")
             }
             Text("Di «más detalle» para oír la respuesta entera y «colgar» para terminar.")
                 .font(theme.fonts.caption)

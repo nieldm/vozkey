@@ -153,3 +153,14 @@ struct SummaryCheckTests {
         #expect(PostProcessor.isUsableSummary("Entendí los dos issues: el Historial con las llamadas y las llamadas por Bluetooth. ¿Los creo?"))
     }
 }
+
+struct SpeakableTests {
+    @Test func linksPathsAndCodeAreNotRead() {
+        let text = "Listo. Abrí https://github.com/nieldm/vozkey/issues/64 y cambié `HcPlugin+Call.swift` en ios-app/VozKey/App/CallView.swift:12. "
+            + "Mira ~/Projects/vozkey o **www.example.com**. ¿Sigo?"
+        let spoken = HcSpeech.speakable(text)
+        #expect(!spoken.contains("http") && !spoken.contains("/") && !spoken.contains(".swift") && !spoken.contains("www") && !spoken.contains("*"))
+        #expect(spoken.hasPrefix("Listo. Abrí"))
+        #expect(spoken.hasSuffix("¿Sigo?"))
+    }
+}

@@ -1,4 +1,5 @@
 import AVFoundation
+import Observation
 
 /// Says text aloud: a Plugin's answer, through `PluginContext.speak`.
 protocol Speaker: AnyObject {
@@ -14,13 +15,16 @@ extension Speaker {
 }
 
 /// The system voice, in the language of the dictation. It holds the audio session only while it speaks.
+@Observable
 final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
     static let shared = SystemSpeaker()
-    private let synthesizer = AVSpeechSynthesizer()
+    /// Something is being said: a Llamada shows Cortar.
+    private(set) var speaking = false
+    @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
     /// The utterance being said; when it ends with no other after it, the session is let go.
-    private var current: ObjectIdentifier?
+    @ObservationIgnored private var current: ObjectIdentifier?
     /// Who waits for the current utterance to end (`speakToEnd`).
-    private var waiting: CheckedContinuation<Void, Never>?
+    @ObservationIgnored private var waiting: CheckedContinuation<Void, Never>?
 
     override init() {
         super.init()
@@ -38,6 +42,7 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
         waiting?.resume()
         waiting = nil
         current = ObjectIdentifier(utterance)
+        speaking = true
         synthesizer.speak(utterance)
     }
 
@@ -46,6 +51,11 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
             speak(text, rate: rate)
             waiting = continuation
         }
+    }
+
+    /// Cortar: stops what is being said; whoever waited for it goes on (a Llamada listens again).
+    func stop() {
+        synthesizer.stopSpeaking(at: .immediate)
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
@@ -61,6 +71,7 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
     private func finish(_ id: ObjectIdentifier) {
         guard id == current else { return }
         current = nil
+        speaking = false
         waiting?.resume()
         waiting = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

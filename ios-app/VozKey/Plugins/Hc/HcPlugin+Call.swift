@@ -41,7 +41,7 @@ extension HcPlugin {
             return await context?.reply(english ? "That was the whole answer" : "Esa era toda la respuesta") ?? ()
         }
         call?.lines.append(CallLine(fromUser: false, text: detail))
-        await context?.reply(detail)
+        await context?.reply(HcSpeech.speakable(detail))
     }
 
     func hangUp() {
@@ -80,7 +80,7 @@ extension HcPlugin {
         }
         guard callTerminal == address else { return }
         call?.lines.append(line)
-        await context?.reply(line.text)
+        await context?.reply(HcSpeech.speakable(line.text))
     }
 
     /// Longer answers are summarized; «más detalle» reads up to `detailLimit`.
@@ -91,7 +91,8 @@ extension HcPlugin {
     /// Without a model, the first `summaryThreshold` characters, the rest still in the detail.
     private func spoken(_ answer: String) async -> CallLine {
         guard answer.count > Self.summaryThreshold else { return CallLine(fromUser: false, text: answer) }
-        let short = await context?.summarize(answer) ?? String(answer.prefix(Self.summaryThreshold)) + "…"
+        let spoken = HcSpeech.speakable(answer)
+        let short = await context?.summarize(spoken) ?? String(spoken.prefix(Self.summaryThreshold)) + "…"
         return CallLine(fromUser: false, text: short, detail: answer)
     }
 
