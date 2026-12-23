@@ -49,6 +49,14 @@ final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions,
         await context?.reply(answer)
     }
 
+    func moreDetail() async {}
+
+    func startCall(named name: String) async -> Bool {
+        guard name == "prueba" else { return false }
+        startCall()
+        return true
+    }
+
     func hangUp() { call = nil }
 
     func handle(_ action: PluginActionID, args: PluginArgs) async throws {

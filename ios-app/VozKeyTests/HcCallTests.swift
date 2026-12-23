@@ -16,7 +16,31 @@ struct HcCallTests {
         #expect(!PluginCall.isHangUp(text))
     }
 
+    @Test(arguments: ["Más detalle.", "dame más detalles", "more detail"])
+    func moreDetailPhrases(_ text: String) {
+        #expect(PluginCall.isMoreDetail(text))
+    }
+
     @Test func aCallSendsWhatIsSaidAndReadsTheAnswer() async throws {
+        try await converse(answer: "Hay tres Agentes trabajando.")
+    }
+
+    @Test func aLongAnswerIsSummarizedAndMoreDetailReadsItWhole() async throws {
+        let long = String(repeating: "Cambié el archivo y pasé los tests. ", count: 12).trimmingCharacters(in: .whitespaces)
+        let (plugin, replies, registry) = try await converse(answer: long, summary: "Cambió el archivo y pasan los tests.")
+        #expect(plugin.call?.lines.last?.detail == long)
+        await plugin.say("Más detalle.")
+        #expect(replies().last == long)
+        #expect(plugin.call?.lines.last?.text == long)
+        #expect(plugin.call?.lines.filter(\.fromUser).count == 1)
+        withExtendedLifetime(registry) {}
+    }
+
+    /// Calls t12, says one thing, and has it answer `answer`; checks what is read and shown.
+    @discardableResult
+    func converse(answer: String, summary: String? = nil) async throws -> (HcPlugin, () -> [String], PluginRegistry) {
+        let screen = "⏺ " + answer + "\n"
+        let encoded = String(data: try JSONEncoder().encode(["text": screen]), encoding: .utf8) ?? "{}"
         let reply: (String) -> [String] = { line in
             let request = FakeLineStream.request(line)
             let result = switch request.method {
@@ -26,7 +50,7 @@ struct HcCallTests {
                 {"address":"t13","state":"live","labels":{"where":"web / 1"},"status":{"state":"working"}}]}
                 """#.replacingOccurrences(of: "\n", with: "")
             case "terminal.send": #"{"turn":4,"status":"working"}"#
-            case "terminal.read": #"{"text":"⏺ Hay tres Agentes trabajando.\n"}"#
+            case "terminal.read": encoded
             default: "{}"
             }
             return [#"{"jsonrpc":"2.0","id":\#(request.id),"result":\#(result)}"#]
@@ -44,7 +68,7 @@ struct HcCallTests {
                                       secrets: { _ in InMemorySecretStore() })
         registry.outputs = PluginOutputs(speak: { text, _ in spoken.append(text) }, show: { shown.append($0) },
                                          locale: { Locale(identifier: "es_ES") },
-                                         reply: { replies.append($0) }, listen: { listens += 1 })
+                                         reply: { replies.append($0) }, listen: { listens += 1 }, summarize: { _ in summary })
         registry.setActive(plugin.id, true)
         plugin.host = "mac.local"
         plugin.user = "me"
@@ -62,15 +86,38 @@ struct HcCallTests {
 
         streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":2,"terminal":"t13","type":"status","data":{"status":{"state":"done"}}}}"#)
         streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":3,"terminal":"t12","type":"status","data":{"status":{"state":"working"}}}}"#)
-        streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":4,"terminal":"t12","type":"status","data":{"status":{"state":"done"}}}}"#)
+        streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":4,"terminal":"t12","type":"status","data":{"status":{"state":"\#(summary == nil ? "done" : "idle")"}}}}"#)
         while replies.isEmpty { await Task.yield() }
-        #expect(replies == ["Hay tres Agentes trabajando."])
-        #expect(plugin.call?.lines.map(\.text) == ["¿qué agentes trabajan?", "Hay tres Agentes trabajando."])
+        let read = summary ?? answer
+        #expect(replies == [read])
+        #expect(plugin.call?.lines.map(\.text) == ["¿qué agentes trabajan?", read])
         #expect(plugin.call?.waiting == false)
         #expect(spoken.isEmpty)
         #expect(shown.contains("web / 1 terminó"))
 
-        plugin.hangUp()
-        #expect(registry.activeCall == nil)
+        if summary == nil {
+            plugin.hangUp()
+            #expect(registry.activeCall == nil)
+        }
+        return (plugin, { replies }, registry)
+    }
+}
+
+@MainActor
+struct CallByVoiceTests {
+    @Test func theNameAfterLlamaAIsTheCallee() {
+        #expect(PluginCall.callee(in: "Llama al agente Pedro.") == "pedro")
+        #expect(PluginCall.callee(in: "llama a vozkey tab 2") == "vozkey tab 2")
+        #expect(PluginCall.callee(in: "hola llama a Pedro") == nil)
+    }
+
+    @Test func onlyAWholeAgentNameStartsACall() async {
+        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        plugin.terminals = [HcPluginTests.terminal("t12", place: "vozkey / tab 2", name: "pedro"),
+                            HcPluginTests.terminal("t13", place: "web / 1")]
+        #expect(await plugin.startCall(named: "juan mañana") == false)
+        #expect(plugin.call == nil)
+        #expect(await plugin.startCall(named: "pedro") == true)
+        #expect(plugin.call?.title == "pedro")
     }
 }

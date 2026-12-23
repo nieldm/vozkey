@@ -106,6 +106,8 @@ struct PluginContext {
     func reply(_ text: String) async { await outputs().reply(text) }
     /// Starts listening, as the mic button does, if it is not already.
     func listen() async { await outputs().listen() }
+    /// A long text in one or two spoken sentences, by the Pulir model; nil when it cannot.
+    func summarize(_ text: String) async -> String? { await outputs().summarize(text) }
     /// Shows `text` on the status line of the main screen.
     func show(_ text: String) { outputs().show(text) }
     /// The dictation language, for answers said in it.
@@ -127,4 +129,5 @@ struct PluginOutputs {
     var huecoNames: () -> [String] = { [] }
     var reply: (String) async -> Void = { _ in }
     var listen: () async -> Void = {}
+    var summarize: (String) async -> String? = { _ in nil }
 }

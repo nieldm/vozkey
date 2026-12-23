@@ -24,7 +24,16 @@ struct CallView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(call?.lines ?? []) { line in
-                            Text(line.text)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(line.text)
+                                if line.detail != nil, line.id == call?.lines.last?.id {
+                                    Button("Más detalle", systemImage: "text.alignleft") {
+                                        Task { await PluginRegistry.shared.activeCall?.moreDetail() }
+                                    }
+                                    .font(theme.fonts.caption)
+                                    .accessibilityIdentifier("callMoreDetail")
+                                }
+                            }
                                 .padding(10)
                                 .background(RoundedRectangle(cornerRadius: 12)
                                     .fill(line.fromUser ? Color.accentColor.opacity(0.2) : theme.palette.secondaryText.opacity(0.15)))
@@ -52,6 +61,10 @@ struct CallView: View {
                 .tint(.red)
                 .accessibilityIdentifier("callHangUp")
                 Spacer()
+                Button("Borrar", systemImage: "delete.left", action: dictation.discard)
+                    .buttonStyle(.bordered)
+                    .disabled(dictation.phase != .listening || dictation.transcript.isEmpty)
+                    .accessibilityIdentifier("callDiscard")
                 Button(action: toggle) {
                     Label(dictation.phase == .listening ? "Enviar" : "Hablar",
                           systemImage: dictation.phase == .listening ? "paperplane.fill" : "mic.fill")
@@ -60,7 +73,7 @@ struct CallView: View {
                 .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
                 .accessibilityIdentifier("callMic")
             }
-            Text("Di «colgar» para terminar.")
+            Text("Di «más detalle» para oír la respuesta entera y «colgar» para terminar.")
                 .font(theme.fonts.caption)
                 .foregroundStyle(theme.palette.secondaryText)
         }
@@ -75,6 +88,17 @@ extension ContentView {
     var inCall: Binding<Bool> {
         Binding(get: { PluginRegistry.shared.activeCall != nil },
                 set: { if !$0 { PluginRegistry.shared.activeCall?.hangUp() } })
+    }
+
+    /// «llama al agente Pedro»: the first active plugin that knows the name opens the Llamada; nil when none does,
+    /// and the text is dictation.
+    func startCallBySpeech(_ text: String) async -> Bool? {
+        guard let name = PluginCall.callee(in: text) else { return nil }
+        for case let plugin as any HoldsCalls in PluginRegistry.shared.activePlugins where await plugin.startCall(named: name) {
+            _ = HistoryStore.shared.record(text)
+            return true
+        }
+        return nil
     }
 
     func sayInCall(_ call: any HoldsCalls, _ text: String) async -> Bool {

@@ -121,3 +121,39 @@ struct PluginOutputTests {
         #expect(runner.pluginOutputs(show: { _ in }).lastDictation() == "hola qué tal")
     }
 }
+
+/// A plugin always in a Llamada, which keeps what it is told.
+final class FakeCallPlugin: HoldsCalls {
+    let id: PluginID = "fakecall"
+    let name = "Fake call"
+    var call: PluginCall? = PluginCall(title: "Agente", status: "")
+    var said: [String] = []
+    func activate(context: PluginContext) {}
+    func deactivate() {}
+    func say(_ text: String) async { said.append(text) }
+    func startCall(named name: String) async -> Bool { false }
+    func moreDetail() async {}
+    func hangUp() { call = nil }
+}
+
+@MainActor
+struct CallReplyTests {
+    /// The answer waits while the user speaks; what the mic still held goes to the Llamada, then it is said and the mic listens.
+    @Test func theAnswerWaitsForTheUserAndKeepsWhatWasHeard() async {
+        let plugin = FakeCallPlugin()
+        let storage = InMemoryStorage()
+        let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
+                                      secrets: { _ in InMemorySecretStore() })
+        registry.setActive(plugin.id, true)
+        var events: [String] = []
+        var checks = 0
+        let runner = CommandRunner(link: FakeBoard(), board: { (0, []) }, stopDictation: { events.append("stop"); return "y una cosa más" },
+                                   heard: { checks += 1; return checks < 3 ? "hola" : "" },
+                                   history: HistoryStore(file: .temporaryDirectory.appending(path: "CallReplyTests-\(UUID()).jsonl")),
+                                   polish: { $0 }, plugins: registry, speaker: FakeSpeaker { text, _ in events.append(text) })
+        await runner.replyInCall("respuesta", listen: { events.append("listen") })
+        #expect(checks >= 3)
+        #expect(plugin.said == ["y una cosa más"])
+        #expect(events == ["stop", "respuesta", "listen"])
+    }
+}

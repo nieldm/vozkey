@@ -21,6 +21,8 @@ final class CommandRunner {
     let link: any BoardSender
     private let board: () -> (active: UInt8?, targets: [VozKeyProtocol.Target])
     private let stopDictation: () async -> String
+    /// What is being heard and not yet sent: a Llamada's answer waits for it.
+    private let heard: () -> String
     private let history: HistoryStore
     private let polish: (String) async -> String
     private let answer: (String) async -> String?
@@ -30,6 +32,7 @@ final class CommandRunner {
     init(link: any BoardSender,
          board: @escaping () -> (active: UInt8?, targets: [VozKeyProtocol.Target]),
          stopDictation: @escaping () async -> String,
+         heard: @escaping () -> String = { "" },
          history: HistoryStore = .shared,
          polish: @escaping (String) async -> String = {
              await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
@@ -39,6 +42,7 @@ final class CommandRunner {
         self.link = link
         self.board = board
         self.stopDictation = stopDictation
+        self.heard = heard
         self.history = history
         self.polish = polish
         self.answer = answer
@@ -47,7 +51,8 @@ final class CommandRunner {
     }
 
     convenience init(link: VozKeyLink, dictation: Dictation) {
-        self.init(link: link, board: { (link.status?.activeTarget, link.targets) }, stopDictation: { await dictation.stop() })
+        self.init(link: link, board: { (link.status?.activeTarget, link.targets) }, stopDictation: { await dictation.stop() },
+                  heard: { dictation.phase == .listening ? dictation.transcript : "" })
     }
 
     /// Chat mode wraps every message in Enter, so messages never run together there.
@@ -172,10 +177,24 @@ final class CommandRunner {
             self?.board().targets.map(\.name).filter { !$0.isEmpty } ?? []
         }, reply: { [weak self] text in
             guard let self else { return }
-            _ = await stopDictation()
-            await speaker.speakToEnd(text, rate: 1)
-            await listen()
-        }, listen: listen)
+            await replyInCall(text, listen: listen)
+        }, listen: listen, summarize: { await PostProcessor.shared.summary(of: $0) })
+    }
+
+    /// A Llamada's answer never cuts the user off: it waits while something is being heard (up to
+    /// `patience`), and what the mic still held when it stopped goes to the Llamada instead of being lost.
+    func replyInCall(_ text: String, listen: () async -> Void, patience: Duration = .seconds(60)) async {
+        let clock = ContinuousClock(), deadline = clock.now + patience
+        while !heard().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        let left = await stopDictation().trimmingCharacters(in: .whitespacesAndNewlines)
+        if !left.isEmpty, let call = plugins.activeCall {
+            _ = history.record(left)
+            await call.say(left)
+        }
+        await speaker.speakToEnd(text, rate: 1)
+        await listen()
     }
 
     /// Runs `work` after everything queued before it, so texts and commands said in a row reach

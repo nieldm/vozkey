@@ -35,6 +35,16 @@ final class Dictation {
     private var samplesTask: Task<Void, Never>?
 
     var transcript: String { finalized + volatile }
+    /// A segment still being recognized when `discard` ran: dropped when it is final.
+    private var dropNextSegment = false
+
+    /// Borrar in a Llamada: forgets what was heard so far and keeps listening, with no command and no Historial.
+    func discard() {
+        guard phase == .listening else { return }
+        dropNextSegment = !volatile.isEmpty
+        finalized = ""
+        volatile = ""
+    }
 
     /// Called when a finalized segment ends in a spoken command, with the text heard before it.
     /// That text is removed from the transcript; listening continues.
@@ -45,6 +55,7 @@ final class Dictation {
         phase = .preparing
         finalized = ""
         volatile = ""
+        dropNextSegment = false
         lastError = nil
         lastCommand = nil
         do {
@@ -114,6 +125,11 @@ final class Dictation {
                 for try await result in transcriber.results {
                     let text = String(result.text.characters)
                     if result.isFinal {
+                        if self?.dropNextSegment == true {
+                            self?.dropNextSegment = false
+                            self?.volatile = ""
+                            continue
+                        }
                         self?.finalized += text
                         self?.volatile = ""
                         self?.handleCommand()

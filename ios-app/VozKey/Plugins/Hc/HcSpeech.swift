@@ -73,6 +73,9 @@ enum HcSpeech {
         return nil
     }
 
+    /// «lee la respuesta», said alone: in a Llamada it reads the Agente's last answer at once.
+    static func isReadRequest(_ text: String) -> Bool { readWords.contains(fold(text)) }
+
     /// The last thing an Agente said on its screen. For Claude Code, the last «⏺» block that is
     /// not a tool call, without the prompt box below; otherwise the last paragraph.
     static func lastAnswer(_ screen: String, limit: Int = 700) -> String {
