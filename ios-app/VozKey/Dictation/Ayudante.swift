@@ -86,10 +86,38 @@ final class Ayudante {
         guard let json = jsonObject(in: reply) else { return echoed(reply, catalog: catalog) }
         let answer = (json["answer"] as? String).map { sanitized($0, catalog: catalog) } ?? ""
         let args = (json["args"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
-        let entry = (json["command"] as? String).flatMap { catalog.entry($0.trimmingCharacters(in: .whitespaces)) }
+        let chosen = (json["command"] as? String).flatMap { catalog.entry($0.trimmingCharacters(in: .whitespaces)) }
+        let entry = agreeing(chosen, with: answer, catalog: catalog)
         let command = entry?.command(args: args)
         let fallback = entry.map(say) ?? String(localized: "No tengo respuesta.")
         return AyudanteProposal(answer: answer.isEmpty ? fallback : answer, command: command, title: command == nil ? nil : entry?.title)
+    }
+
+    /// A small model often says the right phrase but picks the id of another line: «Di «qué hacen los
+    /// agentes»» with the id of «cambiar a Portátil». When the answer quotes phrases, the command must be
+    /// one of them: the chosen entry if it matches, else the entry the answer names, else none.
+    static func agreeing(_ chosen: AyudanteEntry?, with answer: String, catalog: AyudanteCatalog) -> AyudanteEntry? {
+        let quotes = quoted(in: answer)
+        guard !quotes.isEmpty else { return chosen }
+        if let chosen, quotes.contains(where: { says(chosen, $0) }) { return chosen }
+        return catalog.entries.first { entry in quotes.contains { says(entry, $0) } }
+    }
+
+    /// What `text` says between «», folded.
+    private static func quoted(in text: String) -> [String] {
+        text.matches(of: /«([^«»]+)»/).map { VoiceCommand.fold($0.output.1) }.filter { !$0.isEmpty }
+    }
+
+    /// `quote` is one of the entry's phrases: the same words, or with a «<texto>», its fixed words
+    /// before or after it («pon Malamente en spotify» for «ponme <texto> en spotify»).
+    private static func says(_ entry: AyudanteEntry, _ quote: String) -> Bool {
+        entry.phrase.split(separator: "/").contains { variant in
+            let parts = variant.split(separator: /<[^>]*>/, omittingEmptySubsequences: false)
+            let fixed = parts.map { VoiceCommand.fold($0).split(separator: " ").joined(separator: " ") }
+            guard parts.count > 1 else { return quote == fixed[0] }
+            let head = fixed.first ?? "", tail = fixed.last ?? ""
+            return (!head.isEmpty && (quote + " ").hasPrefix(head + " ")) || (!tail.isEmpty && (" " + quote).hasSuffix(" " + tail))
+        }
     }
 
     /// No JSON: a small model often echoes a catalog line («p7 | ponme <texto> en spotify | texto») or just

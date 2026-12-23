@@ -151,6 +151,20 @@ struct AyudanteTests {
         #expect(p == AyudanteProposal(answer: "Di «intro».", command: .key(.enter), title: "Intro"))
     }
 
+    @Test func theIdOfAnotherLineGivesWayToThePhraseItSays() throws {
+        let c = try catalog()
+        let mac = try #require(c.entries.first { $0.command == .switchTo("Mac") })
+        let p = Ayudante.proposal(from: "{\"answer\": \"Di «intro».\", \"command\": \"\(mac.id)\", \"args\": {}}", catalog: c)
+        #expect(p.command == .key(.enter))
+    }
+
+    @Test func anIdTheAnswerDoesNotSayProposesNothing() throws {
+        let c = try catalog()
+        let mac = try #require(c.entries.first { $0.command == .switchTo("Mac") })
+        let p = Ayudante.proposal(from: "{\"answer\": \"Di «qué hacen los agentes».\", \"command\": \"\(mac.id)\"}", catalog: c)
+        #expect(p.command == nil && p.title == nil)
+    }
+
     @Test func aTextCommandTakesItsText() throws {
         let c = try catalog()
         let id = try #require(c.entries.first { $0.takesText }).id
