@@ -69,6 +69,24 @@ struct AyudanteTests {
         #expect(Ayudante.question(in: text) == nil)
     }
 
+    @Test(arguments: ["Bosky. ¿Cómo veo qué agentes están trabajando?", " Bosky, ¿Cómo veo qué agentes están trabajando?"])
+    func boskyIsTheName(_ text: String) {
+        #expect(Ayudante.question(in: text) == "¿Cómo veo qué agentes están trabajando?")
+    }
+
+    @Test func theNameIsWrittenRight() {
+        #expect(Ayudante.named("Bosky, ¿qué hora es?") == "VozKey, ¿qué hora es?")
+        #expect(Ayudante.named(" voz key. hola") == " VozKey. hola")
+        #expect(Ayudante.named("hola bosky") == "hola bosky")
+        #expect(Ayudante.nameSpan(in: "Boz key, hola") == 0..<7)
+    }
+
+    @Test func theHighlightShowsTheRightName() {
+        let out = VoiceCommand.highlighted("Bosky, ¿qué hora es?", abbreviations: [])
+        #expect(String(out.characters) == "VozKey, ¿qué hora es?")
+        #expect(out.runs.first { String(out[$0.range].characters) == "VozKey" }?.inlinePresentationIntent == .stronglyEmphasized)
+    }
+
     @Test func theNameAloneAsksNothing() {
         #expect(Ayudante.question(in: "VozKey.") == "")
     }

@@ -140,20 +140,38 @@ final class Ayudante {
 
     /// «VozKey» as speech recognition writes it; the default phrases of «Preguntar a VozKey»,
     /// which the user edits in Ajustes › Comandos de voz.
-    static let defaultNames = ["vozkey", "voz key", "vos key", "boskey", "voskey", "bozkey", "boz key", "voz qui", "vozqui", "boski", "voski", "voice key"]
+    static let defaultNames = ["vozkey", "voz key", "vos key", "boskey", "voskey", "bozkey", "boz key", "voz qui", "vozqui",
+                               "boski", "voski", "bosky", "vosky", "bosqui", "vosqui", "voice key"]
 
     /// The question after a leading «VozKey» (one of the `.helper` phrases), trimmed; empty when nothing
     /// follows the name; nil when the text does not start with it. Only at the start: «le dije a VozKey…» is dictation.
     static func question(in text: String, lexicon: CommandLexicon = .current) -> String? {
+        guard let span = nameSpan(in: text, lexicon: lexicon) else { return nil }
+        // The name's own comma or period goes; a «¿» opens the question.
+        let rest = text.dropFirst(span.upperBound).drop { $0.isWhitespace || ($0.isPunctuation && !"¿¡".contains($0)) }
+        return String(rest).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Where the leading «VozKey», as heard («Bosky,»), sits in `text`, as character offsets without
+    /// its punctuation, for highlighting and for writing the name right.
+    static func nameSpan(in text: String, lexicon: CommandLexicon = .current) -> Range<Int>? {
         let spoken = text.split(whereSeparator: \.isWhitespace)
         for phrase in lexicon.phrases[.helper] ?? [] {
             let words = VoiceCommand.fold(phrase).split(separator: " ")
             guard !words.isEmpty, words.count <= spoken.count,
                   spoken.prefix(words.count).map({ VoiceCommand.fold($0) }) == words.map(String.init) else { continue }
-            let rest = spoken.count > words.count ? text[spoken[words.count].startIndex...] : ""
-            return String(rest).trimmingCharacters(in: .whitespacesAndNewlines)
+            let first = spoken[0], last = spoken[words.count - 1]
+            var end = last.endIndex
+            while end > last.startIndex, text[text.index(before: end)].isPunctuation { end = text.index(before: end) }
+            return text.distance(from: text.startIndex, to: first.startIndex)..<text.distance(from: text.startIndex, to: end)
         }
         return nil
+    }
+
+    /// `text` with a leading «Bosky» or «voz key» written «VozKey»; unchanged when it does not start with the name.
+    static func named(_ text: String, lexicon: CommandLexicon = .current) -> String {
+        guard let span = nameSpan(in: text, lexicon: lexicon) else { return text }
+        return String(text.prefix(span.lowerBound)) + "VozKey" + String(text.dropFirst(span.upperBound))
     }
 
     static func isTriggered(_ text: String, lexicon: CommandLexicon = .current) -> Bool { question(in: text, lexicon: lexicon) != nil }

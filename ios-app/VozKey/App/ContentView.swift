@@ -375,7 +375,7 @@ extension ContentView {
 extension ContentView {
     /// «VozKey, …»: dictation stops so the mic does not hear the answer, which is said and shown on the card.
     func askAyudante(_ question: String, _ text: String) async {
-        _ = HistoryStore.shared.record(text)
+        _ = HistoryStore.shared.record(Ayudante.named(text))
         _ = await dictation.stop()
         status = String(localized: "VozKey está pensando…")
         let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),

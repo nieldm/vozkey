@@ -57,10 +57,11 @@ struct TranscriptView: View {
 }
 
 extension VoiceCommand {
-    /// `text` with abbreviations in yellow, a «procesa» in purple, and a leading «dile a <objetivo>»
-    /// and the trailing command, if any, in the accent color.
-    static func highlighted(_ text: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items,
+    /// `text` with abbreviations in yellow, a «procesa» in purple, and a leading «VozKey» (written right),
+    /// a leading «dile a <objetivo>» and the trailing command, if any, in the accent color.
+    static func highlighted(_ heard: String, abbreviations: [Abbreviation] = AbbreviationStore.shared.items,
                             targets: [VozKeyProtocol.Target] = [], lexicon: CommandLexicon = .current) -> AttributedString {
+        let text = Ayudante.named(heard, lexicon: lexicon)
         var out = AttributedString(text)
         func range(_ span: Range<Int>) -> Range<AttributedString.Index> {
             out.characters.index(out.startIndex, offsetBy: span.lowerBound)
@@ -68,6 +69,10 @@ extension VoiceCommand {
         }
         for span in Abbreviation.spans(text, abbreviations) {
             out[range(span)].foregroundColor = .yellow
+        }
+        if let name = Ayudante.nameSpan(in: text, lexicon: lexicon) {
+            out[range(name)].foregroundColor = .accentColor
+            out[range(name)].inlinePresentationIntent = .stronglyEmphasized
         }
         let directed = directed(text, targets: targets, lexicon: lexicon)
         if let directed {
