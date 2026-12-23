@@ -105,6 +105,10 @@ _Avoid_: extensión, integración, add-on
 Un programa de IA, como Claude Code, que corre en una Terminal de hc. Tiene un estado: trabajando, inactivo, bloqueado esperando respuesta, terminado o con error.
 _Avoid_: bot, asistente, pane
 
+**Llamada**:
+Una conversación por voz con un Agente, uno a uno, en una pantalla propia. Mientras dura, todo lo que se dicta va a ese Agente sin «dile a» y sin pasar por la placa; cuando termina o espera respuesta, su última respuesta se lee y el micrófono vuelve a escuchar. Se empieza con «Llamar» en el Agente y se termina con «colgar» o con Colgar.
+_Avoid_: chat, sesión, modo conversación
+
 **Terminal de hc**:
 Una terminal que herdr-core mantiene viva en una máquina, con una dirección como `t12` o `work/t1`. Puede llevar dentro un Agente o un programa normal. Se le habla con «dile a <nombre> …», donde el nombre es su sitio en Herdr (`where`, como «vozkey / tab 2»), el proyecto de ese sitio, su nombre o su dirección; un hueco de la placa con ese nombre gana.
 _Avoid_: sesión, pestaña, pane

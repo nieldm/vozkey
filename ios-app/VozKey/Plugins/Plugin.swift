@@ -102,6 +102,10 @@ struct PluginContext {
     /// Says `text` aloud in the voice of the dictation language, at `rate` (1 is the normal pace).
     /// Dictation stops first. It returns once the voice starts, not when it ends.
     func speak(_ text: String, rate: Double = 1) async { await outputs().speak(text, rate) }
+    /// In a Llamada: says `text` like `speak`, waits until it is said, then listens again.
+    func reply(_ text: String) async { await outputs().reply(text) }
+    /// Starts listening, as the mic button does, if it is not already.
+    func listen() async { await outputs().listen() }
     /// Shows `text` on the status line of the main screen.
     func show(_ text: String) { outputs().show(text) }
     /// The dictation language, for answers said in it.
@@ -121,4 +125,6 @@ struct PluginOutputs {
     var locale: () -> Locale = { .current }
     var lastDictation: () -> String? = { nil }
     var huecoNames: () -> [String] = { [] }
+    var reply: (String) async -> Void = { _ in }
+    var listen: () async -> Void = {}
 }
