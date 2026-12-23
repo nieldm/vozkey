@@ -4,27 +4,27 @@ import Testing
 
 struct VoiceCommandTests {
     @Test func sendAtEndWithPunctuation() {
-        let r = VoiceCommand.parse("¿Alguien para la mazmorra? Enviar.")
+        let r = VoiceCommand.parse("¿Alguien para la mazmorra? Publicar.")
         #expect(r?.command == .send)
         #expect(r?.before == "¿Alguien para la mazmorra?")
     }
 
     @Test func sendAfterComma() {
-        #expect(VoiceCommand.parse("hola a todos, enviar")?.before == "hola a todos")
+        #expect(VoiceCommand.parse("hola a todos, publicar")?.before == "hola a todos")
     }
 
     @Test func clear() {
-        #expect(VoiceCommand.parse("esto no vale VozKey borrar")?.command == .clear)
-        #expect(VoiceCommand.parse("esto no vale, vozkey borrar.")?.before == "esto no vale")
+        #expect(VoiceCommand.parse("esto no vale VozKey descartar")?.command == .clear)
+        #expect(VoiceCommand.parse("esto no vale, vozkey descartar.")?.before == "esto no vale")
     }
 
     @Test func commandAlone() {
-        let r = VoiceCommand.parse(" Enviar ")
+        let r = VoiceCommand.parse(" Publicar ")
         #expect(r?.command == .send && r?.before == "")
     }
 
     @Test func notAtEndIsText() {
-        #expect(VoiceCommand.parse("voy a enviar un mensaje") == nil)
+        #expect(VoiceCommand.parse("voy a publicar un mensaje") == nil)
         #expect(VoiceCommand.parse("reenviar") == nil)
         #expect(VoiceCommand.parse("") == nil)
     }
@@ -62,30 +62,30 @@ struct VoiceCommandKeysAndTargetsTests {
 
 struct VoiceCommandHighlightTests {
     @Test func spans() {
-        #expect(VoiceCommand.match("hola enviar.")?.span == 5..<11)
+        #expect(VoiceCommand.match("hola publicar.")?.span == 5..<13)
         #expect(VoiceCommand.match("  ¿Vamos? cambiar a la Deck")?.span == 10..<27)
         #expect(VoiceCommand.match("Intro")?.span == 0..<5)
         #expect(VoiceCommand.match("hola") == nil)
     }
 
     @Test func chainAtEnd() {
-        let r = VoiceCommand.parseChain("Haz estos cambios intro enviar", shortcuts: [])
+        let r = VoiceCommand.parseChain("Haz estos cambios intro publicar", shortcuts: [])
         #expect(r?.commands == [.key(.enter), .send])
         #expect(r?.before == "Haz estos cambios")
-        #expect(r?.span == 18..<30)
+        #expect(r?.span == 18..<32)
     }
 
     @Test func chainStopsAtSwitchAndClear() {
         #expect(VoiceCommand.parseChain("hola cambiar a Mac intro", shortcuts: [])?.commands == [.switchTo("Mac intro")])
         #expect(VoiceCommand.parseChain("hola cambiar a Mac", shortcuts: [])?.commands == [.switchTo("Mac")])
-        #expect(VoiceCommand.parseChain("hola vozkey borrar enviar", shortcuts: [])?.commands == [.send])
+        #expect(VoiceCommand.parseChain("hola vozkey descartar publicar", shortcuts: [])?.commands == [.send])
         #expect(VoiceCommand.parseChain("hola intro escape", shortcuts: [])?.commands == [.key(.enter), .key(.escape)])
     }
 
     /// After stopping, a command that took the whole text reports what it did, not "No se oyó nada".
     @Test func doneMessageSaysWhatTheCommandDid() {
         #expect(VoiceCommand.send.doneMessage == "Enviado")
-        #expect(VoiceCommand.clear.doneMessage == "Borrado")
+        #expect(VoiceCommand.clear.doneMessage == "Descartado")
         #expect(VoiceCommand.key(.enter).doneMessage == "Enviado")
     }
 

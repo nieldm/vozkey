@@ -22,8 +22,8 @@ struct CommandLexiconTests {
         let spanish = CommandLexicon.for(.spanish, store: store)
         #expect(VoiceCommand.parse("see you send", shortcuts: [], lexicon: english)?.command == .send)
         #expect(VoiceCommand.parse("that's it, stop listening.", shortcuts: [], lexicon: english)?.command == .stop)
-        #expect(VoiceCommand.parse("hola enviar", shortcuts: [], lexicon: english) == nil)
-        #expect(VoiceCommand.parse("hola enviar", shortcuts: [], lexicon: auto)?.command == .send)
+        #expect(VoiceCommand.parse("hola publicar", shortcuts: [], lexicon: english) == nil)
+        #expect(VoiceCommand.parse("hola publicar", shortcuts: [], lexicon: auto)?.command == .send)
         #expect(VoiceCommand.parse("see you send", shortcuts: [], lexicon: auto)?.command == .send)
         #expect(VoiceCommand.parse("see you send", shortcuts: [], lexicon: spanish) == nil)
     }
@@ -35,7 +35,7 @@ struct CommandLexiconTests {
         #expect(VoiceCommand.parse("pulsa clear", shortcuts: [], lexicon: auto) == nil)
         #expect(VoiceCommand.parse("pulsa cancel", shortcuts: [], lexicon: auto) == nil)
         #expect(VoiceCommand.parse("oops scratch that", shortcuts: [], lexicon: auto)?.command == .clear)
-        #expect(VoiceCommand.parse("me equivoqué vozkey borrar", shortcuts: [], lexicon: auto)?.command == .clear)
+        #expect(VoiceCommand.parse("me equivoqué vozkey descartar", shortcuts: [], lexicon: auto)?.command == .clear)
     }
 
     @Test func englishPhrasesAreSaved() {

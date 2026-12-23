@@ -1,4 +1,4 @@
-# «VozKey borrar» (#60): after a clear the status line offers «Borrado · Deshacer», which brings the text
+# «VozKey descartar» (#60): after a clear the status line offers «Borrado · Deshacer», which brings the text
 # back, and the Historial keeps the cleared text with Copiar and Volver a enviar.
 appId: com.nieldm.vozkey
 ---
@@ -10,7 +10,7 @@ appId: com.nieldm.vozkey
       -VozKeyClearDemo: "YES"
 - assertVisible:
     id: undoClear
-- assertVisible: "Borrado · Deshacer"
+- assertVisible: "Descartado · Deshacer"
 - tapOn:
     id: undoClear
 - assertVisible: "Restaurado"
@@ -19,7 +19,7 @@ appId: com.nieldm.vozkey
 - tapOn: "Historial"
 - assertVisible: "Texto de prueba que se borró por error"
 - tapOn:
-    text: "vozkey borrar"
+    text: "vozkey descartar"
 - assertVisible:
     id: historyClearedText
 - assertVisible:

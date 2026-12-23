@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// «VozKey borrar» and its Deshacer: the discarded text goes to the Historial and can come back
+/// «VozKey descartar» and its Deshacer: the discarded text goes to the Historial and can come back
 /// for a few seconds by tapping «Borrado · Deshacer» or saying «deshacer».
 extension ContentView {
-    /// Spoken commands while listening. Except «VozKey borrar», the text heard before the command is sent first.
+    /// Spoken commands while listening. Except «VozKey descartar», the text heard before the command is sent first.
     func handle(_ commands: [VoiceCommand], _ text: String) {
         activity.update(transcript: "")
         if commands == [.clear], ayudante.pending != nil {
@@ -14,7 +14,7 @@ extension ContentView {
         if commands == [.clear] {
             HistoryStore.shared.record(.clear, cleared: text)
             clearUndo.cleared(text)
-            status = String(localized: "Borrado")
+            status = String(localized: "Descartado")
             activity.command(status, symbol: "trash")
             return
         }
@@ -41,7 +41,7 @@ extension ContentView {
     @ViewBuilder
     var statusLine: some View {
         if clearUndo.canUndo {
-            Button(String(localized: "Borrado · Deshacer"), systemImage: "arrow.uturn.backward", action: undoClear)
+            Button(String(localized: "Descartado · Deshacer"), systemImage: "arrow.uturn.backward", action: undoClear)
                 .font(theme.fonts.caption)
                 .accessibilityIdentifier("undoClear")
         } else {
@@ -53,7 +53,7 @@ extension ContentView {
     }
 
     #if DEBUG
-    /// -VozKeyClearDemo: a «VozKey borrar» as if dictated, for the Maestro flow.
+    /// -VozKeyClearDemo: a «VozKey descartar» as if dictated, for the Maestro flow.
     func clearDemo() {
         guard ProcessInfo.processInfo.arguments.contains("-VozKeyClearDemo"), !Self.clearDemoRan else { return }
         Self.clearDemoRan = true

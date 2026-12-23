@@ -38,7 +38,7 @@ struct VocabularyCorrectionTests {
         #expect(VocabularyCorrection.correct("ragnaroz", vocabulary: []) == "ragnaroz")
     }
 
-    @Test(arguments: ["Porque esto es una prueba. Enviar.", "es una prueba enviar", "Enviar."])
+    @Test(arguments: ["Porque esto es una prueba. Publicar.", "es una prueba publicar", "Publicar."])
     func aCommandAtTheEndStillParses(_ phrase: String) throws {
         let fixed = VocabularyCorrection.correct(phrase, vocabulary: vocabulary + ["Cafe", "enviado", "Envíos"])
         #expect(fixed == phrase)

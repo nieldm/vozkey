@@ -96,7 +96,7 @@ struct AyudanteTests {
         #expect(VoiceCommand.match("VozKey, cómo pulso intro", shortcuts: [cerrar], lexicon: spotify) == nil)
         #expect(VoiceCommand.match("VozKey, pon Malamente en spotify", shortcuts: [cerrar], lexicon: spotify) == nil)
         #expect(VoiceCommand.match("VozKey cómo cierro la cerrar app", shortcuts: [cerrar], lexicon: spotify) == nil)
-        #expect(VoiceCommand.match("VozKey, cómo pulso intro enviar", shortcuts: [cerrar], lexicon: spotify)?.command == .send)
+        #expect(VoiceCommand.match("VozKey, cómo pulso intro publicar", shortcuts: [cerrar], lexicon: spotify)?.command == .send)
     }
 
     @Test(arguments: [("sí", true), ("Sí.", true), ("yes", true), ("no", false), ("No.", false), ("cancela", false)])
@@ -119,7 +119,7 @@ struct AyudanteTests {
         #expect(c.entries.filter { if case .switchTo = $0.command { true } else { false } }.count == 1) // a hueco without a name is left out
         let search = try #require(c.entries.first { $0.takesText })
         #expect(search.phrase.hasSuffix("<texto> en spotify"))
-        #expect(c.phrasesOnly.map(\.phrase).contains("enviar"))
+        #expect(c.phrasesOnly.map(\.phrase).contains("publicar"))
         #expect(!c.entries.contains { $0.command == .send || $0.command == .stop || $0.command == .clear })
     }
 

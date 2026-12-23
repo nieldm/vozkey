@@ -39,7 +39,7 @@ struct PasteView: View {
                     .disabled(text.isEmpty)
             }
             Button { send() } label: {
-                Label("Enviar", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
+                Label("Publicar", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

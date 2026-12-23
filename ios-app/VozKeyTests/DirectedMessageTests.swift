@@ -65,10 +65,10 @@ struct DirectedMessageTests {
     }
 
     @Test func highlightsPrefixAndTrailingCommand() {
-        let out = VoiceCommand.highlighted("Dile a Mac, hola enviar", abbreviations: [], targets: targets)
+        let out = VoiceCommand.highlighted("Dile a Mac, hola publicar", abbreviations: [], targets: targets)
         let accented = out.runs.filter { $0.foregroundColor == .accentColor }
             .map { String(out[$0.range].characters) }
-        #expect(accented == ["Dile a Mac", "enviar"])
+        #expect(accented == ["Dile a Mac", "publicar"])
     }
 
     // MARK: Routing
