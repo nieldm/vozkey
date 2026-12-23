@@ -54,7 +54,8 @@ VozKey/
                PadButtonEditor*, QuickControls*, QuickControlsView,
                MandoRunner, MandoSweep (every input in turn, for testing), MandoHoldView (holding Botones de mando),
                MandoView (the whole Mando on screen)
-  Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles
+  Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles,
+               VoiceTargetList (the huecos Siri can name)
   Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginRegistry (and PluginStore),
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
@@ -65,8 +66,9 @@ VozKey/
   Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; BackupView (export and import `.vozkey`); PluginsView;
                PluginPhrasesView (a plugin's «Frases de voz»), PhrasesEditor (the phrases of a built-in or plugin command)
-Shared/        what the Live Activity extension also compiles
-LiveActivity/  the extension
+Shared/        what the Live Activity extension also compiles: DictationActivityAttributes, DictateIntent (Siri and the control:
+               DictateRequest, TargetEntity and its query, VoiceTargets in the App Group; see docs/siri.md)
+LiveActivity/  the extension: the Live Activity and DictateControl (Centro de control)
 ```
 
 `*` = a new file, split out of an existing one:

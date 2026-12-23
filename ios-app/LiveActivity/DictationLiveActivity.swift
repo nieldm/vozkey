@@ -1,3 +1,4 @@
+import AppIntents
 import ActivityKit
 import SwiftUI
 import WidgetKit
@@ -6,6 +7,20 @@ import WidgetKit
 struct VozKeyWidgets: WidgetBundle {
     var body: some Widget {
         DictationLiveActivity()
+        DictateControl()
+    }
+}
+
+/// El botón del Centro de control (y del botón de acción): abre VozKey grabando en el hueco activo.
+struct DictateControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.nieldm.vozkey.dictate") {
+            ControlWidgetButton(action: DictateIntent()) {
+                Label("Dictar", systemImage: "mic.fill")
+            }
+        }
+        .displayName("Dictar en VozKey")
+        .description("Abre VozKey y empieza a grabar.")
     }
 }
 

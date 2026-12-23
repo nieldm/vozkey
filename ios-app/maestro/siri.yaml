@@ -1,0 +1,19 @@
+# «Dicta con VozKey»: el intent abre la app y empieza a grabar sin tocar el micro.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: allow
+      speech: allow
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyDictateRequest: "1"
+- extendedWaitUntil:
+    visible:
+      id: status
+      text: "Preparando…|Cargando.*|Escuchando…"
+    timeout: 15000
+- tapOn:
+    id: micButton

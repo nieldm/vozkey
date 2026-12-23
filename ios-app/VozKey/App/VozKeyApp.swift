@@ -22,27 +22,18 @@ struct VozKeyApp: App {
     }
 }
 
-/// Lets the Action button open VozKey already listening.
-struct DictateIntent: AppIntent {
-    static let title: LocalizedStringResource = "Dictar en VozKey"
-    static let openAppWhenRun = true
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        DictateRequest.pending = true
-        NotificationCenter.default.post(name: DictateRequest.notification, object: nil)
-        return .result()
-    }
-}
-
-enum DictateRequest {
-    static var pending = false
-    static let notification = Notification.Name("VozKeyDictateRequest")
-}
-
 struct VozKeyShortcuts: AppShortcutsProvider {
+    /// Cada frase lleva el nombre de la app. «Abre VozKey y graba» por si Siri toma «Llama a» por una llamada.
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: DictateIntent(), phrases: ["Dictar en \(.applicationName)"],
-                    shortTitle: "Dictar", systemImageName: "mic.fill")
+        AppShortcut(intent: DictateIntent(), phrases: [
+            "Dictar en \(.applicationName)",
+            "Dicta con \(.applicationName)",
+            "Escribe con \(.applicationName)",
+            "Graba con \(.applicationName)",
+            "Llama a \(.applicationName)",
+            "Abre \(.applicationName) y graba",
+            "Dicta en \(\.$target) con \(.applicationName)",
+            "Escribe en \(\.$target) con \(.applicationName)",
+        ], shortTitle: "Dictar", systemImageName: "mic.fill")
     }
 }
