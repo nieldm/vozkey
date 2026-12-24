@@ -7,6 +7,7 @@ extension HcPlugin {
     func startCall(_ address: String) async {
         guard let terminal = terminals.first(where: { $0.address == address }) else { return }
         callTerminal = address
+        callHeard = []
         call = PluginCall(title: terminal.spokenName, status: HcSpeech.stateWord(terminal.status?.state ?? "", english: english))
         await context?.listen()
     }
@@ -29,8 +30,14 @@ extension HcPlugin {
         if HcSpeech.isReadRequest(text) { return await readAnswer() }
         call?.lines.append(CallLine(fromUser: true, text: text))
         call?.waiting = true
+        callAnswered = false
+        // What is on the screen now was said before this message.
+        if let screen: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: terminal)) {
+            callHeard.formUnion(HcSpeech.answers(screen.text, limit: Self.detailLimit))
+        }
         do {
             let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: terminal, text: text))
+            pollWhileWorking(terminal)
         } catch {
             call?.waiting = false
             call?.lines.append(CallLine(fromUser: false, text: error.localizedDescription))
@@ -49,6 +56,41 @@ extension HcPlugin {
     func hangUp() {
         call = nil
         callTerminal = nil
+        callPoll?.cancel()
+        callPoll = nil
+    }
+
+    /// Every few seconds while the Agente works, says the answers it finished on the way: each one
+    /// that a later block follows, since the last may still be growing.
+    private func pollWhileWorking(_ address: String) {
+        callPoll?.cancel()
+        callPoll = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                guard let self, !Task.isCancelled, self.callTerminal == address, self.call?.waiting == true else { return }
+                await self.sayNewAnswers(final: false)
+            }
+        }
+    }
+
+    /// Says the answers on the called screen not said yet. `final`: the Agente answered, so the last one is whole too.
+    /// False when there was none to say.
+    @discardableResult
+    private func sayNewAnswers(final: Bool) async -> Bool {
+        guard let address = callTerminal,
+              let result: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: address)) else { return false }
+        var answers = HcSpeech.answers(result.text, limit: Self.detailLimit)
+        if !final { answers = Array(answers.dropLast()) }
+        let new = answers.filter { !callHeard.contains($0) }
+        for answer in new {
+            callHeard.insert(answer)
+            callAnswered = true
+            let line = await spoken(answer)
+            guard callTerminal == address else { return true }
+            call?.lines.append(line)
+            await context?.reply(HcSpeech.speakable(line.text))
+        }
+        return !new.isEmpty
     }
 
     /// The called Agente's status changed: shown, and once it stops working on what was said, its answer is read.
@@ -59,7 +101,11 @@ extension HcPlugin {
         // It answered: done, blocked or failed, or back to idle after working (some Agentes never say done).
         let answered = ["done", "blocked", "error"].contains(state) || (state == "idle" && old == "working")
         guard call?.waiting == true, state != old, answered else { return }
-        await readAnswer()
+        callPoll?.cancel()
+        call?.waiting = false
+        // Every answer since the message; if none was said at all, the last one on the screen as before.
+        await sayNewAnswers(final: true)
+        if !callAnswered { await readAnswer() }
     }
 
     /// Reads the called Agente's last answer now: when it answered, or when asked with «lee la respuesta».

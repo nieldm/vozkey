@@ -101,25 +101,39 @@ enum HcSpeech {
     /// The last thing an Agente said on its screen. For Claude Code, the last «⏺» block that is
     /// not a tool call, without the prompt box below; otherwise the last paragraph.
     static func lastAnswer(_ screen: String, limit: Int = 700) -> String {
-        var lines = screen.components(separatedBy: "\n")
-        // The prompt box and status lines at the bottom start at the first rule above them.
-        if let rule = lines.lastIndex(where: { $0.hasPrefix("───") }),
-           let top = lines[..<rule].lastIndex(where: { $0.hasPrefix("───") }) { lines = Array(lines[..<top]) }
+        if let last = answers(screen, limit: limit).last { return last }
+        let lines = withoutPromptBox(screen)
+        let text = lines.reversed().drop { $0.trimmingCharacters(in: .whitespaces).isEmpty }
+        return joined(Array(text.prefix { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.reversed()), limit: limit)
+    }
+
+    /// Every Claude Code «⏺» block on the screen that is not a tool call, in order: what the
+    /// Agente said while it worked as well as its last answer.
+    static func answers(_ screen: String, limit: Int = 700) -> [String] {
+        let lines = withoutPromptBox(screen)
         let blockEnds: (String) -> Bool = { line in ["✻", "※", "⏺", "⎿", "❯", "───"].contains { line.hasPrefix($0) } }
-        let answerStart = lines.lastIndex { line in
-            line.hasPrefix("⏺ ") && line.dropFirst(2).range(of: #"^[A-Za-z]+\("#, options: .regularExpression) == nil
-        }
-        var block: [String]
-        if let start = answerStart {
-            block = [String(lines[start].dropFirst(2))]
-            for line in lines[(start + 1)...] {
-                if blockEnds(line) { break }
-                block.append(line)
+        return lines.indices.compactMap { start in
+            let line = lines[start]
+            guard line.hasPrefix("⏺ "), line.dropFirst(2).range(of: #"^[A-Za-z]+\("#, options: .regularExpression) == nil else { return nil }
+            var block = [String(line.dropFirst(2))]
+            for next in lines[(start + 1)...] {
+                if blockEnds(next) { break }
+                block.append(next)
             }
-        } else {
-            let text = lines.reversed().drop { $0.trimmingCharacters(in: .whitespaces).isEmpty }
-            block = Array(text.prefix { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.reversed())
+            let answer = joined(block, limit: limit)
+            return answer.isEmpty ? nil : answer
         }
+    }
+
+    /// The screen without the prompt box and status lines at the bottom, which start at the first rule above them.
+    private static func withoutPromptBox(_ screen: String) -> [String] {
+        let lines = screen.components(separatedBy: "\n")
+        guard let rule = lines.lastIndex(where: { $0.hasPrefix("───") }),
+              let top = lines[..<rule].lastIndex(where: { $0.hasPrefix("───") }) else { return lines }
+        return Array(lines[..<top])
+    }
+
+    private static func joined(_ block: [String], limit: Int) -> String {
         let answer = block.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return answer.count > limit ? String(answer.prefix(limit)) + "…" : answer
