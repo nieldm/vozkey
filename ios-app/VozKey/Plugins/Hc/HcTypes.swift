@@ -43,13 +43,20 @@ struct HcTerminal: Decodable, Equatable {
     var voiceName: String? { labels["voz"].flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } }
     /// Herdr's place for it: «vozkey / tab 2».
     var place: String? { labels["where"] }
+    /// The tab's own name in Herdr's place: «Pablito» in «lets-vr-vibe-unity / Pablito». Nil for a
+    /// one-character name such as «2» and for Herdr's default «tab 2», which say nothing aloud.
+    var tabName: String? {
+        guard let tab = place?.components(separatedBy: " / ").dropFirst().last?.trimmingCharacters(in: .whitespaces),
+              tab.count > 1, tab.range(of: #"^tab \d+$"#, options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
+        return tab
+    }
     /// The machine it runs on, nil for the core's own.
     var machine: String? { address.contains("/") ? String(address.split(separator: "/")[0]) : nil }
     /// It runs an Agente: the program reports its status.
     var isAgent: Bool { state == "live" && status != nil }
-    /// How it is said aloud: its voice name, else its name, else its place, else its title, else its address.
+    /// How it is said aloud: its voice name, else its tab's name, else its name, else its place, else its title, else its address.
     var spokenName: String {
-        [voiceName, name, place, title].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? address
+        [voiceName, tabName, name, place, title].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? address
     }
 }
 

@@ -4465,6 +4465,22 @@
         }
       }
     },
+    "Toca el micrófono y habla. Haz una pausa y di «publicar», «intro» o un atajo; «VozKey descartar» vale sin pausa.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca el micrófono y habla. Haz una pausa y di «publicar», «intro» o un atajo; «VozKey descartar» vale sin pausa."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the microphone and speak. Pause, then say “send,” “enter,” or a shortcut; “VozKey clear” works without a pause."
+          }
+        }
+      }
+    },
     "Toca la palabra mal escrita": {
       "localizations": {
         "es": {
