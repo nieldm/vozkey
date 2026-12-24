@@ -198,5 +198,9 @@ struct HcPluginTests {
         #expect(HcSpeech.lastAnswer(screen) == "Ya lo tengo: falta el sonido.")
         // While it works: a message followed by a tool call is finished; the last one may still grow.
         #expect(HcSpeech.finishedAnswers("⏺ Miro el código.\n\n⏺ Bash(ls)\n\n⏺ Ya casi") == ["Miro el código."])
+        // A background task's notice is not a message.
+        #expect(HcSpeech.answers("⏺ Background command \"Run flows\" completed (exit code 0)\n\n⏺ Listo.") == ["Listo."])
+        // The running tool's «⏺» blinked off: its line still ends the message.
+        #expect(HcSpeech.answers("⏺ Miro el código.\n\n  Bash(ls)\n  ⎿  Running…\n") == ["Miro el código."])
     }
 }

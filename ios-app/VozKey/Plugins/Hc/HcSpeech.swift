@@ -121,7 +121,11 @@ enum HcSpeech {
 
     private static func blocks(_ screen: String, limit: Int) -> [(text: String, followed: Bool)] {
         let lines = withoutPromptBox(screen)
-        let blockEnds: (String) -> Bool = { line in ["✻", "※", "⏺", "⎿", "❯", "───"].contains { line.hasPrefix($0) } }
+        // A running tool's «⏺» blinks: «  Bash(…)» and its «  ⎿» output end a block as well.
+        let blockEnds: (String) -> Bool = { line in
+            ["✻", "※", "⏺", "⎿", "❯", "───"].contains { line.hasPrefix($0) }
+                || line.range(of: #"^\s{1,2}([A-Z][A-Za-z]+\(|⎿)"#, options: .regularExpression) != nil
+        }
         return lines.indices.compactMap { start in
             let line = lines[start]
             guard line.hasPrefix("⏺ "), line.dropFirst(2).range(of: #"^[A-Za-z]+\("#, options: .regularExpression) == nil else { return nil }
@@ -132,8 +136,15 @@ enum HcSpeech {
                 block.append(next)
             }
             let answer = joined(block, limit: limit)
-            return answer.isEmpty ? nil : (answer, followed)
+            return answer.isEmpty || isNotice(answer) ? nil : (answer, followed)
         }
+    }
+
+    /// A Claude Code line about a background task, not something the Agente said:
+    /// «Background command "…" completed (exit code 0)».
+    private static func isNotice(_ block: String) -> Bool {
+        block.range(of: #"^(Background command|Command was moved to the background|Agent "|Task ")"#, options: .regularExpression) != nil
+            || block.range(of: #"\((exit code \d+|completed|killed|failed)\)\s*$"#, options: .regularExpression) != nil
     }
 
     /// The screen without the prompt box and status lines at the bottom, which start at the first rule above them.

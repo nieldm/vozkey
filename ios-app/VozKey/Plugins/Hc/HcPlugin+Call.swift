@@ -86,7 +86,9 @@ extension HcPlugin {
               let result: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: address)) else { return false }
         let answers = final ? HcSpeech.answers(result.text, limit: Self.detailLimit)
             : HcSpeech.finishedAnswers(result.text, limit: Self.detailLimit)
-        let new = answers.filter { !callHeard.contains($0) }
+        // A message read twice may differ at its end (the screen redraws): one that starts like
+        // a message already said, or that one starts like, was said.
+        let new = answers.filter { answer in !callHeard.contains { Self.sameMessage(answer, $0) } }
         for answer in new {
             callHeard.insert(answer)
             callAnswered = true
@@ -134,6 +136,12 @@ extension HcPlugin {
         guard callTerminal == address else { return }
         call?.lines.append(line)
         await context?.reply(HcSpeech.speakable(line.text))
+    }
+
+    /// Two reads of one message: equal, or one starts with the other and that one is long enough to tell.
+    static func sameMessage(_ a: String, _ b: String) -> Bool {
+        let (short, long) = a.count <= b.count ? (a, b) : (b, a)
+        return short == long || (short.count >= 20 && long.hasPrefix(short))
     }
 
     /// Longer answers are summarized; «más detalle» reads up to `detailLimit`.

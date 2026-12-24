@@ -36,6 +36,8 @@ final class Dictation {
     private var samplesTask: Task<Void, Never>?
 
     var transcript: String { finalized + volatile }
+    /// Parakeet and Whisper hear speech whose phrase is not transcribed yet: the user is talking.
+    private(set) var speaking = false
     /// A segment still being recognized when `discard` ran: dropped when it is final.
     private var dropNextSegment = false
 
@@ -180,7 +182,9 @@ final class Dictation {
         samplesTask = Task { [weak self] in
             var segmenter = PauseSegmenter(overNoise: overNoise)
             for await chunk in chunks {
-                if let phrase = segmenter.append(chunk) { await self?.transcribe(phrase, with: transcriber, language: language, vocabulary: vocabulary) }
+                let phrase = segmenter.append(chunk)
+                if self?.speaking != segmenter.inSpeech { self?.speaking = segmenter.inSpeech }
+                if let phrase { await self?.transcribe(phrase, with: transcriber, language: language, vocabulary: vocabulary) }
             }
             if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber, language: language, vocabulary: vocabulary) }
         }

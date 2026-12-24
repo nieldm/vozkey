@@ -52,7 +52,8 @@ final class CommandRunner {
 
     convenience init(link: VozKeyLink, dictation: Dictation) {
         self.init(link: link, board: { (link.status?.activeTarget, link.targets) }, stopDictation: { await dictation.stop() },
-                  heard: { dictation.phase == .listening ? dictation.transcript : nil })
+                  // Talking before the first phrase is transcribed counts as heard, so an answer does not cut it.
+                  heard: { dictation.phase == .listening ? dictation.transcript + (dictation.speaking ? " …" : "") : nil })
     }
 
     /// Chat mode wraps every message in Enter, so messages never run together there.
