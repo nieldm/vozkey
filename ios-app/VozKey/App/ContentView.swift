@@ -173,7 +173,7 @@ struct ContentView: View {
 
     private var placeholder: String {
         switch link.state {
-        case .ready: String(localized: "Toca el micrófono y habla. Al final puedes decir «publicar», «intro», «VozKey descartar» o un atajo.")
+        case .ready: String(localized: "Toca el micrófono y habla. Haz una pausa y di «publicar», «intro» o un atajo; «VozKey descartar» vale sin pausa.")
         case .bluetoothOff: String(localized: "Activa el Bluetooth para conectar con VozKey.")
         case .searching, .connecting: String(localized: "Enciende la placa VozKey. La app se conecta sola.")
         }
