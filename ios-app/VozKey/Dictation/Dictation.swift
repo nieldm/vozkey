@@ -26,6 +26,7 @@ final class Dictation {
     private(set) var lastLatency: (model: SpeechModel, duration: Duration)?
 
     private let engine = AVAudioEngine()
+    private let sound = CommandSound()
     private var analyzer: SpeechAnalyzer?
     private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
@@ -145,6 +146,7 @@ final class Dictation {
             }
         }
 
+        sound.attach(to: engine)
         engine.prepare()
         try engine.start()
         try await analyzer.start(inputSequence: inputs)
@@ -183,6 +185,7 @@ final class Dictation {
             if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber, language: language, vocabulary: vocabulary) }
         }
         try Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
+        sound.attach(to: engine)
         engine.prepare()
         try engine.start()
         phase = .listening
@@ -212,7 +215,7 @@ final class Dictation {
 
     private func activateSession() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .measurement)
+        try session.setCategory(.playAndRecord, mode: .measurement, options: .defaultToSpeaker)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
     }
 
@@ -228,6 +231,7 @@ final class Dictation {
         guard let (commands, head) = VoiceCommand.isolated(segment) else {
             if finalized.isEmpty, opensCall(segment) {
                 lastCommand = nil
+                sound.play()
                 onCommand?([], segment.trimmingCharacters(in: .whitespacesAndNewlines))
                 return
             }
@@ -237,6 +241,7 @@ final class Dictation {
         let before = (finalized + (head.isEmpty ? "" : separator + head)).trimmingCharacters(in: .whitespacesAndNewlines)
         finalized = ""
         lastCommand = commands.last
+        sound.play()
         onCommand?(commands, before)
     }
 
