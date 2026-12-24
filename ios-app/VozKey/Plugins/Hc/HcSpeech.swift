@@ -29,7 +29,7 @@ enum HcSpeech {
 
     /// The names a terminal answers to: its name, its place and the project in it, its title, its address.
     static func names(of terminal: HcTerminal) -> Set<String> {
-        var names = [terminal.voiceName, terminal.name, terminal.place, terminal.title, terminal.address,
+        var names = [terminal.voiceName, terminal.tabName, terminal.name, terminal.place, terminal.title, terminal.address,
                      terminal.place?.components(separatedBy: " / ").first,
                      terminal.address.split(separator: "/").last.map(String.init)].compactMap { $0 }.map(fold)
         // «t7» is often heard as «t 7».
