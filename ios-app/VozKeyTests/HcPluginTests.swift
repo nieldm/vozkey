@@ -179,4 +179,28 @@ struct HcPluginTests {
         #expect(Self.terminal("t2", place: "vozkey / tab 2").tabName == nil)
         #expect(Self.terminal("t3", place: "vozkey / Tab 2").spokenName == "vozkey / Tab 2")
     }
+
+    /// Every «⏺» block that is not a tool call, in order, without the prompt box.
+    @Test func everyAnswerOnTheScreenInOrder() {
+        let screen = """
+        ⏺ Miro el código.
+
+        ⏺ Read(Dictation.swift)
+          ⎿  Read 40 lines
+
+        ⏺ Ya lo tengo: falta el sonido.
+
+        ──────────────────────────────
+        ❯ vale
+        ──────────────────────────────
+        """
+        #expect(HcSpeech.answers(screen) == ["Miro el código.", "Ya lo tengo: falta el sonido."])
+        #expect(HcSpeech.lastAnswer(screen) == "Ya lo tengo: falta el sonido.")
+        // While it works: a message followed by a tool call is finished; the last one may still grow.
+        #expect(HcSpeech.finishedAnswers("⏺ Miro el código.\n\n⏺ Bash(ls)\n\n⏺ Ya casi") == ["Miro el código."])
+        // A background task's notice is not a message.
+        #expect(HcSpeech.answers("⏺ Background command \"Run flows\" completed (exit code 0)\n\n⏺ Listo.") == ["Listo."])
+        // The running tool's «⏺» blinked off: its line still ends the message.
+        #expect(HcSpeech.answers("⏺ Miro el código.\n\n  Bash(ls)\n  ⎿  Running…\n") == ["Miro el código."])
+    }
 }

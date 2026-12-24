@@ -4,8 +4,9 @@ import Foundation
 struct CallLine: Identifiable, Equatable, Sendable {
     let id = UUID()
     let fromUser: Bool
+    /// What is read aloud: the answer, or its summary.
     let text: String
-    /// The whole answer when `text` is its summary: read with «más detalle».
+    /// The whole answer when `text` is its summary: the screen shows it, «más detalle» reads it.
     var detail: String?
 }
 
@@ -18,6 +19,14 @@ struct PluginCall: Equatable, Sendable {
     var lines: [CallLine] = []
     /// It is working on the last thing said; its answer is read when it comes.
     var waiting = false
+    /// Long answers are read as a summary; off, they are read whole. Kept for the next Llamada.
+    var summarizes = PluginCall.summarizesSaved
+
+    private static let summarizesKey = StorageKey("call.summarizes", default: true)
+    static var summarizesSaved: Bool {
+        get { UserDefaultsStorage.app[summarizesKey] }
+        set { UserDefaultsStorage.app[summarizesKey] = newValue }
+    }
 
     /// The phrases that end a Llamada, said alone.
     static let hangUpPhrases: Set = ["colgar", "cuelga", "cuelgo", "terminar llamada", "termina la llamada", "fin de la llamada",
@@ -61,6 +70,10 @@ protocol HoldsCalls: VozKeyPlugin {
     func say(_ text: String) async
     /// Opens a Llamada with what `name` names, all of it; false when it names nothing of the plugin's.
     func startCall(named name: String) async -> Bool
+    /// Turns the summary of long answers on or off, in this Llamada and the next.
+    func setSummarizes(_ on: Bool)
+    /// Whether `startCall(named:)` would open a Llamada with `name`.
+    func canCall(named name: String) -> Bool
     /// Reads the whole last answer and adds it to the conversation.
     func moreDetail() async
     func hangUp()

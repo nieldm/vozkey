@@ -20,13 +20,26 @@ struct CallView: View {
                     .font(theme.fonts.caption)
                     .foregroundStyle(theme.palette.secondaryText)
                     .accessibilityIdentifier("callStatus")
+                Toggle("Resumir respuestas largas", isOn: Binding(
+                    get: { call?.summarizes ?? true },
+                    set: { PluginRegistry.shared.activeCall?.setSummarizes($0) }))
+                    .font(theme.fonts.caption)
+                    .accessibilityIdentifier("callSummarize")
             }
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(call?.lines ?? []) { line in
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(line.text)
+                                // The whole answer; when it was read as a summary, the summary below it.
+                                Text(line.detail ?? line.text)
+                                    .textSelection(.enabled)
+                                if line.detail != nil {
+                                    Label(line.text, systemImage: "text.badge.checkmark")
+                                        .font(theme.fonts.caption)
+                                        .foregroundStyle(theme.palette.secondaryText)
+                                        .accessibilityIdentifier("callSummary")
+                                }
                                 if line.detail != nil, line.id == call?.lines.last?.id {
                                     Button("Más detalle", systemImage: "text.alignleft") {
                                         Task { await PluginRegistry.shared.activeCall?.moreDetail() }
@@ -107,6 +120,12 @@ extension ContentView {
             return true
         }
         return nil
+    }
+
+    /// «llama al agente Pedro» names someone an active plugin can call, and no Llamada is on.
+    func canCallBySpeech(_ text: String) -> Bool {
+        guard PluginRegistry.shared.activeCall == nil, let name = PluginCall.callee(in: text) else { return false }
+        return PluginRegistry.shared.activePlugins.contains { ($0 as? any HoldsCalls)?.canCall(named: name) == true }
     }
 
     func sayInCall(_ call: any HoldsCalls, _ text: String) async -> Bool {

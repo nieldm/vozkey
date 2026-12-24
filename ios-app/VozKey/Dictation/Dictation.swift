@@ -26,6 +26,7 @@ final class Dictation {
     private(set) var lastLatency: (model: SpeechModel, duration: Duration)?
 
     private let engine = AVAudioEngine()
+    private let sound = CommandSound()
     private var analyzer: SpeechAnalyzer?
     private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
@@ -35,6 +36,8 @@ final class Dictation {
     private var samplesTask: Task<Void, Never>?
 
     var transcript: String { finalized + volatile }
+    /// Parakeet and Whisper hear speech whose phrase is not transcribed yet: the user is talking.
+    private(set) var speaking = false
     /// A segment still being recognized when `discard` ran: dropped when it is final.
     private var dropNextSegment = false
 
@@ -45,6 +48,10 @@ final class Dictation {
         finalized = ""
         volatile = ""
     }
+
+    /// Whether a phrase said at the start of a dictation opens a Llamada («llama al agente Pedro»):
+    /// it then runs at once, as a command, with no «publicar».
+    var opensCall: (String) -> Bool = { _ in false }
 
     /// Called when a finalized segment ends in a spoken command, with the text heard before it.
     /// That text is removed from the transcript; listening continues.
@@ -141,6 +148,7 @@ final class Dictation {
             }
         }
 
+        sound.attach(to: engine)
         engine.prepare()
         try engine.start()
         try await analyzer.start(inputSequence: inputs)
@@ -174,11 +182,14 @@ final class Dictation {
         samplesTask = Task { [weak self] in
             var segmenter = PauseSegmenter(overNoise: overNoise)
             for await chunk in chunks {
-                if let phrase = segmenter.append(chunk) { await self?.transcribe(phrase, with: transcriber, language: language, vocabulary: vocabulary) }
+                let phrase = segmenter.append(chunk)
+                if self?.speaking != segmenter.inSpeech { self?.speaking = segmenter.inSpeech }
+                if let phrase { await self?.transcribe(phrase, with: transcriber, language: language, vocabulary: vocabulary) }
             }
             if let rest = segmenter.flush() { await self?.transcribe(rest, with: transcriber, language: language, vocabulary: vocabulary) }
         }
         try Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
+        sound.attach(to: engine)
         engine.prepare()
         try engine.start()
         phase = .listening
@@ -208,7 +219,7 @@ final class Dictation {
 
     private func activateSession() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .measurement)
+        try session.setCategory(.playAndRecord, mode: .measurement, options: .defaultToSpeaker)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
     }
 
@@ -222,12 +233,19 @@ final class Dictation {
     /// with everything heard before them.
     private func add(_ segment: String, separator: String = "") {
         guard let (commands, head) = VoiceCommand.isolated(segment) else {
+            if finalized.isEmpty, opensCall(segment) {
+                lastCommand = nil
+                sound.play()
+                onCommand?([], segment.trimmingCharacters(in: .whitespacesAndNewlines))
+                return
+            }
             finalized += separator + segment
             return
         }
         let before = (finalized + (head.isEmpty ? "" : separator + head)).trimmingCharacters(in: .whitespacesAndNewlines)
         finalized = ""
         lastCommand = commands.last
+        sound.play()
         onCommand?(commands, before)
     }
 

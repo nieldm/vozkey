@@ -31,8 +31,9 @@ struct HcCallTests {
         #expect(plugin.call?.lines.last?.detail == long)
         await plugin.say("Más detalle.")
         #expect(replies().last == long)
-        #expect(plugin.call?.lines.last?.text == long)
-        #expect(plugin.call?.lines.filter(\.fromUser).count == 1)
+        // The screen already shows it whole: «más detalle» reads it, with no line of its own.
+        #expect(plugin.call?.lines.last?.text == "Cambió el archivo y pasan los tests.")
+        #expect(plugin.call?.lines.count == 2)
         withExtendedLifetime(registry) {}
     }
 

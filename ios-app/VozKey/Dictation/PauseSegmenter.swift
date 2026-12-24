@@ -22,6 +22,9 @@ nonisolated struct PauseSegmenter {
     /// follows louder non-speech quickly and speech barely, so talking does not raise it.
     private var noise: Float = 0.002
 
+    /// Speech has started and its phrase is not closed yet: the user is talking.
+    var inSpeech: Bool { speech > 0 }
+
     /// Adds a chunk of audio and returns a phrase when this chunk completes one.
     mutating func append(_ chunk: [Float]) -> [Float]? {
         guard !chunk.isEmpty else { return nil }

@@ -57,6 +57,12 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// The Llamada on now (`HcPlugin+Call`), and the terminal it calls.
     var call: PluginCall?
     @ObservationIgnored var callTerminal: String?
+    /// The answers on the called screen already in the Llamada, so each one is said once.
+    @ObservationIgnored var callHeard: Set<String> = []
+    /// Something was said back since the last message.
+    @ObservationIgnored var callAnswered = false
+    /// Reads the called screen while the Agente works, so what it says on the way is heard then.
+    @ObservationIgnored var callPoll: Task<Void, Never>?
 
     @ObservationIgnored private(set) var context: PluginContext?
     @ObservationIgnored private let connector: Connector
