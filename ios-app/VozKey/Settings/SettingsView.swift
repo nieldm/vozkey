@@ -97,6 +97,19 @@ struct SettingsView: View {
                 Text("Apariencia")
             }
             .themedRow()
+            Section {
+                NavigationLink {
+                    CommandLogView()
+                } label: {
+                    LabeledContent { Text("\(CommandLog.shared.entries.count)") } label: {
+                        Label("Registro de comandos", systemImage: "list.bullet.rectangle")
+                    }
+                }
+                .accessibilityIdentifier("settingsCommandLog")
+            } header: {
+                Text("Depuración")
+            }
+            .themedRow()
             BackupSection()
                 .themedRow()
             if let link {

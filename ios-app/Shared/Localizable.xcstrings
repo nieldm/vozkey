@@ -4493,6 +4493,48 @@
         "en": { "stringUnit": { "state": "translated", "value": "Discard" } }
       }
     },
+    "Registro de comandos": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Registro de comandos" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Command log" } }
+      }
+    },
+    "Depuración": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Depuración" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Debugging" } }
+      }
+    },
+    "Registrar frases": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Registrar frases" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Log phrases" } }
+      }
+    },
+    "Aún no hay frases.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Aún no hay frases." } },
+        "en": { "stringUnit": { "state": "translated", "value": "No phrases yet." } }
+      }
+    },
+    "El modelo oyó: %@": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "El modelo oyó: %@" } },
+        "en": { "stringUnit": { "state": "translated", "value": "The model heard: %@" } }
+      }
+    },
+    "Compartir": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Compartir" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Share" } }
+      }
+    },
+    "Cada frase dicha tras una pausa: lo que escribió el modelo, lo que duró y si fue un comando. Solo se guarda en este iPhone; las últimas %lld.": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Cada frase dicha tras una pausa: lo que escribió el modelo, lo que duró y si fue un comando. Solo se guarda en este iPhone; las últimas %lld." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Each phrase said after a pause: what the model wrote, how long it was and whether it was a command. Kept only on this iPhone; the last %lld." } }
+      }
+    },
     "Toca la palabra mal escrita": {
       "localizations": {
         "es": {

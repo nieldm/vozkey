@@ -211,7 +211,8 @@ final class Dictation {
             let heard = try await transcriber.transcribe(phrase, language: language, vocabulary: vocabulary)
             let text = VocabularyCorrection.correct(heard.trimmingCharacters(in: .whitespaces), vocabulary: vocabulary)
             guard !text.isEmpty else { return }
-            add(text, separator: finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ")
+            add(text, separator: finalized.isEmpty || finalized.hasSuffix(" ") ? "" : " ",
+                heard: heard == text ? nil : heard, seconds: Double(phrase.count) / Double(PauseSegmenter.sampleRate))
         } catch {
             lastError = error.localizedDescription
         }
@@ -231,17 +232,24 @@ final class Dictation {
 
     /// Adds a finalized phrase, or runs the commands it holds (see `VoiceCommand.isolated`)
     /// with everything heard before them.
-    private func add(_ segment: String, separator: String = "") {
+    private func add(_ segment: String, separator: String = "", heard: String? = nil, seconds: Double? = nil) {
+        func log(_ outcome: CommandCandidate.Outcome) {
+            CommandLog.shared.record(CommandCandidate(heard: heard, text: segment, seconds: seconds, outcome: outcome))
+        }
         guard let (commands, head) = VoiceCommand.isolated(segment) else {
             if finalized.isEmpty, opensCall(segment) {
+                log(.call)
                 lastCommand = nil
                 sound.play()
                 onCommand?([], segment.trimmingCharacters(in: .whitespacesAndNewlines))
                 return
             }
+            let tail = VoiceCommand.parseChain(segment)?.commands.map { $0.phrase() }
+            log(tail.map { .noPause($0) } ?? .text)
             finalized += separator + segment
             return
         }
+        log(.ran(commands.map { $0.phrase() }))
         let before = (finalized + (head.isEmpty ? "" : separator + head)).trimmingCharacters(in: .whitespacesAndNewlines)
         finalized = ""
         lastCommand = commands.last
