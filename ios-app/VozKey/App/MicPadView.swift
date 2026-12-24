@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The quick controls around the mic: the cross and A/B run buttons from the panel.
-/// While listening, a small ✕ on the mic closes without sending.
+/// While listening, a small ✕ on the mic closes without sending, and a small bin discards what was
+/// heard and keeps listening.
 struct MicPadView: View {
     let phase: Dictation.Phase
     let link: VozKeyLink
@@ -9,6 +10,8 @@ struct MicPadView: View {
     let run: (PadButton) -> Void
     let toggle: () -> Void
     let cancel: () -> Void
+    var discard: (() -> Void)?
+    var canDiscard = false
     @Environment(\.theme) private var theme
 
     private var controls: QuickControls { QuickControls.shared }
@@ -32,6 +35,11 @@ struct MicPadView: View {
                         cancelButton.offset(x: 14, y: -14)
                     }
                 }
+                .overlay(alignment: .topLeading) {
+                    if phase == .listening, let discard {
+                        discardButton(discard).offset(x: -14, y: -14)
+                    }
+                }
             Spacer(minLength: 8)
             Group {
                 switch distribution {
@@ -51,6 +59,22 @@ struct MicPadView: View {
 
     private func squares(_ slots: [QuickSlot]) -> some View {
         SquaresView(slots: slots, controls: controls, pages: PadStore.shared.pages, link: link, run: run)
+    }
+
+    private func discardButton(_ discard: @escaping () -> Void) -> some View {
+        Button(action: discard) {
+            Image(systemName: "delete.left")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(theme.palette.text)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(theme.palette.surface))
+                .overlay(Circle().stroke(theme.palette.border, lineWidth: theme.borderWidth))
+        }
+        .buttonStyle(.plain)
+        .disabled(!canDiscard)
+        .opacity(canDiscard ? 1 : 0.4)
+        .accessibilityLabel("Descartar")
+        .accessibilityIdentifier("discardButton")
     }
 
     private var cancelButton: some View {
