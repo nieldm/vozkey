@@ -132,6 +132,7 @@ final class FakeCallPlugin: HoldsCalls {
     func deactivate() {}
     func say(_ text: String) async { said.append(text) }
     func startCall(named name: String) async -> Bool { false }
+    func canCall(named name: String) -> Bool { false }
     func moreDetail() async {}
     func hangUp() { call = nil }
 }

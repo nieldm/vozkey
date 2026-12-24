@@ -61,6 +61,8 @@ protocol HoldsCalls: VozKeyPlugin {
     func say(_ text: String) async
     /// Opens a Llamada with what `name` names, all of it; false when it names nothing of the plugin's.
     func startCall(named name: String) async -> Bool
+    /// Whether `startCall(named:)` would open a Llamada with `name`.
+    func canCall(named name: String) -> Bool
     /// Reads the whole last answer and adds it to the conversation.
     func moreDetail() async
     func hangUp()

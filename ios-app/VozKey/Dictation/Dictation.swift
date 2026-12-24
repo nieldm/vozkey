@@ -46,6 +46,10 @@ final class Dictation {
         volatile = ""
     }
 
+    /// Whether a phrase said at the start of a dictation opens a Llamada («llama al agente Pedro»):
+    /// it then runs at once, as a command, with no «publicar».
+    var opensCall: (String) -> Bool = { _ in false }
+
     /// Called when a finalized segment ends in a spoken command, with the text heard before it.
     /// That text is removed from the transcript; listening continues.
     var onCommand: (([VoiceCommand], String) -> Void)?
@@ -222,6 +226,11 @@ final class Dictation {
     /// with everything heard before them.
     private func add(_ segment: String, separator: String = "") {
         guard let (commands, head) = VoiceCommand.isolated(segment) else {
+            if finalized.isEmpty, opensCall(segment) {
+                lastCommand = nil
+                onCommand?([], segment.trimmingCharacters(in: .whitespacesAndNewlines))
+                return
+            }
             finalized += separator + segment
             return
         }

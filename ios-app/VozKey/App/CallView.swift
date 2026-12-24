@@ -109,6 +109,12 @@ extension ContentView {
         return nil
     }
 
+    /// «llama al agente Pedro» names someone an active plugin can call, and no Llamada is on.
+    func canCallBySpeech(_ text: String) -> Bool {
+        guard PluginRegistry.shared.activeCall == nil, let name = PluginCall.callee(in: text) else { return false }
+        return PluginRegistry.shared.activePlugins.contains { ($0 as? any HoldsCalls)?.canCall(named: name) == true }
+    }
+
     func sayInCall(_ call: any HoldsCalls, _ text: String) async -> Bool {
         _ = HistoryStore.shared.record(text)
         if PluginCall.isHangUp(text) {

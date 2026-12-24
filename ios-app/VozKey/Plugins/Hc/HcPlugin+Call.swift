@@ -12,6 +12,8 @@ extension HcPlugin {
     }
 
     /// «llama al agente Pedro»: the one live Agente (or terminal) that the whole name names.
+    func canCall(named name: String) -> Bool { HcSpeech.matches(name, in: terminals).count == 1 }
+
     func startCall(named name: String) async -> Bool {
         let found = HcSpeech.matches(name, in: terminals)
         guard found.count == 1 else { return false }

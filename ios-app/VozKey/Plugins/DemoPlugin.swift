@@ -51,8 +51,10 @@ final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions,
 
     func moreDetail() async {}
 
+    func canCall(named name: String) -> Bool { name == "prueba" }
+
     func startCall(named name: String) async -> Bool {
-        guard name == "prueba" else { return false }
+        guard canCall(named: name) else { return false }
         startCall()
         return true
     }

@@ -117,6 +117,7 @@ struct ContentView: View {
         .onAppear {
             if dictation.phase == .idle { activity.endStale() }
             dictation.onCommand = handle
+            dictation.opensCall = canCallBySpeech
             link.onStatus = pushToTalk
             PluginRegistry.shared.outputs = runner.pluginOutputs(show: { status = $0 }, listen: listenInCall)
             #if DEBUG
