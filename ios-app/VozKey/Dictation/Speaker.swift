@@ -25,6 +25,9 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
     @ObservationIgnored private var current: ObjectIdentifier?
     /// Who waits for the current utterance to end (`speakToEnd`).
     @ObservationIgnored private var waiting: CheckedContinuation<Void, Never>?
+    /// The voice, the audio session and the synthesizer are driven here: `AVSpeechSynthesisVoice(language:)`
+    /// waits for the main thread, so on it «Probar voz» froze the app for good (and Maestro with it).
+    @ObservationIgnored private let audio = DispatchQueue(label: "com.nieldm.vozkey.speaker")
 
     override init() {
         super.init()
@@ -33,17 +36,23 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
 
     func speak(_ text: String, rate: Double) {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: DictationSettings.shared.language.locale.identifier(.bcp47))
+        let language = DictationSettings.shared.language.locale.identifier(.bcp47)
         utterance.rate = min(max(AVSpeechUtteranceDefaultSpeechRate * Float(rate), AVSpeechUtteranceMinimumSpeechRate),
                              AVSpeechUtteranceMaximumSpeechRate)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        synthesizer.stopSpeaking(at: .immediate)
         waiting?.resume()
         waiting = nil
         current = ObjectIdentifier(utterance)
         speaking = true
-        synthesizer.speak(utterance)
+        nonisolated(unsafe) let synthesizer = synthesizer
+        nonisolated(unsafe) let said = utterance
+        audio.async {
+            // Looking up a voice waits on the main thread: called from it, it never returned.
+            said.voice = AVSpeechSynthesisVoice(language: language)
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+            try? AVAudioSession.sharedInstance().setActive(true)
+            synthesizer.stopSpeaking(at: .immediate)
+            synthesizer.speak(said)
+        }
     }
 
     func speakToEnd(_ text: String, rate: Double) async {
@@ -55,7 +64,8 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
 
     /// Cortar: stops what is being said; whoever waited for it goes on (a Llamada listens again).
     func stop() {
-        synthesizer.stopSpeaking(at: .immediate)
+        nonisolated(unsafe) let synthesizer = synthesizer
+        audio.async { synthesizer.stopSpeaking(at: .immediate) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
@@ -74,6 +84,6 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
         speaking = false
         waiting?.resume()
         waiting = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        audio.async { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
 }
