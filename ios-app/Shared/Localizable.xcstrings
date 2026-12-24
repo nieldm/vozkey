@@ -4481,6 +4481,12 @@
         }
       }
     },
+    "Resumir respuestas largas": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Resumir respuestas largas" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Summarize long answers" } }
+      }
+    },
     "Toca la palabra mal escrita": {
       "localizations": {
         "es": {

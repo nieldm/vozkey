@@ -45,11 +45,16 @@ extension HcPlugin {
         }
     }
 
+    func setSummarizes(_ on: Bool) {
+        PluginCall.summarizesSaved = on
+        call?.summarizes = on
+    }
+
+    /// Reads the whole last answer, which the screen already shows.
     func moreDetail() async {
         guard let detail = call?.lastDetail else {
             return await context?.reply(english ? "That was the whole answer" : "Esa era toda la respuesta") ?? ()
         }
-        call?.lines.append(CallLine(fromUser: false, text: detail))
         await context?.reply(HcSpeech.speakable(detail))
     }
 
@@ -61,7 +66,7 @@ extension HcPlugin {
     }
 
     /// Every few seconds while the Agente works, says the answers it finished on the way: each one
-    /// that a later block follows, since the last may still be growing.
+    /// that something follows, a tool call or the working line, since the last may still be growing.
     private func pollWhileWorking(_ address: String) {
         callPoll?.cancel()
         callPoll = Task { [weak self] in
@@ -79,8 +84,8 @@ extension HcPlugin {
     private func sayNewAnswers(final: Bool) async -> Bool {
         guard let address = callTerminal,
               let result: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: address)) else { return false }
-        var answers = HcSpeech.answers(result.text, limit: Self.detailLimit)
-        if !final { answers = Array(answers.dropLast()) }
+        let answers = final ? HcSpeech.answers(result.text, limit: Self.detailLimit)
+            : HcSpeech.finishedAnswers(result.text, limit: Self.detailLimit)
         let new = answers.filter { !callHeard.contains($0) }
         for answer in new {
             callHeard.insert(answer)
@@ -138,7 +143,7 @@ extension HcPlugin {
     /// A short answer as it is; a long one summarized by the Pulir model, with the whole one kept as detail.
     /// Without a model, the first `summaryThreshold` characters, the rest still in the detail.
     private func spoken(_ answer: String) async -> CallLine {
-        guard answer.count > Self.summaryThreshold else { return CallLine(fromUser: false, text: answer) }
+        guard call?.summarizes != false, answer.count > Self.summaryThreshold else { return CallLine(fromUser: false, text: answer) }
         let spoken = HcSpeech.speakable(answer)
         let short = await context?.summarize(spoken) ?? String(spoken.prefix(Self.summaryThreshold)) + "…"
         return CallLine(fromUser: false, text: short, detail: answer)

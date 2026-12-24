@@ -110,18 +110,29 @@ enum HcSpeech {
     /// Every Claude Code «⏺» block on the screen that is not a tool call, in order: what the
     /// Agente said while it worked as well as its last answer.
     static func answers(_ screen: String, limit: Int = 700) -> [String] {
+        blocks(screen, limit: limit).map(\.text)
+    }
+
+    /// The answers that something follows on the screen (a tool call, another answer, the working
+    /// line), so the Agente is done writing them; the last one may still be growing.
+    static func finishedAnswers(_ screen: String, limit: Int = 700) -> [String] {
+        blocks(screen, limit: limit).filter(\.followed).map(\.text)
+    }
+
+    private static func blocks(_ screen: String, limit: Int) -> [(text: String, followed: Bool)] {
         let lines = withoutPromptBox(screen)
         let blockEnds: (String) -> Bool = { line in ["✻", "※", "⏺", "⎿", "❯", "───"].contains { line.hasPrefix($0) } }
         return lines.indices.compactMap { start in
             let line = lines[start]
             guard line.hasPrefix("⏺ "), line.dropFirst(2).range(of: #"^[A-Za-z]+\("#, options: .regularExpression) == nil else { return nil }
             var block = [String(line.dropFirst(2))]
+            var followed = false
             for next in lines[(start + 1)...] {
-                if blockEnds(next) { break }
+                if blockEnds(next) { followed = true; break }
                 block.append(next)
             }
             let answer = joined(block, limit: limit)
-            return answer.isEmpty ? nil : answer
+            return answer.isEmpty ? nil : (answer, followed)
         }
     }
 

@@ -196,5 +196,7 @@ struct HcPluginTests {
         """
         #expect(HcSpeech.answers(screen) == ["Miro el código.", "Ya lo tengo: falta el sonido."])
         #expect(HcSpeech.lastAnswer(screen) == "Ya lo tengo: falta el sonido.")
+        // While it works: a message followed by a tool call is finished; the last one may still grow.
+        #expect(HcSpeech.finishedAnswers("⏺ Miro el código.\n\n⏺ Bash(ls)\n\n⏺ Ya casi") == ["Miro el código."])
     }
 }

@@ -51,6 +51,8 @@ final class DemoPlugin: VozKeyPlugin, ProvidesVoiceCommands, ProvidesPadActions,
 
     func moreDetail() async {}
 
+    func setSummarizes(_ on: Bool) { call?.summarizes = on }
+
     func canCall(named name: String) -> Bool { name == "prueba" }
 
     func startCall(named name: String) async -> Bool {
