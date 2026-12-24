@@ -166,4 +166,17 @@ struct HcPluginTests {
         #expect(spoken == ["vozkey / tab 2 espera tu respuesta"])
         #expect(registry.claimDirected("mac hola") == nil)
     }
+
+    /// A tab with a name of its own names the terminal; «1» and Herdr's «tab 2» do not.
+    @Test func theTabNameIsTheSpokenName() {
+        var pablito = Self.terminal("t20", place: "lets-vr-vibe-unity / Pablito")
+        #expect(pablito.tabName == "Pablito")
+        #expect(pablito.spokenName == "Pablito")
+        #expect(HcSpeech.matches("pablito", in: terminals + [pablito]).map(\.address) == ["t20"])
+        pablito.labels["voz"] = "pablo"
+        #expect(pablito.spokenName == "pablo")
+        #expect(Self.terminal("t1", place: "backend / 1").tabName == nil)
+        #expect(Self.terminal("t2", place: "vozkey / tab 2").tabName == nil)
+        #expect(Self.terminal("t3", place: "vozkey / Tab 2").spokenName == "vozkey / Tab 2")
+    }
 }
