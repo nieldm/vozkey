@@ -4535,6 +4535,12 @@
         "en": { "stringUnit": { "state": "translated", "value": "Each phrase said after a pause: what the model wrote, how long it was and whether it was a command. Kept only on this iPhone; the last %lld." } }
       }
     },
+    "Ver más": {
+      "localizations": {
+        "es": { "stringUnit": { "state": "translated", "value": "Ver más" } },
+        "en": { "stringUnit": { "state": "translated", "value": "See more" } }
+      }
+    },
     "Toca la palabra mal escrita": {
       "localizations": {
         "es": {
