@@ -6,6 +6,8 @@ struct CallView: View {
     @Environment(\.theme) private var theme
     let dictation: Dictation
     let toggle: () -> Void
+    /// Stops the mic without sending, and keeps it off.
+    let stop: () -> Void
     let hangUp: () -> Void
     var speaker = SystemSpeaker.shared
     private var call: PluginCall? { PluginRegistry.shared.activeCall?.call }
@@ -75,6 +77,11 @@ struct CallView: View {
                 .tint(.red)
                 .accessibilityIdentifier("callHangUp")
                 Spacer()
+                if dictation.phase == .listening {
+                    Button("Parar", systemImage: "mic.slash.fill", action: stop)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("callStop")
+                }
                 Button("Descartar", systemImage: "delete.left", action: dictation.discard)
                     .buttonStyle(.bordered)
                     .disabled(dictation.phase != .listening || dictation.transcript.isEmpty)
@@ -128,6 +135,12 @@ extension ContentView {
         return PluginRegistry.shared.activePlugins.contains { ($0 as? any HoldsCalls)?.canCall(named: name) == true }
     }
 
+    /// «Parar» in a Llamada: the mic stops, what it held is dropped, and it stays off until «Hablar».
+    func stopInCall() {
+        callMicPaused = true
+        Task { _ = await dictation.stop() }
+    }
+
     func sayInCall(_ call: any HoldsCalls, _ text: String) async -> Bool {
         _ = HistoryStore.shared.record(text)
         if PluginCall.isHangUp(text) {
@@ -142,7 +155,7 @@ extension ContentView {
 
     /// A Llamada asks to listen: the mic starts if it is off.
     func listenInCall() async {
-        if dictation.phase == .idle { toggle() }
+        if dictation.phase == .idle, !callMicPaused { toggle() }
     }
 }
 

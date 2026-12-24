@@ -16,6 +16,8 @@ struct ContentView: View {
     @State private var showingMando = false
     @State var ayudante = Ayudante.shared
     @State var clearUndo = ClearUndo()
+    /// «Parar» in a Llamada: the mic stays off, also after an answer, until «Hablar».
+    @State var callMicPaused = false
 
     init(link: VozKeyLink, dictation: Dictation) {
         self.link = link
@@ -109,7 +111,8 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            MicPadView(phase: dictation.phase, link: link, processing: runner.polishing, run: runQuick, toggle: toggle, cancel: cancel)
+            MicPadView(phase: dictation.phase, link: link, processing: runner.polishing, run: runQuick, toggle: toggle, cancel: cancel,
+                       discard: discardHeard, canDiscard: !dictation.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .padding()
         .themedScreen()
@@ -168,7 +171,10 @@ struct ContentView: View {
         .sheet(isPresented: $correcting) { CorrectionSheet(text: runner.lastSent) }
         .fullScreenCover(isPresented: $showingMando) { MandoView(link: link) }
         .fullScreenCover(isPresented: inCall) {
-            CallView(dictation: dictation, toggle: toggle) { PluginRegistry.shared.activeCall?.hangUp() }
+            CallView(dictation: dictation, toggle: { callMicPaused = false; toggle() }, stop: stopInCall) {
+                callMicPaused = false
+                PluginRegistry.shared.activeCall?.hangUp()
+            }
         }
     }
 
@@ -323,6 +329,14 @@ extension ContentView {
         case (.start, .idle), (.stop, .listening): toggle()
         default: break
         }
+    }
+
+    /// The bin by the mic: like «VozKey descartar», drops what was heard, keeps listening and can be undone.
+    func discardHeard() {
+        let text = dictation.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        dictation.discard()
+        handle([.clear], text)
     }
 
     /// Stops listening and keeps the text only in the history, marked as cancelled.
