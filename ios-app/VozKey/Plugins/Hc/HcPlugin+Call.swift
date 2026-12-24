@@ -32,8 +32,8 @@ extension HcPlugin {
         call?.waiting = true
         callAnswered = false
         // What is on the screen now was said before this message.
-        if let screen: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: terminal)) {
-            callHeard.formUnion(HcSpeech.answers(screen.text, limit: Self.detailLimit))
+        if let screen: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: terminal, lines: Self.readLines)) {
+            callHeard.formUnion(HcSpeech.answers(screen.text, limit: Self.showLimit))
         }
         do {
             let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: terminal, text: text))
@@ -55,7 +55,7 @@ extension HcPlugin {
         guard let detail = call?.lastDetail else {
             return await context?.reply(english ? "That was the whole answer" : "Esa era toda la respuesta") ?? ()
         }
-        await context?.reply(HcSpeech.speakable(detail))
+        await context?.reply(HcSpeech.speakable(String(detail.prefix(Self.detailLimit))))
     }
 
     func hangUp() {
@@ -83,9 +83,9 @@ extension HcPlugin {
     @discardableResult
     private func sayNewAnswers(final: Bool) async -> Bool {
         guard let address = callTerminal,
-              let result: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: address)) else { return false }
-        let answers = final ? HcSpeech.answers(result.text, limit: Self.detailLimit)
-            : HcSpeech.finishedAnswers(result.text, limit: Self.detailLimit)
+              let result: HcRead = try? await client().call("terminal.read", HcParams.Read(terminal: address, lines: Self.readLines)) else { return false }
+        let answers = final ? HcSpeech.answers(result.text, limit: Self.showLimit)
+            : HcSpeech.finishedAnswers(result.text, limit: Self.showLimit)
         // A message read twice may differ at its end (the screen redraws): one that starts like
         // a message already said, or that one starts like, was said.
         let new = answers.filter { answer in !callHeard.contains { Self.sameMessage(answer, $0) } }
@@ -95,7 +95,7 @@ extension HcPlugin {
             let line = await spoken(answer)
             guard callTerminal == address else { return true }
             call?.lines.append(line)
-            await context?.reply(HcSpeech.speakable(line.text))
+            await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))))
         }
         return !new.isEmpty
     }
@@ -122,8 +122,8 @@ extension HcPlugin {
         call?.waiting = false
         var line: CallLine
         do {
-            let result: HcRead = try await client().call("terminal.read", HcParams.Read(terminal: address))
-            let answer = HcSpeech.lastAnswer(result.text, limit: Self.detailLimit)
+            let result: HcRead = try await client().call("terminal.read", HcParams.Read(terminal: address, lines: Self.readLines))
+            let answer = HcSpeech.lastAnswer(result.text, limit: Self.showLimit)
             if answer.isEmpty {
                 line = CallLine(fromUser: false, text: HcSpeech.notice(terminal.status ?? HcStatus(state: state), of: terminal.spokenName,
                                                                        english: english) ?? terminal.spokenName)
@@ -135,7 +135,7 @@ extension HcPlugin {
         }
         guard callTerminal == address else { return }
         call?.lines.append(line)
-        await context?.reply(HcSpeech.speakable(line.text))
+        await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))))
     }
 
     /// Two reads of one message: equal, or one starts with the other and that one is long enough to tell.
@@ -147,6 +147,10 @@ extension HcPlugin {
     /// Longer answers are summarized; «más detalle» reads up to `detailLimit`.
     static let summaryThreshold = 280
     static let detailLimit = 3000
+    /// What the screen shows of an answer: all of it, short of a runaway one.
+    static let showLimit = 100_000
+    /// Lines of the called screen read, so a long answer is there whole.
+    static let readLines = 1000
 
     /// A short answer as it is; a long one summarized by the Pulir model, with the whole one kept as detail.
     /// Without a model, the first `summaryThreshold` characters, the rest still in the detail.

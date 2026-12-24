@@ -11,6 +11,14 @@ struct CallView: View {
     let hangUp: () -> Void
     var speaker = SystemSpeaker.shared
     private var call: PluginCall? { PluginRegistry.shared.activeCall?.call }
+    /// The answer open whole in a sheet.
+    @State private var reading: CallLine?
+
+    static let previewLines = 12
+    /// Longer than the preview shows.
+    static func isLong(_ text: String) -> Bool {
+        text.count > 700 || text.split(separator: "\n", omittingEmptySubsequences: false).count > previewLines
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -33,9 +41,15 @@ struct CallView: View {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(call?.lines ?? []) { line in
                             VStack(alignment: .leading, spacing: 6) {
-                                // The whole answer; when it was read as a summary, the summary below it.
+                                // The answer, cut at `previewLines` («Ver más» opens it whole); when it was read
+                                // as a summary, the summary below it.
                                 Text(line.detail ?? line.text)
-                                    .textSelection(.enabled)
+                                    .lineLimit(Self.previewLines)
+                                if Self.isLong(line.detail ?? line.text) {
+                                    Button("Ver más", systemImage: "arrow.up.left.and.arrow.down.right") { reading = line }
+                                        .font(theme.fonts.caption)
+                                        .accessibilityIdentifier("callSeeMore")
+                                }
                                 if line.detail != nil {
                                     Label(line.text, systemImage: "text.badge.checkmark")
                                         .font(theme.fonts.caption)
@@ -106,6 +120,22 @@ struct CallView: View {
                 .foregroundStyle(theme.palette.secondaryText)
         }
         .padding()
+        .sheet(item: $reading) { line in
+            NavigationStack {
+                ScrollView {
+                    Text(line.detail ?? line.text)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                }
+                .navigationTitle(call?.title ?? "")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { reading = nil } }
+                }
+            }
+            .accessibilityIdentifier("callAnswerSheet")
+        }
         .themedScreen()
     }
 }

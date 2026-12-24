@@ -164,4 +164,11 @@ struct SpeakableTests {
         #expect(spoken.hasPrefix("Listo. Abrí"))
         #expect(spoken.hasSuffix("¿Sigo?"))
     }
+
+    /// A long answer shows its first lines, with «Ver más» for the rest.
+    @Test func aLongAnswerIsCutOnScreen() {
+        #expect(!CallView.isLong("Hecho."))
+        #expect(CallView.isLong(String(repeating: "línea\n", count: 13)))
+        #expect(CallView.isLong(String(repeating: "a", count: 701)))
+    }
 }
