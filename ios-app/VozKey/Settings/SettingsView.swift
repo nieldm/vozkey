@@ -99,6 +99,15 @@ struct SettingsView: View {
             .themedRow()
             Section {
                 NavigationLink {
+                    StorageView()
+                } label: {
+                    Label("Almacenamiento", systemImage: "internaldrive")
+                }
+                .accessibilityIdentifier("settingsStorage")
+            }
+            .themedRow()
+            Section {
+                NavigationLink {
                     CommandLogView()
                 } label: {
                     LabeledContent { Text("\(CommandLog.shared.entries.count)") } label: {
