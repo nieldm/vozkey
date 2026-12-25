@@ -9,6 +9,7 @@ extension HcPlugin {
 private struct HcPluginView: View {
     @Bindable var plugin: HcPlugin
     @State private var editing: HcTerminal?
+    @State private var creating = false
 
     var body: some View {
         Section("Conexión") {
@@ -33,6 +34,16 @@ private struct HcPluginView: View {
         } footer: {
             Text("«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. "
                  + "Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio.")
+        }
+        if plugin.connection != .notConfigured {
+            Section {
+                Button("Nuevo agente", systemImage: "plus") { creating = true }
+                    .disabled(plugin.connection == .connecting)
+                    .accessibilityIdentifier("hcNewAgent")
+                    .sheet(isPresented: $creating) { HcNewAgentSheet(plugin: plugin) }
+                NavigationLink("Instrucciones para agentes nuevos") { HcInstructionsView(plugin: plugin) }
+                    .accessibilityIdentifier("hcInstructionsRow")
+            }
         }
         if plugin.connection == .notConfigured {
             Section {} footer: { Text("Los Agentes aparecen aquí al conectar.") }
