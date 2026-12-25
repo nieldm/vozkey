@@ -99,7 +99,9 @@ struct ShortcutMigrationTests {
 
         let items = ShortcutStore(storage: storage).items
 
-        #expect(items.count == 2)
+        // «teclado» is added once to stores made before it.
+        #expect(items.count == 3)
+        #expect(items.last == Shortcut.keyboard)
         let whisper = try #require(items.first)
         #expect(whisper.id == UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF"))
         #expect(whisper.phrase == "susurrar")
@@ -181,5 +183,21 @@ struct ShortcutRunnerTests {
             try await PadRunner.perform(.shortcut(loop.id), link: board, runner: try runner(), shortcuts: store)
         }
         #expect(board.sent == [.command(P.keyCombo(target: P.broadcastTarget, [enter]))])
+    }
+}
+
+/// MEDIA: the board's own media keys; «teclado» presses Expulsar.
+struct MediaKeyTests {
+    @Test func mediaIsTheTargetAndTheUsageLittleEndian() {
+        #expect(VozKeyProtocol.media(target: 0xFE, .eject) == Data([0x10, 0xFE, 0xB8, 0x00]))
+        #expect(VozKeyProtocol.media(target: 0xFF, .volumeUp) == Data([0x10, 0xFF, 0xE9, 0x00]))
+    }
+
+    @Test func theKeyboardShortcutIsAddedOnceAndStaysDeleted() {
+        let storage = InMemoryStorage()
+        let store = ShortcutStore(storage: storage)
+        #expect(store.items.filter { $0.phrase == "teclado" }.count == 1)
+        store.items.removeAll { $0.phrase == "teclado" }
+        #expect(!ShortcutStore(storage: storage).items.contains { $0.phrase == "teclado" })
     }
 }

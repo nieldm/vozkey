@@ -74,8 +74,11 @@ El primer byte es el tipo.
 | 0x0D | KEY_COMBO | destino (1): hueco 0–7, `0xFE` o `0xFF` (los seleccionados), y de 1 a 8 pasos de modificadores (1) + tecla HID (1, no `0`) |
 | 0x0E | HOST_ACTION | destino (1): hueco 0–7, `0xFE` o `0xFF` (los seleccionados), acción (1, no `0`) y argumento UTF-8 (0–64 bytes). La placa lo reenvía por `action`, o por el canal del cliente por USB |
 | 0x0F | MANDO | hueco 0–7 o `0xFE` (1) y el informe del Mando (9) |
+| 0x10 | MEDIA | destino (1): hueco 0–7, `0xFE` o `0xFF` (los seleccionados), y el uso Consumer (2, little-endian, de `0x0001` a `0x03FF`) |
 
 **KEY_COMBO.** Pulsa y suelta cada paso en orden, por ejemplo ⌘A y luego Supr. Un paso sin modificadores es una tecla sola. Los modificadores son la máscara del informe HID: bit 0 Ctrl izq., 1 Shift izq., 2 Alt izq., 3 GUI izq. (Cmd o Super), 4–7 los mismos a la derecha. La tecla es un código de uso HID (`0x14` = Q). Con un hueco concreto solo llega a ese hueco si está conectado, sin despertarlo ni mirar el destino activo; así el iPhone manda a cada destino su variante del atajo. Con `0xFF` sigue el destino activo como TEXT.
+
+**MEDIA.** La placa pulsa y suelta una tecla multimedia como informe HID 3 (Consumer Control): funciona en cualquier destino, sin cliente de escritorio. Los usos que manda VozKey: `0x00B8` Expulsar (en iPhone y iPad muestra u oculta el teclado en pantalla mientras la placa es su teclado), `0x00CD` play/pausa, `0x00B5` siguiente, `0x00B6` anterior, `0x00E2` silenciar, `0x00E9` y `0x00EA` subir y bajar volumen. El destino se elige como en KEY_COMBO. Por USB el informe va en la interfaz del teclado, detrás de su colección. Un equipo emparejado antes de este informe recibe *Service Changed* y vuelve a leer el mapa; si no lo ve, hay que olvidarlo y emparejarlo de nuevo.
 
 **HOST_ACTION.** Botones del panel que ejecuta el cliente de escritorio, no la placa. Sin cliente suscrito la acción se pierde y la placa lo registra en el log.
 
@@ -142,7 +145,7 @@ Fuera del emparejamiento la placa rechaza vínculos nuevos y solo acepta conexio
 
 ## Destino USB
 
-La nice!nano es también un dispositivo USB compuesto en su propio puerto: el puerto serie del log (y el reinicio al bootloader a 1200 baudios) y dos interfaces HID con los mismos informes que por Bluetooth: el teclado (informe 1) y el Mando (informe 2). Van separadas porque macOS clasifica cada interfaz por su primera colección y no vería el Mando detrás del teclado. VID/PID `1209:0001` (pid.codes, de pruebas). El destino `0xFE` cuenta como conectado mientras el ordenador tenga el HID configurado; no se empareja. Si el ordenador duerme, la placa lo despierta con *remote wakeup* antes de escribir. Su distribución, modo chat, nombre e icono se guardan como los de un hueco (SET_LAYOUT, SET_CHAT_MODE, SET_NAME y SET_ICON aceptan `0xFE`). El LED Kana del teclado USB es push to talk como en Bluetooth.
+La nice!nano es también un dispositivo USB compuesto en su propio puerto: el puerto serie del log (y el reinicio al bootloader a 1200 baudios) y dos interfaces HID con los mismos informes que por Bluetooth: el teclado con las teclas multimedia (informes 1 y 3) y el Mando (informe 2). Van separadas porque macOS clasifica cada interfaz por su primera colección y no vería el Mando detrás del teclado. VID/PID `1209:0001` (pid.codes, de pruebas). El destino `0xFE` cuenta como conectado mientras el ordenador tenga el HID configurado; no se empareja. Si el ordenador duerme, la placa lo despierta con *remote wakeup* antes de escribir. Su distribución, modo chat, nombre e icono se guardan como los de un hueco (SET_LAYOUT, SET_CHAT_MODE, SET_NAME y SET_ICON aceptan `0xFE`). El LED Kana del teclado USB es push to talk como en Bluetooth.
 
 ### Canal del cliente por USB
 

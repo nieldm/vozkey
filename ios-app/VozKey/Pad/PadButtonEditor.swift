@@ -14,7 +14,7 @@ struct PadButtonEditor: View {
     var plugins = PluginRegistry.shared
     var shortcuts = ShortcutStore.shared
 
-    private enum Kind { case keys, host, mando, plugin, shortcut }
+    private enum Kind { case keys, media, host, mando, plugin, shortcut }
 
     /// Every pad action that the plugins offer, with the plugin that runs it.
     private var pluginActions: [(plugin: any VozKeyPlugin, action: PluginPadAction)] {
@@ -25,6 +25,7 @@ struct PadButtonEditor: View {
         Binding {
             switch button.action {
             case .keys: .keys
+            case .media: .media
             case .host: .host
             case .mando: .mando
             case .plugin: .plugin
@@ -33,6 +34,7 @@ struct PadButtonEditor: View {
         } set: { kind in
             switch kind {
             case .keys: button.action = .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))])
+            case .media: button.action = .media(.eject)
             case .host: button.action = .host(HostAction(kind: .openApp))
             case .mando: button.action = .mando(.a)
             case .plugin:
@@ -48,6 +50,8 @@ struct PadButtonEditor: View {
     private var kindFooter: String {
         switch kind.wrappedValue {
         case .keys: String(localized: "La placa las pulsa como teclado. Funciona en cualquier destino.")
+        case .media:
+            String(localized: "Teclas multimedia que pulsa la placa, sin la app del Mac. En el iPhone, Expulsar muestra u oculta el teclado en pantalla.")
         case .host: String(localized: "La ejecuta la app de VozKey en el Mac o el plugin de la Deck.")
         case .mando: String(localized: "Mantiene pulsado un botón del Mando mientras lo tocas. Solo con un ordenador elegido, no con todos.")
         case .plugin: String(localized: "La ejecuta un plugin. Con el plugin desactivado, el botón se queda atenuado y no hace nada.")
@@ -81,6 +85,7 @@ struct PadButtonEditor: View {
             Section {
                 Picker("Hace", selection: kind) {
                     Text("Teclas").tag(Kind.keys)
+                    Text("Multimedia").tag(Kind.media)
                     Text("Acción en el equipo").tag(Kind.host)
                     Text("Mando").tag(Kind.mando)
                     if !pluginActions.isEmpty || button.plugin != nil { Text("Plugin").tag(Kind.plugin) }
@@ -96,6 +101,13 @@ struct PadButtonEditor: View {
                 StepsSection(title: "Teclas", steps: Binding {
                     if case .keys(let s) = button.action { s } else { [] }
                 } set: { button.action = .keys($0) }, allowsText: true)
+            case .media(let key):
+                Section("Tecla multimedia") {
+                    Picker("Tecla", selection: Binding { key } set: { button.action = .media($0) }) {
+                        ForEach(MediaKey.allCases, id: \.self) { Label($0.name, systemImage: $0.symbol).tag($0) }
+                    }
+                    .accessibilityIdentifier("padMediaKey")
+                }
             case .host(let action):
                 hostSection(action)
             case .mando(let mando):
