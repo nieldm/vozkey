@@ -78,3 +78,9 @@ protocol HoldsCalls: VozKeyPlugin {
     func moreDetail() async
     func hangUp()
 }
+
+/// A plugin that makes new Agentes by voice: «crea un agente en vozkey para …».
+protocol CreatesAgents: VozKeyPlugin {
+    /// Makes the Agente the text asks for and calls it; false when the text asks for none.
+    func createAgentBySpeech(_ text: String) async -> Bool
+}

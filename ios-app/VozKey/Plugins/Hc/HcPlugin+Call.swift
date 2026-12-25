@@ -67,7 +67,7 @@ extension HcPlugin {
 
     /// Every few seconds while the Agente works, says the answers it finished on the way: each one
     /// that something follows, a tool call or the working line, since the last may still be growing.
-    private func pollWhileWorking(_ address: String) {
+    func pollWhileWorking(_ address: String) {
         callPoll?.cancel()
         callPoll = Task { [weak self] in
             while !Task.isCancelled {

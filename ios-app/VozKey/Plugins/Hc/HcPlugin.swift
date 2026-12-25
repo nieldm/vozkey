@@ -7,11 +7,15 @@ import UIKit
 /// agente» stops the last one, «lee la respuesta» reads its last answer aloud, and while the app is
 /// active it says when an Agente is done, blocked or failed.
 @Observable
-final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessages, ProvidesSettings, HoldsCalls {
+final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessages, ProvidesSettings, HoldsCalls, CreatesAgents {
     static let hostKey = StorageKey("host", default: "")
     static let userKey = StorageKey("user", default: "")
     static let portKey = StorageKey("port", default: 22)
     static let noticesKey = StorageKey("notices", default: HcNotices.attention)
+    /// «Instrucciones para agentes nuevos»; empty: the default text in the app's language.
+    static let instructionsKey = StorageKey("newAgentInstructions", default: "")
+    /// The folder the last new Agente started in.
+    static let lastFolderKey = StorageKey("newAgentFolder", default: "")
     /// A notice repeated by the same Agente within this time is only shown.
     static let repeatWindow: Duration = .seconds(60)
     static let send: PluginActionID = "send"
@@ -52,6 +56,10 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     var copyState: HcActionState = .idle
     var forgetState: HcActionState = .idle
     var voiceNameState: HcActionState = .idle
+    /// «Nuevo agente».
+    var createState: HcActionState = .idle
+    var instructions = "" { didSet { context?.settings[Self.instructionsKey] = instructions } }
+    var lastFolder = "" { didSet { context?.settings[Self.lastFolderKey] = lastFolder } }
     /// The terminal last spoken to, for «para el agente» and «lee la respuesta».
     private(set) var lastTerminal: String?
     /// The Llamada on now (`HcPlugin+Call`), and the terminal it calls.
@@ -78,6 +86,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         user = context.settings[Self.userKey]
         port = context.settings[Self.portKey]
         notices = context.settings[Self.noticesKey]
+        instructions = context.settings[Self.instructionsKey]
+        lastFolder = context.settings[Self.lastFolderKey]
         let center = NotificationCenter.default
         observers = [
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in

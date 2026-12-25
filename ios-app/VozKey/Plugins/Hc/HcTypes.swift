@@ -36,6 +36,8 @@ struct HcTerminal: Decodable, Equatable {
     /// live or finished.
     var state: String
     var labels: [String: String]
+    /// Where it runs: «/Users/nieldm/Projects/vozkey».
+    var cwd: String?
     var status: HcStatus?
     var foreground: Foreground?
 
@@ -124,6 +126,21 @@ enum HcParams {
     struct Read: Encodable {
         var terminal: String
         var lines = 200
+    }
+    /// `terminal.run`: a new terminal that belongs to no one and outlives everyone.
+    struct Run: Encodable {
+        var argv: [String]
+        var cwd: String?
+        var name: String
+        var labels: [String: String]
+        var noParent = true
+        var outliveParent = true
+
+        enum CodingKeys: String, CodingKey {
+            case argv, cwd, name, labels
+            case noParent = "no_parent"
+            case outliveParent = "outlive_parent"
+        }
     }
 }
 

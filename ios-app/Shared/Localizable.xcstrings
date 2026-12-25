@@ -4541,6 +4541,166 @@
         "en": { "stringUnit": { "state": "translated", "value": "See more" } }
       }
     },
+    "Nuevo agente" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo agente"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New agent"
+          }
+        }
+      }
+    },
+    "Instrucciones para agentes nuevos" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrucciones para agentes nuevos"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions for new agents"
+          }
+        }
+      }
+    },
+    "Carpeta" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        }
+      }
+    },
+    "Opcional" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
+          }
+        }
+      }
+    },
+    "Primera tarea" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primera tarea"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First task"
+          }
+        }
+      }
+    },
+    "Crear" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        }
+      }
+    },
+    "Instrucciones" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrucciones"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions"
+          }
+        }
+      }
+    },
+    "Restaurar el texto original" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar el texto original"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the original text"
+          }
+        }
+      }
+    },
+    "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «crea un agente en vozkey para …»." : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «crea un agente en vozkey para …»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VozKey gives it a person's name and tells it at start. Also: “create an agent in vozkey to …”."
+          }
+        }
+      }
+    },
+    "{nombre} es el nombre que VozKey le pone; {idioma}, el idioma del dictado." : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{nombre} es el nombre que VozKey le pone; {idioma}, el idioma del dictado."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{nombre} is the name VozKey gives it; {idioma}, the dictation language."
+          }
+        }
+      }
+    },
     "Toca la palabra mal escrita": {
       "localizations": {
         "es": {

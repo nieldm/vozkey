@@ -159,6 +159,15 @@ extension ContentView {
         return nil
     }
 
+    /// «crea un agente en vozkey para …»: the first active plugin that makes Agentes makes it and calls it.
+    func createAgentBySpeech(_ text: String) async -> Bool {
+        for case let plugin as any CreatesAgents in PluginRegistry.shared.activePlugins where await plugin.createAgentBySpeech(text) {
+            _ = HistoryStore.shared.record(text)
+            return true
+        }
+        return false
+    }
+
     /// «llama al agente Pedro» names someone an active plugin can call, and no Llamada is on.
     func canCallBySpeech(_ text: String) -> Bool {
         guard PluginRegistry.shared.activeCall == nil, let name = PluginCall.callee(in: text) else { return false }

@@ -207,6 +207,7 @@ struct ContentView: View {
         if commands.allSatisfy({ [.send, .stop, .key(.enter)].contains($0) }), let started = await startCallBySpeech(text) {
             return started
         }
+        if commands.allSatisfy({ [.send, .stop, .key(.enter)].contains($0) }), await createAgentBySpeech(text) { return true }
         // The Ayudante's card is up: «sí» runs its command and «no» closes it.
         if ayudante.pending != nil, let yes = Ayudante.confirmation(text) {
             if yes { confirmAyudante() } else { ayudante.cancel() }
