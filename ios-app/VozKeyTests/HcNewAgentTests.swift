@@ -59,9 +59,9 @@ struct HcNewAgentTests {
         #expect(await plugin.createAgentBySpeech("crea un agente en vozkey para revisar el issue"))
         let run = try #require(stream?.sent.map(FakeLineStream.request).first { $0.method == "terminal.run" })
         let argv = run.params["argv"] as? [String] ?? []
-        #expect(argv.first == "claude")
-        #expect(argv[1] == "--append-system-prompt")
-        #expect(argv[2].hasPrefix("Te llamas "))
+        #expect(Array(argv.prefix(3)) == ["/bin/zsh", "-l", "-c"])
+        #expect(argv[3] == #"exec claude --append-system-prompt "$1" "$2""#)
+        #expect(argv[5].hasPrefix("Te llamas "))
         #expect(argv.last == "Revisar el issue")
         #expect(run.params["cwd"] as? String == folders[0])
         #expect(run.params["no_parent"] as? Bool == true)
