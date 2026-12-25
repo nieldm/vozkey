@@ -6,12 +6,18 @@ struct VozKeyApp: App {
     @State private var link = VozKeyLink()
     @State private var dictation = Dictation()
 
+    init() { StaleModelCache.clean() }
+
     var body: some Scene {
         WindowGroup {
             ContentView(link: link, dictation: dictation)
                 .modifier(Themed())
-                .task(id: DictationSettings.shared.model) { dictation.preload() }
-                .task(id: PostProcessor.shared.model) { PostProcessor.shared.preload() }
+                // One after the other: compiling Parakeet for the Neural Engine takes a lot of memory,
+                // and with the polish model loading beside it iOS ends the app.
+                .task(id: "\(DictationSettings.shared.model)|\(PostProcessor.shared.model)") {
+                    await dictation.preload()
+                    await PostProcessor.shared.preload()
+                }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
                     Task {
                         await LocalModels.shared.unloadAll()

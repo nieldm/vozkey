@@ -171,10 +171,9 @@ final class PostProcessor {
     }
 
     /// Loads the chosen local model in the background, so the first polish does not wait for it.
-    func preload() {
+    func preload() async {
         guard enabled, model != .apple, let folder = Libraries.polish.folder(for: model) else { return }
-        let model = model
-        Task { await PolishModels.shared.preload(model, at: folder) }
+        await PolishModels.shared.preload(model, at: folder)
     }
 
     func makeSession(instructions text: String? = nil) -> LanguageModelSession {

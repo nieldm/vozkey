@@ -156,10 +156,10 @@ final class Dictation {
     }
 
     /// Loads the selected local model in the background, so the first dictation starts right away.
-    func preload() {
+    func preload() async {
         let model = DictationSettings.shared.model
         guard model != .apple, let folder = ModelLibrary.shared.folder(for: model) else { return }
-        Task { _ = try? await LocalModels.shared.transcriber(for: model, at: folder) }
+        _ = try? await LocalModels.shared.transcriber(for: model, at: folder)
     }
 
     /// Cuts the mic into phrases at pauses and transcribes each one while listening continues,
