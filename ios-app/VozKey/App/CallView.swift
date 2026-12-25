@@ -83,41 +83,35 @@ struct CallView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VKWaveform(levels: dictation.levels)
             }
-            HStack {
-                Button(role: .destructive, action: hangUp) {
-                    Label("Colgar", systemImage: "phone.down.fill")
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .accessibilityIdentifier("callHangUp")
-                Spacer()
+            // Like the iPhone's call screen: round buttons with their label below, always in the same
+            // places, and Colgar alone underneath.
+            HStack(alignment: .top) {
                 if dictation.phase == .listening {
-                    Button("Parar", systemImage: "mic.slash.fill", action: stop)
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("callStop")
+                    CallButton("Parar", symbol: "mic.slash.fill", id: "callStop", action: stop)
+                } else {
+                    CallButton("Hablar", symbol: "mic.fill", id: "callMic", action: toggle)
+                        .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
                 }
-                Button("Descartar", systemImage: "delete.left", action: dictation.discard)
-                    .buttonStyle(.bordered)
+                Spacer()
+                CallButton("Descartar", symbol: "delete.left", id: "callDiscard", action: dictation.discard)
                     .disabled(dictation.phase != .listening || dictation.transcript.isEmpty)
-                    .accessibilityIdentifier("callDiscard")
+                Spacer()
                 if speaker.speaking {
                     // Cortar: the answer stops and the Llamada listens again by itself.
-                    Button("Cortar", systemImage: "mic.fill", action: speaker.stop)
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("callInterrupt")
+                    CallButton("Cortar", symbol: "speaker.slash.fill", id: "callInterrupt", action: speaker.stop)
                 } else {
-                    Button(action: toggle) {
-                        Label(dictation.phase == .listening ? "Publicar" : "Hablar",
-                              systemImage: dictation.phase == .listening ? "paperplane.fill" : "mic.fill")
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(dictation.phase == .preparing || dictation.phase == .finishing)
-                    .accessibilityIdentifier("callMic")
+                    CallButton("Publicar", symbol: "paperplane.fill", fill: .accentColor, id: "callSend", action: toggle)
+                        .disabled(dictation.phase != .listening)
                 }
             }
+            .padding(.horizontal, 24)
+            CallButton("Colgar", symbol: "phone.down.fill", fill: .red, id: "callHangUp", action: hangUp)
+                .padding(.top, 8)
             Text("Di «más detalle» para oír la respuesta entera y «colgar» para terminar.")
                 .font(theme.fonts.caption)
                 .foregroundStyle(theme.palette.secondaryText)
+                .multilineTextAlignment(.center)
+                .padding(.top, 4)
         }
         .padding()
         .sheet(item: $reading) { line in
@@ -209,3 +203,52 @@ extension ContentView {
     }
 }
 #endif
+
+/// A round button of the Llamada with its label below, as on the iPhone's call screen.
+private struct CallButton: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    var fill: Color?
+    let id: String
+    let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
+
+    init(_ title: LocalizedStringKey, symbol: String, fill: Color? = nil, id: String, action: @escaping () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.fill = fill
+        self.id = id
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(fill == nil ? Color.primary : .white)
+                    .frame(width: 72, height: 72)
+                    .background(Circle().fill(fill ?? Color.primary.opacity(0.14)))
+                Text(title)
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .opacity(enabled ? 1 : 0.35)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(CallPress())
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// A slight dim and scale down while pressed.
+private struct CallPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .brightness(configuration.isPressed ? -0.08 : 0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
