@@ -29,7 +29,7 @@ extension HcPlugin {
                 let prompt = HcNewAgent.instructions(instructionsText, name: name,
                                                      language: HcNewAgent.languageName(context?.locale ?? .current))
                 let task = task.trimmingCharacters(in: .whitespacesAndNewlines)
-                let params = HcParams.Run(argv: ["claude", "--append-system-prompt", prompt] + (task.isEmpty ? [] : [task]),
+                let params = HcParams.Run(argv: Self.claudeArgv(prompt: prompt, task: task),
                                           cwd: folder, name: HcNewAgent.slug(name), labels: ["voz": name, "origen": "vozkey"])
                 do {
                     let terminal: HcTerminal = try await client().call("terminal.run", params)
@@ -45,6 +45,13 @@ extension HcPlugin {
             createState = .failed(HcProblem.from(error))
             throw error
         }
+    }
+
+    /// `claude` through a login zsh: the core's own PATH lacks Homebrew's, where `claude` usually is.
+    /// The prompt and the task go as `$1` and `$2`, so nothing in them is read by the shell.
+    static func claudeArgv(prompt: String, task: String) -> [String] {
+        ["/bin/zsh", "-l", "-c", #"exec claude --append-system-prompt "$1""# + (task.isEmpty ? "" : #" "$2""#), "zsh", prompt]
+            + (task.isEmpty ? [] : [task])
     }
 
     /// «crea un agente en vozkey para revisar el issue 67»: makes it and calls it. False when the text asks for no Agente.
