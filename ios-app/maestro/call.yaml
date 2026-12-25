@@ -14,7 +14,7 @@ appId: com.nieldm.vozkey
 - assertVisible: "Agente de prueba"
 - assertVisible: "Hola, te escucho."
 - assertVisible:
-    id: callMic
+    id: callSend
 - assertVisible:
     id: callDiscard
 - tapOn:
