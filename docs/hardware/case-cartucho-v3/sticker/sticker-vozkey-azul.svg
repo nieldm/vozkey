@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="37.5mm" height="33.5mm" viewBox="0 0 375 335">
+<defs>
+<radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="187" cy="205" r="240"><stop offset="0" stop-color="#7FD4FF"/><stop offset=".45" stop-color="#2473E0"/><stop offset="1" stop-color="#0B2280"/></radialGradient>
+<linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5FE3DC"/><stop offset="1" stop-color="#138A9E"/></linearGradient>
+<linearGradient id="head" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#A9BEDC"/></linearGradient>
+</defs>
+<rect width="375" height="335" fill="url(#bg)"/>
+<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round">
+<g opacity=".75"><path d="M105 150Q82 185 105 220"/><path d="M270 150Q293 185 270 220"/></g>
+<g opacity=".5"><path d="M78 135Q44 185 78 235"/><path d="M297 135Q331 185 297 235"/></g>
+<g opacity=".28"><path d="M51 120Q6 185 51 250"/><path d="M324 120Q369 185 324 250"/></g>
+</g>
+<text x="187.5" y="69" text-anchor="middle" font-family="Helvetica Neue" font-weight="800" font-style="italic" font-size="68" fill="#fff" stroke="#081A5E" stroke-width="12" stroke-linejoin="round">VozKey</text>
+<text x="187.5" y="69" text-anchor="middle" font-family="Helvetica Neue" font-weight="800" font-style="italic" font-size="68" fill="#fff">VozKey</text>
+<g stroke="#081A5E" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M222 250Q262 262 257 226Q246 238 226 226Z" fill="url(#body)"/>
+<path d="M150 222Q118 218 119 192Q138 204 158 204Z" fill="url(#body)"/>
+<path d="M225 222Q257 218 256 192Q237 204 217 204Z" fill="url(#body)"/>
+<ellipse cx="164" cy="273" rx="22" ry="11" fill="#138A9E"/><ellipse cx="211" cy="273" rx="22" ry="11" fill="#138A9E"/>
+<path d="M145 200H230L220 258Q187 280 155 258Z" fill="url(#body)"/>
+<path d="M150 118L134 84L174 101Z" fill="#5FE3DC"/><path d="M225 118L241 84L201 101Z" fill="#138A9E"/>
+<rect x="138" y="96" width="99" height="112" rx="48" fill="url(#head)"/>
+<path d="M136 190H239V207H136Z" fill="#FF7A45"/>
+<path d="M170 113H205M160 126H215" stroke="#6D86AD" stroke-width="5"/>
+<path d="M173 172Q187 187 202 172Z" fill="#E8405A" stroke-width="5"/>
+</g>
+<g fill="#081A5E"><ellipse cx="164" cy="152" rx="9" ry="13"/><ellipse cx="211" cy="152" rx="9" ry="13"/></g>
+<g fill="#fff"><circle cx="167" cy="147" r="4"/><circle cx="214" cy="147" r="4"/><circle cx="187.5" cy="235" r="11" opacity=".85"/></g>
+<rect y="291" width="375" height="44" fill="#081A5E"/>
+<text x="187.5" y="321" text-anchor="middle" font-family="Helvetica Neue" font-weight="700" font-size="22" letter-spacing="5" fill="#fff">EDICIÓN AZUL</text>
+</svg>
