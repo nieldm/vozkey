@@ -42,6 +42,7 @@ struct HistoryView: View {
                 if entry.command != nil {
                     Image(systemName: "command").accessibilityIdentifier("historyCommand")
                 }
+                if entry.ayudante == true { Image(systemName: "sparkles").accessibilityLabel("VozKey") }
                 Text(entry.text).lineLimit(3).truncationMode(.tail)
                     .accessibilityIdentifier("historyText")
             }

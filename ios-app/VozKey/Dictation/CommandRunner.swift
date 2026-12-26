@@ -173,7 +173,7 @@ final class CommandRunner {
             _ = await stopDictation()
             speaker.speak(text, rate: rate)
         }, show: show, locale: { DictationSettings.shared.language.locale }, lastDictation: { [history] in
-            history.items.first { $0.command == nil }?.text
+            history.items.first { $0.command == nil && $0.ayudante != true }?.text
         }, huecoNames: { [weak self] in
             self?.board().targets.map(\.name).filter { !$0.isEmpty } ?? []
         }, reply: { [weak self] text in
@@ -199,6 +199,14 @@ final class CommandRunner {
         }
         await speaker.speakToEnd(text, rate: 1)
         await listen()
+    }
+
+    /// Runs `work` in order with `target` chosen, for what follows the active target (text), and then puts the active one back.
+    func act(on target: UInt8, _ work: @escaping () async throws -> Void) async throws {
+        try await inOrder {
+            self.needsSpace = false
+            try await self.directed(to: target, work)
+        }
     }
 
     /// Runs `work` after everything queued before it, so texts and commands said in a row reach

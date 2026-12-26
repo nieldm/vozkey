@@ -55,6 +55,12 @@ struct SettingsView: View {
                 } label: {
                     LabeledContent { Text(postProcessor.enabled ? "Sí" : "No") } label: { Label("Pulir el dictado", systemImage: "wand.and.stars") }
                 }
+                NavigationLink {
+                    AyudanteSettingsView()
+                } label: {
+                    Label("Ayudante", systemImage: "sparkles")
+                }
+                .accessibilityIdentifier("settingsAyudante")
             } header: {
                 Text("Dictado")
             }

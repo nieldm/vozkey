@@ -94,8 +94,10 @@ struct ContentView: View {
                            history: HistoryStore.shared.items, placeholder: placeholder, targets: link.targets)
                 .frame(maxHeight: .infinity)
 
-            if let proposal = ayudante.pending {
-                AyudanteCard(proposal: proposal, run: confirmAyudante) { ayudante.cancel() }
+            if ayudante.running {
+                AyudanteRunCard(ayudante: ayudante)
+            } else if let proposal = ayudante.pending {
+                AyudanteCard(proposal: proposal, steps: ayudante.steps, run: confirmAyudante) { ayudante.cancel() }
             }
 
             HStack {
@@ -125,7 +127,8 @@ struct ContentView: View {
         .onAppear {
             if dictation.phase == .idle { activity.endStale() }
             dictation.onCommand = handle
-            dictation.opensCall = canCallBySpeech
+            // «sí» or «no» to a step of the Ayudante runs at once, like «llamar a Pedro».
+            dictation.opensCall = { canCallBySpeech($0) || (ayudante.asking != nil && Ayudante.confirmation($0) != nil) }
             dictation.onSound = {
                 activity.update(transcript: dictation.transcript)
                 activity.hear(dictation.levels)
@@ -216,6 +219,16 @@ struct ContentView: View {
     @discardableResult
     func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
         if let call = PluginRegistry.shared.activeCall { return await sayInCall(call, text) }
+        if ayudante.running {
+            if ayudante.asking != nil, let yes = Ayudante.confirmation(text) {
+                ayudante.confirmStep(yes)
+                return true
+            }
+            if commands.contains(.stop) {
+                ayudante.stop()
+                return true
+            }
+        }
         // «llamar a Pedro», said alone or ended with «publicar», «intro» or «parar».
         if commands.allSatisfy({ [.send, .stop, .key(.enter)].contains($0) }), let started = await startCallBySpeech(text) {
             return started
@@ -426,20 +439,52 @@ extension ContentView {
     /// If it was listening («VozKey, … publicar»), it listens again after the answer, for «sí» or «no».
     func askAyudante(_ question: String, _ text: String) async {
         _ = HistoryStore.shared.record(Ayudante.named(text))
+        guard !ayudante.running else {
+            status = String(localized: "Sigo con lo anterior")
+            return
+        }
         let wasListening = dictation.phase == .listening
-        _ = await dictation.stop()
-        status = String(localized: "VozKey está pensando…")
-        activity.command(status, symbol: "sparkles")
+        let english = DictationSettings.shared.language.promptsInEnglish
         let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
                                             plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
-        let proposal = await ayudante.ask(question, catalog: catalog, english: DictationSettings.shared.language.promptsInEnglish)
-        status = "VozKey"
-        guard wasListening else { return SystemSpeaker.shared.speak(proposal.answer, rate: 1) }
-        activity.command(proposal.answer, symbol: "sparkles")
-        Task {
-            await SystemSpeaker.shared.speakToEnd(proposal.answer, rate: 1)
-            if dictation.phase == .idle { toggle() }
+        status = String(localized: "VozKey está pensando…")
+        activity.command(status, symbol: "sparkles")
+        let toolbox = AyudanteToolbox(computers: .init(link: link), runner: runner, link: link, catalog: catalog, plugins: .shared)
+        // The mic stays on meanwhile, for «parar».
+        var proposal = await ayudante.act(question, tools: toolbox.tools(), english: english, confirm: askToConfirm, onStep: { step in
+            status = step.title
+            activity.command(step.title, symbol: step.symbol)
+        })
+        if proposal == nil {
+            await quiet()
+            proposal = await ayudante.ask(question, catalog: catalog, english: english)
         }
+        await quiet()
+        status = "VozKey"
+        guard let answer = proposal?.answer else { return }
+        guard wasListening else { return SystemSpeaker.shared.speak(answer, rate: 1) }
+        activity.command(answer, symbol: "sparkles")
+        Task {
+            await SystemSpeaker.shared.speakToEnd(answer, rate: 1)
+            if dictation.phase == .idle, !ayudante.running { toggle() }
+        }
+    }
+
+    /// A step that needs a «sí»: it is said, and then the mic listens for the answer.
+    private func askToConfirm(_ title: String) {
+        activity.command(title, symbol: "questionmark.circle")
+        Task {
+            await quiet()
+            await SystemSpeaker.shared.speakToEnd("¿\(title)?", rate: 1)
+            if ayudante.asking != nil, dictation.phase == .idle { toggle() }
+        }
+    }
+
+    /// Stops the mic before something is said. What it had heard is kept in the Historial, unsent.
+    private func quiet() async {
+        guard dictation.phase == .listening else { return }
+        let held = await dictation.stop()
+        HistoryStore.shared.mark(HistoryStore.shared.record(held), sent: false, error: String(localized: "Sin enviar"))
     }
 
     /// Ejecutar: the proposed command runs like a spoken one, so it goes to the Historial.

@@ -29,8 +29,12 @@ Una frase dictada que hace algo en lugar de escribirse: «publicar», «VozKey d
 _Avoid_: orden, acción, macro
 
 **Ayudante**:
-Quien contesta cuando un dictado empieza por «VozKey»: «VozKey, ¿cómo pongo música en Spotify?». Usa el modelo de Pulir con la lista de lo que está activado (Comandos de voz, Atajos, plugins, huecos), dice la respuesta y puede proponer uno de esos comandos, que solo se ejecuta tras confirmar («sí» o Ejecutar).
-_Avoid_: asistente
+Quien atiende cuando un dictado empieza por «VozKey»: contesta preguntas sobre la app y hace lo que se le pide con sus Herramientas, varias seguidas si hace falta. Pregunta antes de lo difícil de deshacer, dice cómo acabó y recuerda la conversación unos minutos. Con un modelo que no usa Herramientas, contesta y propone un solo comando.
+_Avoid_: asistente, agente
+
+**Herramienta**:
+Algo que la app sabe hacer y que el Ayudante puede usar: mirar los ordenadores, escribir o pulsar teclas en uno, abrir una app, lanzar un Atajo, contratar un Agente. Los plugins añaden las suyas.
+_Avoid_: tool, función, comando
 
 **Atajo**:
 Una frase dictada que ejecuta una serie de Pasos en orden. También puede ir en un botón del pad. Si un Paso falla, el Atajo se para.

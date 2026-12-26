@@ -85,38 +85,30 @@ final class ExternalModel {
 
     /// The model's reply. Only the fields every compatible server takes are sent.
     func reply(to text: String, instructions: String, within timeout: Duration) async throws -> String {
+        let message = try await turn(["messages": [["role": "system", "content": instructions], ["role": "user", "content": text]]],
+                                     within: timeout)
+        guard let content = message["content"] as? String else { throw Failure.unreadable }
+        return PostProcessor.dropThinking(content)
+    }
+
+    /// One request with `fields`, and the message the model answers with.
+    func turn(_ fields: [String: Any], within timeout: Duration = .seconds(60)) async throws -> [String: Any] {
         guard let endpoint, isConfigured else { throw Failure.notConfigured }
         var request = URLRequest(url: endpoint, timeoutInterval: TimeInterval(timeout.components.seconds))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let key = key
         if !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
-        request.httpBody = try JSONEncoder().encode(Chat(model: trimmedName, messages: [
-            .init(role: "system", content: instructions), .init(role: "user", content: text),
-        ]))
+        request.httpBody = try JSONSerialization.data(withJSONObject: fields.merging(["model": trimmedName, "stream": false]) { $1 })
         let (data, response) = try await send(request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
             let message = (try? JSONDecoder().decode(ServerError.self, from: data))?.error.message ?? ""
             throw Failure.server(code, String(message.prefix(200)))
         }
-        guard let content = (try? JSONDecoder().decode(Completion.self, from: data))?.choices.first?.message.content else {
-            throw Failure.unreadable
-        }
-        return PostProcessor.dropThinking(content)
-    }
-
-    nonisolated private struct Chat: Encodable {
-        struct Message: Encodable { let role: String, content: String }
-        let model: String
-        let messages: [Message]
-        var stream = false
-    }
-
-    nonisolated private struct Completion: Decodable {
-        struct Choice: Decodable { let message: Message }
-        struct Message: Decodable { let content: String? }
-        let choices: [Choice]
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard let message = (object?["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any] else { throw Failure.unreadable }
+        return message
     }
 
     nonisolated private struct ServerError: Decodable {

@@ -87,11 +87,14 @@ final class PostProcessor {
 
     /// The model that can run now. iOS refuses the GPU to an app in the background, and MLX answers
     /// that by ending the app: there, Apple's model, which runs in the system, takes over.
-    var runnable: PolishModel { !model.needsGPU || inFront() ? model : .apple }
+    var runnable: PolishModel { runnable(model) }
+    func runnable(_ model: PolishModel) -> PolishModel { !model.needsGPU || inFront() ? model : .apple }
 
     /// Why the model cannot run, or nil when it can.
-    var unavailableReason: String? {
-        let model = runnable
+    var unavailableReason: String? { unavailableReason(for: model) }
+
+    func unavailableReason(for chosen: PolishModel) -> String? {
+        let model = runnable(chosen)
         if model == .external {
             return external.isConfigured ? nil : String(localized: "Configura el modelo externo más abajo")
         }
@@ -194,9 +197,9 @@ final class PostProcessor {
         await PolishModels.shared.preload(model, at: folder)
     }
 
-    private func makeSession(instructions text: String? = nil) -> LanguageModelSession {
+    private func makeSession(instructions text: String? = nil, model: PolishModel? = nil) -> LanguageModelSession {
         let instructions = Instructions(text ?? instructions)
-        let model = runnable
+        let model = runnable(model ?? self.model)
         guard model.needsGPU, let folder = Libraries.polish.folder(for: model) else {
             return LanguageModelSession(instructions: instructions)
         }
@@ -219,12 +222,28 @@ final class PostProcessor {
     }
 
     /// One question to the model that can run now, with its own instructions; nil when it is not
-    /// available, fails or takes longer than `timeout`.
-    func reply(to text: String, instructions: String, within timeout: Duration = PostProcessor.answerTimeout) async -> String? {
-        guard unavailableReason == nil else { return nil }
+    /// available, fails or takes longer than `timeout`. `chosen` stands in for the Pulir model.
+    func reply(to text: String, instructions: String, within timeout: Duration = PostProcessor.answerTimeout,
+               with chosen: PolishModel? = nil) async -> String? {
+        let chosen = chosen ?? model
+        guard unavailableReason(for: chosen) == nil else { return nil }
+        let runnable = runnable(chosen)
         if runnable == .external { return await askExternal(text, instructions: instructions, within: timeout) }
-        let session = makeSession(instructions: instructions + runnable.instructionSuffix)
+        let session = makeSession(instructions: instructions + runnable.instructionSuffix, model: chosen)
         return await Self.respond(to: text, in: session, within: timeout, onGPU: runnable.needsGPU)
+    }
+
+    /// The same with Herramientas, for Apple's model and an external one. Each call goes through `call`,
+    /// which limits them; the caller sets the time by cancelling.
+    func reply(to text: String, instructions: String, with chosen: PolishModel, tools: [AppTool],
+               call: @escaping @MainActor @Sendable (String, [String: String]) async -> String) async throws -> String {
+        if chosen == .external { return try await external.converse(text, instructions: instructions, tools: tools, call: call) }
+        let modelTools = try tools.map { tool in
+            let name = tool.name
+            return try ModelTool(name: name, description: tool.description, parameters: tool.parameters) { await call(name, $0) }
+        }
+        let session = LanguageModelSession(tools: modelTools, instructions: Instructions(instructions))
+        return Self.dropThinking(try await session.respond(to: text).content)
     }
 
     /// The request's own timeout counts from the last byte, so a server that trickles is cut off here.

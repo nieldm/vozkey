@@ -47,7 +47,8 @@ VozKey/
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor, ExternalModel (a server with the OpenAI chat API, as a Pulir model),
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),
-               Ayudante («VozKey, …»: trigger, AyudanteModel over the Pulir model, reply parsing, confirm/cancel), AyudanteCatalog (what is enabled, as the prompt's list), AyudanteCard (Ejecutar / Cancelar)
+               Ayudante («VozKey, …»: trigger, AyudanteModel over the Pulir model, reply parsing, confirm/cancel), AyudanteCatalog (what is enabled, as the prompt's list), AyudanteCard (Ejecutar / Cancelar, and the steps of a request in course),
+               Ayudante+Tools (a request with Herramientas: time, memory, confirming), AyudanteRun (runs the calls: limit, order, failures), AyudanteToolbox (the app's Herramientas), AyudanteToolModel (tool calls for Foundation Models and for an ExternalModel)
   Shortcuts/   Shortcuts (Paso, Shortcut, ShortcutStore), ShortcutRunner (an Atajo's Pasos, on CommandRunner),
                ShortcutsView, ShortcutEditor*, PasosEditor (the list of Pasos)
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
@@ -57,7 +58,7 @@ VozKey/
                MandoView (the whole Mando on screen)
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles,
                VoiceTargetList (the huecos Siri can name)
-  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginCall (HoldsCalls, PluginCall, «colgar»), PluginRegistry (and PluginStore),
+  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginCall (HoldsCalls, PluginCall, «colgar»), AppTool (a Herramienta, and OffersTools for a plugin's own), PluginRegistry (and PluginStore),
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
