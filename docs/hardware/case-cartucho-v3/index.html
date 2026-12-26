@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VozKey · case cartucho v3</title>
+<style>
+  html,body{margin:0;height:100%;background:#1d1f24;color:#ddd;font:14px -apple-system,system-ui,sans-serif}
+  #ui{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#1d1f24cc}
+  button,label{background:#2c2f36;color:#ddd;border:1px solid #444;border-radius:6px;padding:6px 10px;font:inherit}
+  button:active{background:#3a3e47}
+  #info{position:fixed;bottom:8px;left:10px;opacity:.7}
+</style>
+</head>
+<body>
+<div id="ui">
+  <button data-v="iso">Iso</button>
+  <button data-v="front">Frente</button>
+  <button data-v="back">Atrás</button>
+  <button data-v="bottom">Borde USB</button>
+  <button data-v="side">Lado</button>
+  <button id="explode">Sacar tapa</button>
+  <label><input type="checkbox" id="board" checked> nice!nano</label>
+  <label><input type="checkbox" id="xray"> Transparente</label>
+</div>
+<div id="info">Arrastra para girar · pellizca o rueda para zoom · 57 × 65 × 8 mm</div>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d1f24);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+camera.up.set(0,0,1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(60,-80,120); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, .6); fill.position.set(-80,60,-60); scene.add(fill);
+
+const grey = new THREE.MeshStandardMaterial({color:0xb9b6c4, roughness:.6});
+const dark = new THREE.MeshStandardMaterial({color:0x8f8c99, roughness:.6});
+const loader = new STLLoader();
+const load = (url, mat) => new Promise(r => loader.load(url, g => { g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); r(m); }));
+const [shell, back] = await Promise.all([load('cartucho-tapa.stl', grey), load('cartucho-bandeja.stl', dark)]);
+
+// nice!nano aproximado: PCB 18 × 33 × 1.6 y USB-C 9 × 7.5 × 3.2, asomando 1.3 mm
+const board = new THREE.Group();
+const pcb = new THREE.Mesh(new THREE.BoxGeometry(18,33,1.6), new THREE.MeshStandardMaterial({color:0x1f5fbf}));
+pcb.position.set(0,-14.7,2.0);
+const usb = new THREE.Mesh(new THREE.BoxGeometry(9,7.5,3.2), new THREE.MeshStandardMaterial({color:0xcccccc, metalness:.8, roughness:.3}));
+usb.position.set(0,-28.75,4.4);
+board.add(pcb, usb); scene.add(board);
+
+const views = {iso:[1,-1.3,1], front:[0,-0.05,1], back:[0,0.05,-1], bottom:[0,-1,0.15], side:[1,0,0.1]};
+function view(v){ const d = new THREE.Vector3(...views[v]).normalize().multiplyScalar(150); controls.target.set(0,0,4); camera.position.copy(controls.target).add(d); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+let exploded = false;
+document.getElementById('explode').onclick = () => { exploded = !exploded; shell.position.y = exploded ? 45 : 0; };
+document.getElementById('board').onchange = e => board.visible = e.target.checked;
+document.getElementById('xray').onchange = e => { for (const m of [grey, dark]) { m.transparent = e.target.checked; m.opacity = e.target.checked ? .35 : 1; m.depthWrite = !e.target.checked; } };
+
+function resize(){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize(); view('iso');
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
