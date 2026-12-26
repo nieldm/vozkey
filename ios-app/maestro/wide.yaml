@@ -1,0 +1,44 @@
+# iPad: the panel stays beside the dictation, also sideways and with Ajustes open, and the Mando is not turned.
+# Not in config.yaml, because the other flows run on an iPhone:
+# VOZKEY_SIMULATOR_ID=<iPad> scripts/ui-test.sh maestro/wide.yaml
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- setOrientation: PORTRAIT
+- assertVisible:
+    id: micButton
+- assertVisible: "Cambiar app"
+- assertNotVisible:
+    id: padButton
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible:
+    id: micButton
+- assertVisible: "Cambiar app"
+- takeScreenshot: wide-main
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- assertVisible:
+    id: settingsVoiceCommands
+- assertVisible: "Cambiar app"
+# Rotating keeps the open screen.
+- setOrientation: PORTRAIT
+- assertVisible:
+    id: settingsVoiceCommands
+- tapOn:
+    id: padEdit
+- assertVisible:
+    id: padAdd
+- tapOn:
+    id: padAdd
+- assertVisible:
+    id: padTitle
+- assertVisible:
+    id: settingsVoiceCommands
+- setOrientation: LANDSCAPE_LEFT
+- takeScreenshot: wide-editor
+- setOrientation: PORTRAIT

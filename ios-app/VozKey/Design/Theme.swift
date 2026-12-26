@@ -188,10 +188,31 @@ struct ThemedScreen: ViewModifier {
 }
 
 extension View {
+    /// Between the system's side margins, which on an iPhone Duo differ on each side, and no wider than `width`.
+    func readableColumn(width: CGFloat = ScreenLayout.readableWidth) -> some View {
+        frame(maxWidth: width)
+            .modifier(SystemMargins())
+            .frame(maxWidth: .infinity)
+    }
+
+    /// The system's side margins.
+    func systemMargins() -> some View { modifier(SystemMargins()) }
+
     func themedScreen() -> some View { modifier(ThemedScreen()) }
 
     /// Row background for themed lists (no-op on the system theme).
     func themedRow() -> some View { modifier(ThemedRow()) }
+}
+
+/// Beside the iPhone Duo's vertical bar the margin is 0: the safe area already leaves the space.
+private struct SystemMargins: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 27.1, *) {
+            content.contentMargins(for: .container, edges: .horizontal)
+        } else {
+            content.padding(.horizontal)
+        }
+    }
 }
 
 private struct ThemedRow: ViewModifier {

@@ -174,7 +174,7 @@ private struct PadGrid: View {
             }
             .padding(.bottom, 40)
         }
-        .padding(.horizontal)
+        .systemMargins()
         .overlay {
             if page.buttons.isEmpty && !editing {
                 ContentUnavailableView("Página vacía", systemImage: "square.grid.2x2",

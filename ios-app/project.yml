@@ -68,6 +68,11 @@ targets:
         UIAppFonts: [VT323-Regular.ttf]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en el iPhone.
         NSSpeechRecognitionUsageDescription: El dictado se procesa en el iPhone y no sale de él.
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
@@ -89,7 +94,7 @@ targets:
         # The Spotify app's client ID (developer.spotify.com, redirect URI vozkey://spotify-callback). Empty: the plugin says so.
         SPOTIFY_CLIENT_ID: "1ce87e631ffe45edab94e3d1288ffff8"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
     entitlements:
       path: VozKey/VozKey.entitlements
       properties:
@@ -109,7 +114,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey.LiveActivity
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
     entitlements:
       path: LiveActivity/LiveActivity.entitlements
       properties:
