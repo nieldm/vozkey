@@ -40,7 +40,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 ```
 VozKey/
   Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
-  App/         VozKeyApp, ContentView, MicPadView*, PasteView, CallView (the Llamada's screen and how the main screen routes to it)
+  App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it)
   Board/       Protocol, VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme

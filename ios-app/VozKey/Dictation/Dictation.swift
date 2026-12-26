@@ -56,6 +56,9 @@ final class Dictation {
     /// Called when a finalized segment ends in a spoken command, with the text heard before it.
     /// That text is removed from the transcript; listening continues.
     var onCommand: (([VoiceCommand], String) -> Void)?
+    /// Called with each mic buffer while listening. The Live Activity hangs from it and not from a view,
+    /// since views may stop updating in the background.
+    var onSound: (() -> Void)?
 
     func start() async {
         guard phase == .idle else { return }
@@ -203,6 +206,7 @@ final class Dictation {
     private func push(_ level: Float) {
         levels.append(level)
         if levels.count > 40 { levels.removeFirst(levels.count - 40) }
+        if phase == .listening { onSound?() }
     }
 
     private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber, language: String?,
@@ -250,7 +254,9 @@ final class Dictation {
             return
         }
         log(.ran(commands.map { $0.phrase() }))
-        let before = (finalized + (head.isEmpty ? "" : separator + head)).trimmingCharacters(in: .whitespacesAndNewlines)
+        var before = (finalized + (head.isEmpty ? "" : separator + head)).trimmingCharacters(in: .whitespacesAndNewlines)
+        // «VozKey», a pause, «expulsar teclado»: the name only called the command, so it is not typed.
+        if commands.contains(where: \.isShortcut), Ayudante.question(in: before) == "" { before = "" }
         finalized = ""
         lastCommand = commands.last
         sound.play()

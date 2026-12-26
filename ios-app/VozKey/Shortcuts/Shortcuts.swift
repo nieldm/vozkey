@@ -75,8 +75,8 @@ struct Shortcut: Codable, Hashable, Identifiable, Sendable {
         keyboard,
     ]
 
-    /// «teclado»: Expulsar, which shows or hides the iPhone's on-screen keyboard when the board is its keyboard.
-    static let keyboard = Shortcut(phrase: "teclado", steps: [.pad(.media(.eject))])
+    /// «expulsar teclado»: Expulsar, which shows or hides the iPhone's on-screen keyboard when the board is its keyboard.
+    static let keyboard = Shortcut(phrase: "expulsar teclado", steps: [.pad(.media(.eject))])
 }
 
 /// The user's shortcuts, kept on the phone. The board only runs them.
@@ -98,11 +98,15 @@ final class ShortcutStore {
         // Added after the defaults first shipped: once, for stores made before it.
         if !storage[Self.addedKeyboardKey] {
             storage[Self.addedKeyboardKey] = true
+            // It was first called «teclado».
+            if let old = items.firstIndex(where: { $0.phrase == "teclado" && $0.steps == Shortcut.keyboard.steps }) {
+                items[old].phrase = Shortcut.keyboard.phrase
+            }
             if !items.contains(where: { $0.phrase == Shortcut.keyboard.phrase }) { items.append(Shortcut.keyboard) }
         }
     }
 
-    static let addedKeyboardKey = StorageKey("VozKeyShortcuts.addedKeyboard", default: false)
+    static let addedKeyboardKey = StorageKey("VozKeyShortcuts.addedEjectKeyboard", default: false)
 
     /// The shortcuts for the app in focus; an app's own shortcut comes before a global one
     /// with the same phrase, so it wins.

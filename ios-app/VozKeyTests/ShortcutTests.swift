@@ -99,7 +99,7 @@ struct ShortcutMigrationTests {
 
         let items = ShortcutStore(storage: storage).items
 
-        // «teclado» is added once to stores made before it.
+        // «expulsar teclado» is added once to stores made before it.
         #expect(items.count == 3)
         #expect(items.last == Shortcut.keyboard)
         let whisper = try #require(items.first)
@@ -186,7 +186,7 @@ struct ShortcutRunnerTests {
     }
 }
 
-/// MEDIA: the board's own media keys; «teclado» presses Expulsar.
+/// MEDIA: the board's own media keys; «expulsar teclado» presses Expulsar.
 struct MediaKeyTests {
     @Test func mediaIsTheTargetAndTheUsageLittleEndian() {
         #expect(VozKeyProtocol.media(target: 0xFE, .eject) == Data([0x10, 0xFE, 0xB8, 0x00]))
@@ -196,8 +196,42 @@ struct MediaKeyTests {
     @Test func theKeyboardShortcutIsAddedOnceAndStaysDeleted() {
         let storage = InMemoryStorage()
         let store = ShortcutStore(storage: storage)
-        #expect(store.items.filter { $0.phrase == "teclado" }.count == 1)
-        store.items.removeAll { $0.phrase == "teclado" }
-        #expect(!ShortcutStore(storage: storage).items.contains { $0.phrase == "teclado" })
+        #expect(store.items.filter { $0.phrase == "expulsar teclado" }.count == 1)
+        store.items.removeAll { $0.phrase == "expulsar teclado" }
+        #expect(!ShortcutStore(storage: storage).items.contains { $0.phrase == "expulsar teclado" })
+    }
+}
+
+struct NamedCommandTests {
+    private let lexicon = CommandLexicon.for(.spanish, store: VoiceCommandStore(storage: InMemoryStorage()))
+    private let shortcuts = [Shortcut.keyboard]
+
+    @Test(arguments: ["VozKey, expulsar teclado.", "Voski expulsar teclado.", "Boski, expulsar teclado", "Expulsar teclado."])
+    func theNameAndAShortcutRunIt(_ heard: String) {
+        let ran = VoiceCommand.isolated(heard, shortcuts: shortcuts, lexicon: lexicon)
+        #expect(ran?.commands == [.shortcut(.keyboard)])
+        #expect(ran?.before == "")
+    }
+
+    @Test(arguments: ["VozKey, ¿cómo abro el teclado?", "VozKey, ¿cómo pulso intro?", "VozKey"])
+    func aQuestionStaysAQuestion(_ heard: String) {
+        #expect(VoiceCommand.isolated(heard, shortcuts: shortcuts, lexicon: lexicon) == nil)
+        #expect(Ayudante.isTriggered(heard, lexicon: lexicon))
+    }
+}
+
+struct KeyboardShortcutRenameTests {
+    @Test func theFirstNameIsRenamedOnce() {
+        let storage = InMemoryStorage()
+        storage[ShortcutStore.key] = [Shortcut(phrase: "teclado", steps: Shortcut.keyboard.steps)]
+        #expect(ShortcutStore(storage: storage).items.map(\.phrase) == ["expulsar teclado"])
+        #expect(ShortcutStore(storage: storage).items.count == 1)
+    }
+}
+
+struct ActivityBarsTests {
+    @Test func theBarsFollowTheVoice() {
+        #expect(DictationActivity.bars([]) == [0, 0, 0, 0, 0])
+        #expect(DictationActivity.bars(Array(repeating: 0, count: 30) + Array(repeating: 1, count: 2)) == [0, 0, 0, 0, 4])
     }
 }

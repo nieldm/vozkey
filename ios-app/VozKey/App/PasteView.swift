@@ -4,6 +4,9 @@ import SwiftUI
 struct PasteView: View {
     @Environment(\.theme) private var theme
     let link: VozKeyLink
+    /// The cursor is in the text from the start.
+    var focusOnAppear = false
+    var title: LocalizedStringKey = "Pegar texto"
     @State private var text = ""
     @State private var status = ""
     @FocusState private var focused: Bool
@@ -48,7 +51,8 @@ struct PasteView: View {
         }
         .padding()
         .themedScreen()
-        .navigationTitle("Pegar texto")
+        .navigationTitle(title)
+        .onAppear { if focusOnAppear { focused = true } }
     }
 
     private func send() {
