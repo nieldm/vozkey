@@ -105,6 +105,14 @@ _Avoid_: extensión, integración, add-on
 Un programa de IA, como Claude Code, que corre en una Terminal de hc. Tiene un estado: trabajando, inactivo, bloqueado esperando respuesta, terminado o con error.
 _Avoid_: bot, asistente, pane
 
+**Herramienta**:
+Algo que un Agente contratado desde VozKey puede pedirle al iPhone: consultar los destinos, actuar en uno, contratar o hablar con otro Agente, o avisar al usuario. Si el iPhone no está disponible, la petición caduca y no se ejecuta después.
+_Avoid_: tool, función, acción
+
+**Permiso**:
+Lo que el usuario concede a un Agente para actuar en un destino con sus Herramientas. Vale para ese Agente y ese destino hasta que el Agente termina. Consultar y avisar no lo necesitan; ejecutar un comando lo pide cada vez.
+_Avoid_: autorización, acceso
+
 **Llamada**:
 Una conversación por voz con un Agente, uno a uno, en una pantalla propia. Mientras dura, todo lo que se dicta va a ese Agente sin «dile a» y sin pasar por la placa; cuando termina o espera respuesta, su última respuesta se lee y el micrófono vuelve a escuchar. Una respuesta larga se lee resumida por el modelo de Pulir; «más detalle» la lee entera. La respuesta espera a que termines de hablar. Se empieza con «Llamar» en el Agente o diciendo «llamar a <nombre>», y se termina con «colgar» o con Colgar; Descartar quita lo oído sin colgar.
 _Avoid_: chat, sesión, modo conversación
