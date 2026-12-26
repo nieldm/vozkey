@@ -109,6 +109,7 @@ struct CallByVoiceTests {
     @Test func theNameAfterLlamaAIsTheCallee() {
         #expect(PluginCall.callee(in: "Llama al agente Pedro.") == "pedro")
         #expect(PluginCall.callee(in: "llama a vozkey tab 2") == "vozkey tab 2")
+        #expect(PluginCall.callee(in: "Llamar a Lucía.") == "lucia")
         #expect(PluginCall.callee(in: "hola llama a Pedro") == nil)
     }
 

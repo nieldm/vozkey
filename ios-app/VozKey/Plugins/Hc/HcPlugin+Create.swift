@@ -1,6 +1,6 @@
 import Foundation
 
-/// «Nuevo agente» and «crea un agente en vozkey para …»: `claude` in a new terminal of the Mac, with a
+/// «Nuevo agente» and «contratar agente en vozkey para …»: `claude` in a new terminal of the Mac, with a
 /// person's name, the instructions that tell it so, and the task as its first message.
 extension HcPlugin {
     /// The instructions new Agentes get: the saved ones, else the default in the app's language.
@@ -54,7 +54,7 @@ extension HcPlugin {
             + (task.isEmpty ? [] : [task])
     }
 
-    /// «crea un agente en vozkey para revisar el issue 67»: makes it and calls it. False when the text asks for no Agente.
+    /// «contratar agente en vozkey para revisar el issue 67»: makes it and calls it. False when the text asks for no Agente.
     func createAgentBySpeech(_ text: String) async -> Bool {
         switch HcNewAgent.request(text, folders: folders) {
         case nil: return false

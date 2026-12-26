@@ -23,12 +23,14 @@ struct HcNewAgentTests {
     }
 
     @Test func aRequestNamesTheFolderAndTheTask() {
-        #expect(HcNewAgent.request("Crea un agente en voz key para revisar el issue 67.", folders: folders)
+        #expect(HcNewAgent.request("Contratar agente en voz key para revisar el issue 67.", folders: folders)
                 == .create(folder: folders[0], task: "Revisar el issue 67."))
-        #expect(HcNewAgent.request("crea un agente en lets vr vibe unity", folders: folders) == .create(folder: folders[1], task: ""))
-        #expect(HcNewAgent.request("Nuevo agente que mire los tests", folders: folders) == .create(folder: nil, task: "Mire los tests"))
-        #expect(HcNewAgent.request("crea un agente en marte", folders: folders) == .unknownFolder("marte"))
-        #expect(HcNewAgent.request("hoy crea un agente", folders: folders) == nil)
+        #expect(HcNewAgent.request("contrata un agente en lets vr vibe unity", folders: folders) == .create(folder: folders[1], task: ""))
+        #expect(HcNewAgent.request("Contrata a un agente que mire los tests", folders: folders) == .create(folder: nil, task: "Mire los tests"))
+        #expect(HcNewAgent.request("contrata un agente en marte", folders: folders) == .unknownFolder("marte"))
+        #expect(HcNewAgent.request("Contratar agente.", folders: folders) == .create(folder: nil, task: ""))
+        #expect(HcNewAgent.request("crea un agente en marte", folders: folders) == nil)
+        #expect(HcNewAgent.request("hoy contratar un agente", folders: folders) == nil)
     }
 
     @Test func creatingRunsClaudeWithTheNameAndCallsIt() async throws {
@@ -56,7 +58,7 @@ struct HcNewAgentTests {
         plugin.user = "me"
         plugin.terminals = [HcTerminal(address: "t1", state: "live", labels: [:], cwd: folders[0])]
 
-        #expect(await plugin.createAgentBySpeech("crea un agente en vozkey para revisar el issue"))
+        #expect(await plugin.createAgentBySpeech("contrata un agente en vozkey para revisar el issue"))
         let run = try #require(stream?.sent.map(FakeLineStream.request).first { $0.method == "terminal.run" })
         let argv = run.params["argv"] as? [String] ?? []
         #expect(Array(argv.prefix(3)) == ["/bin/zsh", "-l", "-c"])

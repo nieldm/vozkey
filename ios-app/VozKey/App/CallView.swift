@@ -142,10 +142,13 @@ extension ContentView {
                 set: { if !$0 { PluginRegistry.shared.activeCall?.hangUp() } })
     }
 
-    /// «llama al agente Pedro»: the first active plugin that knows the name opens the Llamada; nil when none does,
+    /// The words without a leading «VozKey»: «VozKey, llamar a Pedro» is the command, not a question.
+    private static func unnamed(_ text: String) -> String { Ayudante.question(in: text) ?? text }
+
+    /// «llamar a Pedro»: the first active plugin that knows the name opens the Llamada; nil when none does,
     /// and the text is dictation.
     func startCallBySpeech(_ text: String) async -> Bool? {
-        guard let name = PluginCall.callee(in: text) else { return nil }
+        guard let name = PluginCall.callee(in: Self.unnamed(text)) else { return nil }
         for case let plugin as any HoldsCalls in PluginRegistry.shared.activePlugins where await plugin.startCall(named: name) {
             _ = HistoryStore.shared.record(text)
             return true
@@ -153,18 +156,18 @@ extension ContentView {
         return nil
     }
 
-    /// «crea un agente en vozkey para …»: the first active plugin that makes Agentes makes it and calls it.
+    /// «contratar agente en vozkey para …»: the first active plugin that makes Agentes makes it and calls it.
     func createAgentBySpeech(_ text: String) async -> Bool {
-        for case let plugin as any CreatesAgents in PluginRegistry.shared.activePlugins where await plugin.createAgentBySpeech(text) {
+        for case let plugin as any CreatesAgents in PluginRegistry.shared.activePlugins where await plugin.createAgentBySpeech(Self.unnamed(text)) {
             _ = HistoryStore.shared.record(text)
             return true
         }
         return false
     }
 
-    /// «llama al agente Pedro» names someone an active plugin can call, and no Llamada is on.
+    /// «llamar a Pedro» names someone an active plugin can call, and no Llamada is on.
     func canCallBySpeech(_ text: String) -> Bool {
-        guard PluginRegistry.shared.activeCall == nil, let name = PluginCall.callee(in: text) else { return false }
+        guard PluginRegistry.shared.activeCall == nil, let name = PluginCall.callee(in: Self.unnamed(text)) else { return false }
         return PluginRegistry.shared.activePlugins.contains { ($0 as? any HoldsCalls)?.canCall(named: name) == true }
     }
 

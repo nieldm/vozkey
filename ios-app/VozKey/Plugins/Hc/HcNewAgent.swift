@@ -1,7 +1,7 @@
 import Foundation
 
 /// A new Agente made from VozKey: a person's name picked at random, the instructions that tell it
-/// who it is and how to answer, and what «crea un agente en vozkey para …» asks for.
+/// who it is and how to answer, and what «contratar agente en vozkey para …» asks for.
 enum HcNewAgent {
     /// Short names that dictation hears well and that sound like no command.
     static let names = ["Lucía", "Mateo", "Sofía", "Hugo", "Elena", "Bruno", "Carmen", "Diego", "Julia", "Martín",
@@ -35,8 +35,10 @@ enum HcNewAgent {
         Answer in {idioma}.
         """
 
-    static let phrases = ["crea un agente", "crear un agente", "crea un nuevo agente", "crea otro agente", "nuevo agente",
-                          "create an agent", "create a new agent", "new agent"]
+    static let phrases = ["contratar agente", "contrata agente", "contratar un agente", "contrata un agente",
+                          "contratar a un agente", "contrata a un agente", "contratar otro agente", "contrata otro agente",
+                          "contratar nuevo agente", "contratar un nuevo agente", "contrata un nuevo agente",
+                          "hire agent", "hire an agent", "hire a new agent", "hire another agent"]
     private static let folderWords: Set = ["en", "in"]
     private static let taskWords: Set = ["para", "que", "y", "con", "to", "and", "that", "for"]
 
@@ -60,7 +62,7 @@ enum HcNewAgent {
         return Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
     }
 
-    /// What «crea un agente [en <carpeta>] [para <tarea>]» asks for. `folder` is one of `folders`,
+    /// What «contratar agente [en <carpeta>] [para <tarea>]» asks for. `folder` is one of `folders`,
     /// nil when none was said; `unknownFolder` when the words after «en» name none. nil when it is not that phrase.
     enum Request: Equatable {
         case create(folder: String?, task: String)
