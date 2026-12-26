@@ -15,8 +15,9 @@ final class PolishAyudanteModel: AyudanteModel {
 
     func reply(to question: String, instructions: String) async -> String? {
         let post = PostProcessor.shared
-        let session = post.makeSession(instructions: instructions + post.model.instructionSuffix)
-        return await PostProcessor.respond(to: question, in: session, within: PostProcessor.answerTimeout)
+        let session = post.makeSession(instructions: instructions + post.runnable.instructionSuffix)
+        return await PostProcessor.respond(to: question, in: session, within: PostProcessor.answerTimeout,
+                                           onGPU: post.runnable != .apple)
     }
 }
 

@@ -15,6 +15,12 @@ final class DictationActivity {
 
     static let maxTranscript = 120
 
+    /// While dictating, the activity is renewed every `heartbeat`. If the app is ended, nobody renews it
+    /// and after `lifetime` the system marks it stale: the widget then says that VozKey stopped.
+    private static let heartbeat = Duration.seconds(20)
+    nonisolated private static let lifetime: TimeInterval = 45
+    private var beating: Task<Void, Never>?
+
     /// Ends activities left by an earlier run of the app (killed or crashed while dictating):
     /// this instance does not know them, so they would keep showing "listening" for good.
     func endStale() {
@@ -30,8 +36,16 @@ final class DictationActivity {
         guard activity == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         endStale()
         latest = State(phase: .recording, transcript: "", target: Target(icon: icon, name: name, symbol: symbol))
-        activity = try? Activity.request(attributes: DictationActivityAttributes(), content: .init(state: latest, staleDate: nil))
+        activity = try? Activity.request(attributes: DictationActivityAttributes(), content: .init(state: latest, staleDate: .now + Self.lifetime))
         lastUpdate = .now
+        beating?.cancel()
+        beating = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: Self.heartbeat)
+                guard !Task.isCancelled, let self else { return }
+                self.push()
+            }
+        }
     }
 
     /// At most about one update per second; the last value always lands.
@@ -83,6 +97,7 @@ final class DictationActivity {
         pendingUpdate?.cancel()
         pendingUpdate = nil
         self.activity = nil
+        beating?.cancel()
         clearCommand?.cancel()
         var state = latest
         state.phase = success ? .sent : .failed
@@ -104,7 +119,7 @@ final class DictationActivity {
 
     // Activity is not Sendable, so these look it up off the main actor by id instead of sending it.
     nonisolated private static func update(_ id: String, _ state: State) async {
-        await find(id)?.update(.init(state: state, staleDate: nil))
+        await find(id)?.update(.init(state: state, staleDate: .now + lifetime))
     }
 
     nonisolated private static func end(_ id: String, _ state: State) async {

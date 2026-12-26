@@ -2209,6 +2209,22 @@
         }
       }
     },
+    "VozKey se ha detenido. Ábrela para seguir.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VozKey se ha detenido. Ábrela para seguir."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VozKey stopped. Open it to continue."
+          }
+        }
+      }
+    },
     "Escuchando…": {
       "localizations": {
         "es": {

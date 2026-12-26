@@ -32,6 +32,17 @@ struct PostProcessorTests {
         #expect(PostProcessor.plausible("¿Qué tal el raid de hoy?", from: "eh que tal el raid de hoy", placeholders: 0))
     }
 
+    /// MLX on the GPU ends the app in the background.
+    @Test func inTheBackgroundAppleTakesOverFromALocalModel() {
+        var inFront = true
+        let p = PostProcessor(storage: InMemoryStorage(), inFront: { inFront })
+        p.model = .qwen3
+        #expect(p.runnable == .qwen3)
+        inFront = false
+        #expect(p.runnable == .apple)
+        #expect(p.model == .qwen3)
+    }
+
     @Test func disabledOnlyExpandsAbbreviations() async {
         let p = PostProcessor(storage: InMemoryStorage())
         p.enabled = false

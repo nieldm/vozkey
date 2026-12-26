@@ -27,7 +27,7 @@ struct DictateControl: ControlWidget {
 struct DictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DictationActivityAttributes.self) { context in
-            LockScreenView(attributes: context.attributes, state: context.state)
+            LockScreenView(attributes: context.attributes, state: context.state, stopped: context.isStale)
                 .padding()
                 .activityBackgroundTint(.black.opacity(0.6))
         } dynamicIsland: { context in
@@ -36,10 +36,10 @@ struct DictationLiveActivity: Widget {
                     TargetBadge(target: context.state.target, showName: true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    StatusIcon(state: context.state)
+                    StatusIcon(state: context.state, stopped: context.isStale)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(bodyText(context.state))
+                    Text(bodyText(context.state, stopped: context.isStale))
                         .font(.callout)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,15 +47,17 @@ struct DictationLiveActivity: Widget {
             } compactLeading: {
                 TargetBadge(target: context.state.target, showName: false)
             } compactTrailing: {
-                StatusIcon(state: context.state)
+                StatusIcon(state: context.state, stopped: context.isStale)
             } minimal: {
-                StatusIcon(state: context.state)
+                StatusIcon(state: context.state, stopped: context.isStale)
             }
         }
     }
 }
 
-private func bodyText(_ s: DictationActivityAttributes.ContentState) -> String {
+/// `stopped`: the app no longer renews the activity, so it was ended while dictating.
+private func bodyText(_ s: DictationActivityAttributes.ContentState, stopped: Bool) -> String {
+    if stopped { return String(localized: "VozKey se ha detenido. Ábrela para seguir.") }
     if let c = s.command { return c.label }
     return switch s.phase {
     case .recording: s.transcript.isEmpty ? String(localized: "Escuchando…") : s.transcript
@@ -67,15 +69,16 @@ private func bodyText(_ s: DictationActivityAttributes.ContentState) -> String {
 private struct LockScreenView: View {
     let attributes: DictationActivityAttributes
     let state: DictationActivityAttributes.ContentState
+    let stopped: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 TargetBadge(target: state.target, showName: true)
                 Spacer()
-                StatusIcon(state: state)
+                StatusIcon(state: state, stopped: stopped)
             }
-            Text(bodyText(state))
+            Text(bodyText(state, stopped: stopped))
                 .font(.body)
                 .lineLimit(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,9 +109,12 @@ private struct TargetBadge: View {
 /// The command just run replaces the phase icon for a moment, with a bounce.
 private struct StatusIcon: View {
     let state: DictationActivityAttributes.ContentState
+    let stopped: Bool
 
     var body: some View {
-        if let c = state.command {
+        if stopped {
+            Image(systemName: "mic.slash.fill").foregroundStyle(.secondary)
+        } else if let c = state.command {
             Image(systemName: c.symbol)
                 .foregroundStyle(.tint)
                 .symbolEffect(.bounce, value: c)
