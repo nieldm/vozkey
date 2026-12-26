@@ -1,4 +1,5 @@
 import Foundation
+import GameController
 import Testing
 @testable import VozKey
 
@@ -235,4 +236,45 @@ struct PadIconTests {
         #expect(PadIcon.Content("Hd") == .text("Hd"))
     }
     @Test func blankIsNothing() { #expect(PadIcon.Content("  ") == .none) }
+}
+
+/// Expulsar when the dictation ends: only when the keyboard is hidden and the board is this iPhone's.
+struct OnScreenKeyboardTests {
+    private let usb = VozKeyProtocol.usbTarget
+    private let eject = VozKeyProtocol.media(target: VozKeyProtocol.usbTarget, .eject)
+
+    @Test func showsItOnceAndNeverHidesIt() async {
+        let keyboard = OnScreenKeyboard(plugged: { true }, center: NotificationCenter())
+        let board = FakeBoard()
+        await keyboard.show(target: usb, link: board)
+        await keyboard.show(target: usb, link: board)
+        #expect(board.sent == [.command(eject)])
+        keyboard.ejected(target: usb) // the user hid it
+        await keyboard.show(target: usb, link: board)
+        #expect(board.sent == [.command(eject), .command(eject)])
+    }
+
+    @Test func leavesAKeyboardTheUserShowed() async {
+        let keyboard = OnScreenKeyboard(plugged: { true }, center: NotificationCenter())
+        let board = FakeBoard()
+        keyboard.ejected(target: usb)
+        await keyboard.show(target: usb, link: board)
+        #expect(board.sent.isEmpty)
+    }
+
+    @Test func otherComputersGetNothing() async {
+        let board = FakeBoard()
+        await OnScreenKeyboard(plugged: { true }, center: NotificationCenter()).show(target: 0, link: board)
+        await OnScreenKeyboard(plugged: { false }, center: NotificationCenter()).show(target: usb, link: board)
+        #expect(board.sent.isEmpty)
+    }
+
+    @Test func unpluggingStartsOver() async {
+        let center = NotificationCenter()
+        let keyboard = OnScreenKeyboard(plugged: { true }, center: center)
+        keyboard.ejected(target: usb)
+        #expect(keyboard.shown)
+        center.post(name: .GCKeyboardDidDisconnect, object: nil)
+        #expect(!keyboard.shown)
+    }
 }

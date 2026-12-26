@@ -162,6 +162,7 @@ enum PadRunner {
             break // held through MandoRunner while touched
         case .media(let key):
             try await link.send(command: VozKeyProtocol.media(target: VozKeyProtocol.broadcastTarget, key))
+            if key == .eject { OnScreenKeyboard.shared.ejected(target: runner.current().active) }
         case let .plugin(id, action, args):
             switch await plugins.perform(id, action, args: args) {
             case .done: break

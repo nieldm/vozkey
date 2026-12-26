@@ -52,6 +52,7 @@ VozKey/
                ShortcutsView, ShortcutEditor*, PasosEditor (the list of Pasos)
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
                PadButtonEditor*, QuickControls*, QuickControlsView,
+               OnScreenKeyboard (Expulsar at the end of a dictation, when the board is this iPhone's keyboard),
                MandoRunner, MandoSweep (every input in turn, for testing), MandoHoldView (holding Botones de mando),
                MandoView (the whole Mando on screen)
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles,

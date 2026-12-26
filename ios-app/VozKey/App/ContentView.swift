@@ -283,6 +283,7 @@ struct ContentView: View {
         case .stop:
             status = String(localized: "Terminado")
             activity.end(success: true, message: status)
+            showKeyboard()
         case .undo:
             status = command.doneMessage
         case .send, .clear:
@@ -361,7 +362,15 @@ extension ContentView {
             HistoryStore.shared.mark(HistoryStore.shared.record(text), sent: false, error: String(localized: "Cancelado"))
             status = String(localized: "Cancelado")
             activity.end(success: false, message: status)
+            showKeyboard()
         }
+    }
+
+    /// Nothing is listening any more, so the iPhone gets its keyboard back. In a Llamada the mic
+    /// stops at every turn, and there is nothing to type.
+    private func showKeyboard() {
+        guard dictation.phase == .idle, !link.simulated, PluginRegistry.shared.activeCall == nil else { return }
+        Task { await OnScreenKeyboard.shared.show(target: link.status?.activeTarget, link: link) }
     }
 
     func toggle() {
@@ -381,6 +390,7 @@ extension ContentView {
                 }
             case .listening:
                 let text = await dictation.stop()
+                defer { showKeyboard() }
                 guard !text.isEmpty else {
                     // A command already took the text. Keep the status it set (an error, a missing target),
                     // unless it has not set one yet.
