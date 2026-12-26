@@ -49,7 +49,7 @@ final class Dictation {
         volatile = ""
     }
 
-    /// Whether a phrase said at the start of a dictation opens a Llamada («llama al agente Pedro»):
+    /// Whether a phrase said at the start of a dictation opens a Llamada («llamar a Pedro»):
     /// it then runs at once, as a command, with no «publicar».
     var opensCall: (String) -> Bool = { _ in false }
 

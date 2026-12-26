@@ -26,7 +26,7 @@ struct HcNewAgentSheet: View {
                 } header: {
                     Text("Primera tarea")
                 } footer: {
-                    Text("VozKey le pone un nombre de persona y se lo dice al arrancar. También: «crea un agente en vozkey para …».")
+                    Text("VozKey le pone un nombre de persona y se lo dice al arrancar. También: «contratar agente en vozkey para …».")
                 }
                 if case .failed(let problem) = plugin.createState {
                     Section { Text(problem.reason).foregroundStyle(.red) }

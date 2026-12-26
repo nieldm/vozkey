@@ -45,8 +45,9 @@ struct PluginCall: Equatable, Sendable {
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// What opens a Llamada, at the start of a dictation: «llama al agente Pedro».
-    static let callPhrases = ["llama al agente", "llamar al agente", "llama a la agente", "llama a", "llamar a", "llamale a",
+    /// What opens a Llamada, at the start of a dictation: «llamar a Pedro».
+    /// «llamara Pedro» is «llamar a Pedro» as speech recognition may write it.
+    static let callPhrases = ["llama al agente", "llamar al agente", "llama a la agente", "llama a", "llamar a", "llamara", "llamale a",
                               "call the agent", "call agent", "call"]
 
     /// The name after a leading «llama a», or nil when the text does not start with one.
@@ -79,7 +80,7 @@ protocol HoldsCalls: VozKeyPlugin {
     func hangUp()
 }
 
-/// A plugin that makes new Agentes by voice: «crea un agente en vozkey para …».
+/// A plugin that makes new Agentes by voice: «contratar agente en vozkey para …».
 protocol CreatesAgents: VozKeyPlugin {
     /// Makes the Agente the text asks for and calls it; false when the text asks for none.
     func createAgentBySpeech(_ text: String) async -> Bool

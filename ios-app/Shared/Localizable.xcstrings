@@ -4717,18 +4717,18 @@
         }
       }
     },
-    "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «crea un agente en vozkey para …»." : {
+    "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «contratar agente en vozkey para …»." : {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «crea un agente en vozkey para …»."
+            "value": "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «contratar agente en vozkey para …»."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VozKey gives it a person's name and tells it at start. Also: “create an agent in vozkey to …”."
+            "value": "VozKey gives it a person's name and tells it at start. Also: “hire an agent in vozkey to …”."
           }
         }
       }

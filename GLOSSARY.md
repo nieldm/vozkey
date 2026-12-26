@@ -106,7 +106,7 @@ Un programa de IA, como Claude Code, que corre en una Terminal de hc. Tiene un e
 _Avoid_: bot, asistente, pane
 
 **Llamada**:
-Una conversación por voz con un Agente, uno a uno, en una pantalla propia. Mientras dura, todo lo que se dicta va a ese Agente sin «dile a» y sin pasar por la placa; cuando termina o espera respuesta, su última respuesta se lee y el micrófono vuelve a escuchar. Una respuesta larga se lee resumida por el modelo de Pulir; «más detalle» la lee entera. La respuesta espera a que termines de hablar. Se empieza con «Llamar» en el Agente o diciendo «llama al agente <nombre>», y se termina con «colgar» o con Colgar; Descartar quita lo oído sin colgar.
+Una conversación por voz con un Agente, uno a uno, en una pantalla propia. Mientras dura, todo lo que se dicta va a ese Agente sin «dile a» y sin pasar por la placa; cuando termina o espera respuesta, su última respuesta se lee y el micrófono vuelve a escuchar. Una respuesta larga se lee resumida por el modelo de Pulir; «más detalle» la lee entera. La respuesta espera a que termines de hablar. Se empieza con «Llamar» en el Agente o diciendo «llamar a <nombre>», y se termina con «colgar» o con Colgar; Descartar quita lo oído sin colgar.
 _Avoid_: chat, sesión, modo conversación
 
 **Terminal de hc**:
