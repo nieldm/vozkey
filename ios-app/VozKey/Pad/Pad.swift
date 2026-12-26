@@ -10,6 +10,8 @@ enum PadAction: Codable, Hashable, Sendable {
     case mando(MandoButton)
     case plugin(PluginID, PluginActionID, args: PluginArgs)
     case shortcut(Shortcut.ID)
+    /// A media key the board presses itself (Expulsar shows the iPhone's keyboard).
+    case media(MediaKey)
 
     /// One line for a Paso that copied this action: «⌘Tab», «Play / pausa», «Mando: X».
     func summary(plugins: PluginRegistry = .shared, shortcuts: ShortcutStore = .shared) -> String {
@@ -17,6 +19,7 @@ enum PadAction: Codable, Hashable, Sendable {
         case .keys(let keys): keys.map(\.display).joined(separator: " → ")
         case .host(let action): action.argument.isEmpty ? action.kind.name : "\(action.kind.name): \(action.argument)"
         case .mando(let button): String(localized: "Mando: \(button.name)")
+        case .media(let key): key.name
         case let .plugin(id, action, args):
             "\(plugins.plugin(id)?.name ?? id.rawValue): "
                 + ((plugins.plugin(id) as? any ProvidesPadActions)?.padActions.first { $0.action == action && $0.args == args }?.title
@@ -157,6 +160,8 @@ enum PadRunner {
             try await host(action, link: link)
         case .mando:
             break // held through MandoRunner while touched
+        case .media(let key):
+            try await link.send(command: VozKeyProtocol.media(target: VozKeyProtocol.broadcastTarget, key))
         case let .plugin(id, action, args):
             switch await plugins.perform(id, action, args: args) {
             case .done: break

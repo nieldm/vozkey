@@ -16,6 +16,14 @@ nonisolated struct DictationActivityAttributes: ActivityAttributes {
         var target: Target
         /// The voice command just run, shown for a moment with an animation.
         var command: Command?
+        /// The last command run in this dictation, kept in view after `command` goes.
+        var lastCommand: Command?
+        /// How loud the voice is, one step of 0 to 4 per bar.
+        var bars = Array(repeating: 0, count: barCount)
+        /// When it started listening, for the running time.
+        var since = Date.now
+
+        static let barCount = 5
     }
 
     nonisolated struct Target: Codable, Hashable, Sendable {

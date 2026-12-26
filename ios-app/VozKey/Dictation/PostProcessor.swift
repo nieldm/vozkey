@@ -1,6 +1,8 @@
 import Foundation
 import FoundationModels
+import MLX
 import Observation
+import UIKit
 
 /// Cleans dictated text before it is sent: rules for repeated words, then Apple's on-device
 /// model for fillers, punctuation and the user's vocabulary. Commands are parsed before this
@@ -65,8 +67,10 @@ final class PostProcessor {
     var isDefaultPrompt: Bool { customPrompt == nil }
     var isDefaultAnswerPrompt: Bool { customAnswerPrompt == nil }
 
-    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+    init(storage: any SettingsStorage = UserDefaultsStorage.app,
+         inFront: @escaping () -> Bool = { UIApplication.shared.applicationState == .active }) {
         self.storage = storage
+        self.inFront = inFront
         enabled = storage[Self.enabledKey]
         vocabulary = storage[Self.vocabularyKey]
         model = storage[Self.modelKey]
@@ -77,9 +81,15 @@ final class PostProcessor {
     }
 
     private let storage: any SettingsStorage
+    private let inFront: () -> Bool
+
+    /// The model that can run now. iOS refuses the GPU to an app in the background, and MLX answers
+    /// that by ending the app: there, Apple's model, which runs in the system, takes over.
+    var runnable: PolishModel { model == .apple || inFront() ? model : .apple }
 
     /// Why the model cannot run, or nil when it can.
     var unavailableReason: String? {
+        let model = runnable
         guard model == .apple else {
             return Libraries.polish.folder(for: model) == nil ? String(localized: "Descarga \(model.name) más abajo") : nil
         }
@@ -96,6 +106,7 @@ final class PostProcessor {
     func process(_ text: String, abbreviations: [Abbreviation]) async -> String {
         guard enabled else { return Abbreviation.expand(text, abbreviations) }
         let start = ContinuousClock.now
+        let used = runnable
         let protected = Placeholders.protect(text, abbreviations)
         let ruled = Self.collapseRepeats(protected.text)
         var result = ruled
@@ -104,7 +115,7 @@ final class PostProcessor {
                 result = polished
             }
         }
-        lastRun = (model, ContinuousClock.now - start)
+        lastRun = (used, ContinuousClock.now - start)
         return protected.restore(result)
     }
 
@@ -152,7 +163,7 @@ final class PostProcessor {
         if !words.isEmpty {
             s += "\n" + DefaultPrompts.vocabulary(words, english: language.promptsInEnglish)
         }
-        return s + model.instructionSuffix
+        return s + runnable.instructionSuffix
     }
 
     /// A fresh session per message (no history), created and prewarmed ahead of time so the
@@ -160,24 +171,27 @@ final class PostProcessor {
     private var ready: LanguageModelSession?
     /// The instructions `ready` was made with; a change of language or vocabulary makes it stale.
     private var readyInstructions = ""
+    private var readyModel = PolishModel.apple
 
     /// Call when dictation starts.
     func prewarm() {
         guard enabled, unavailableReason == nil, ready == nil else { return }
         let session = makeSession()
-        session.prewarm()
+        try? withError { session.prewarm() }
         ready = session
         readyInstructions = instructions
+        readyModel = runnable
     }
 
     /// Loads the chosen local model in the background, so the first polish does not wait for it.
     func preload() async {
-        guard enabled, model != .apple, let folder = Libraries.polish.folder(for: model) else { return }
+        guard enabled, runnable != .apple, let folder = Libraries.polish.folder(for: model) else { return }
         await PolishModels.shared.preload(model, at: folder)
     }
 
     func makeSession(instructions text: String? = nil) -> LanguageModelSession {
         let instructions = Instructions(text ?? instructions)
+        let model = runnable
         guard model != .apple, let folder = Libraries.polish.folder(for: model) else {
             return LanguageModelSession(instructions: instructions)
         }
@@ -190,26 +204,33 @@ final class PostProcessor {
             ready = nil
             prewarm()
         }
-        guard let ready, readyInstructions == instructions else { return makeSession() }
+        guard let ready, readyModel == runnable, readyInstructions == instructions else { return makeSession() }
         return ready
     }
 
     private func polish(_ text: String) async -> String? {
-        await Self.respond(to: text, in: takeSession(), within: model.timeout)
+        await Self.respond(to: text, in: takeSession(), within: runnable.timeout, onGPU: runnable != .apple)
     }
 
     /// The model's reply to `text`, or nil when it fails or takes longer than `timeout`.
-    static func respond(to text: String, in session: LanguageModelSession, within timeout: Duration) async -> String? {
+    /// With `onGPU` it also gives up when the app leaves the front, before iOS takes the GPU away.
+    static func respond(to text: String, in session: LanguageModelSession, within timeout: Duration, onGPU: Bool) async -> String? {
         nonisolated(unsafe) let session = session
         return await withTaskGroup(of: String?.self) { group in
             group.addTask {
                 let options = GenerationOptions(samplingMode: .greedy)
-                let reply = try? await session.respond(to: text, options: options)
+                let reply = try? await withError { try await session.respond(to: text, options: options) }
                 return reply.map { Self.dropThinking($0.content) }
             }
             group.addTask {
                 try? await Task.sleep(for: timeout)
                 return nil
+            }
+            if onGPU {
+                group.addTask {
+                    for await _ in NotificationCenter.default.notifications(named: UIApplication.willResignActiveNotification).map({ _ in () }) { break }
+                    return nil
+                }
             }
             let first = await group.next() ?? nil
             group.cancelAll()

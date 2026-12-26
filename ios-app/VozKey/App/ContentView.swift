@@ -14,6 +14,7 @@ struct ContentView: View {
     @State var activity = DictationActivity()
     @State private var path: [Screen] = []
     @State private var showingMando = false
+    @State private var writing = false
     @State var ayudante = Ayudante.shared
     @State var clearUndo = ClearUndo()
     /// «Parar» in a Llamada: the mic stays off, also after an answer, until «Hablar».
@@ -60,6 +61,10 @@ struct ContentView: View {
                         }
                         .accessibilityLabel("Menú")
                         .accessibilityIdentifier("menuButton")
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Escribir", systemImage: "square.and.pencil") { writing = true }
+                            .accessibilityIdentifier("writeButton")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
@@ -121,6 +126,12 @@ struct ContentView: View {
             if dictation.phase == .idle { activity.endStale() }
             dictation.onCommand = handle
             dictation.opensCall = canCallBySpeech
+            dictation.onSound = {
+                activity.update(transcript: dictation.transcript)
+                activity.hear(dictation.levels)
+                let target = activeTarget
+                activity.setTarget(icon: target.icon, name: target.name, symbol: target.symbol)
+            }
             link.onStatus = pushToTalk
             PluginRegistry.shared.outputs = runner.pluginOutputs(show: { status = $0 }, listen: listenInCall)
             #if DEBUG
@@ -145,7 +156,6 @@ struct ContentView: View {
                 HistoryStore.shared.mark(HistoryStore.shared.record(dictation.transcript), sent: false, error: error)
             }
         }
-        .onChange(of: dictation.transcript) { _, text in activity.update(transcript: text) }
         .onChange(of: dictation.phase) { old, new in
             // Start failed (permissions, model): close the activity with the error.
             if new == .listening { status = Self.listening }
@@ -169,6 +179,9 @@ struct ContentView: View {
             if phase != .active { MandoRunner.shared.releaseAll(link: link) }
         }
         .sheet(isPresented: $correcting) { CorrectionSheet(text: runner.lastSent) }
+        .sheet(isPresented: $writing) {
+            WriteSheet(link: link, phase: dictation.phase, status: status, toggle: toggle)
+        }
         .fullScreenCover(isPresented: $showingMando) { MandoView(link: link) }
         .fullScreenCover(isPresented: inCall) {
             CallView(dictation: dictation, toggle: { callMicPaused = false; toggle() }, stop: stopInCall) {
@@ -242,6 +255,7 @@ struct ContentView: View {
             return true
         } catch {
             status = error.localizedDescription
+            activity.command(status, symbol: "exclamationmark.triangle.fill")
             return false
         }
     }
@@ -399,15 +413,23 @@ extension ContentView {
 
 extension ContentView {
     /// «VozKey, …»: dictation stops so the mic does not hear the answer, which is said and shown on the card.
+    /// If it was listening («VozKey, … publicar»), it listens again after the answer, for «sí» or «no».
     func askAyudante(_ question: String, _ text: String) async {
         _ = HistoryStore.shared.record(Ayudante.named(text))
+        let wasListening = dictation.phase == .listening
         _ = await dictation.stop()
         status = String(localized: "VozKey está pensando…")
+        activity.command(status, symbol: "sparkles")
         let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
                                             plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
         let proposal = await ayudante.ask(question, catalog: catalog, english: DictationSettings.shared.language.promptsInEnglish)
         status = "VozKey"
-        SystemSpeaker.shared.speak(proposal.answer, rate: 1)
+        guard wasListening else { return SystemSpeaker.shared.speak(proposal.answer, rate: 1) }
+        activity.command(proposal.answer, symbol: "sparkles")
+        Task {
+            await SystemSpeaker.shared.speakToEnd(proposal.answer, rate: 1)
+            if dictation.phase == .idle { toggle() }
+        }
     }
 
     /// Ejecutar: the proposed command runs like a spoken one, so it goes to the Historial.

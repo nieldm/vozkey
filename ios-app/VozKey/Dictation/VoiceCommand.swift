@@ -80,7 +80,13 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         }.sorted { $0.0.count > $1.0.count }
         // «VozKey, …» is a question for the Ayudante: only «publicar», «parar» and «VozKey descartar» end it, so a
         // command it asks about («¿cómo pulso intro?») is never run by being named. «VozKey descartar» alone clears.
-        if Ayudante.isTriggered(trimmed, lexicon: lexicon) {
+        if let asked = Ayudante.question(in: trimmed, lexicon: lexicon) {
+            // «VozKey expulsar teclado»: the name and exactly a shortcut or a key is that command, not a question.
+            let keys = builtins.filter { [.key(.enter), .key(.escape)].contains($0.1) }
+            if let named = (ordered.map { ($0.phrase, VoiceCommand.shortcut($0)) } + keys).first(where: { fold($0.0) == fold(asked) }),
+               !fold(asked).isEmpty {
+                return (named.1, "", lead..<(lead + trimmed.count))
+            }
             return tailMatch(builtins.filter { [.send, .stop, .clear].contains($0.1) }, in: trimmed, words: spokenWords, lead: lead)
         }
         let candidates = ordered.map { ($0.phrase, VoiceCommand.shortcut($0)) }

@@ -13,10 +13,11 @@ extension PostProcessor {
     func answer(_ question: String) async -> String? {
         guard unavailableReason == nil else { return nil }
         let start = ContinuousClock.now
+        let used = runnable
         let language = DictationSettings.shared.language
-        let session = makeSession(instructions: language.instructions(from: answerPrompt) + model.instructionSuffix)
-        let reply = await Self.respond(to: question, in: session, within: Self.answerTimeout)
-        lastRun = (model, ContinuousClock.now - start)
+        let session = makeSession(instructions: language.instructions(from: answerPrompt) + runnable.instructionSuffix)
+        let reply = await Self.respond(to: question, in: session, within: Self.answerTimeout, onGPU: runnable != .apple)
+        lastRun = (used, ContinuousClock.now - start)
         return reply?.isEmpty == false ? reply : nil
     }
 }

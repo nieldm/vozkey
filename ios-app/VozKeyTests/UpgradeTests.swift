@@ -47,7 +47,7 @@ struct UpgradeTests {
         #expect(PadStore(storage: storage).pages == pages)
         let quick = QuickControls(storage: storage)
         #expect(quick.layouts == [layout] && quick.active.id == layout.id)
-        #expect(ShortcutStore(storage: storage).items == shortcuts)
+        #expect(ShortcutStore(storage: storage).items == shortcuts + [Shortcut.keyboard])
         let commands = VoiceCommandStore(storage: storage)
         #expect(commands.phrases[.send] == ["mándalo"] && commands.englishPhrases[.send] == ["ship it"])
         #expect(commands.phrases[.clear] == BuiltinCommand.clear.defaultPhrases)

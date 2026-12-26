@@ -8,6 +8,19 @@ appId: com.nieldm.vozkey
       -AppleLocale: es_ES
 - assertVisible:
     id: micButton
+# The text sheet opens over the main screen, with its own mic.
+- tapOn:
+    id: writeButton
+- assertVisible:
+    id: writeMic
+- tapOn:
+    id: pasteText
+- inputText: "hola"
+- assertVisible:
+    id: pasteText
+    text: "hola"
+- tapOn:
+    id: writeClose
 - tapOn:
     id: menuButton
 - tapOn: "Historial"

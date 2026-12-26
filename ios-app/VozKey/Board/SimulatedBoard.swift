@@ -89,6 +89,10 @@ struct SimulatedBoard {
             let what = (kind.map { "\($0)" } ?? "\(b.count > 2 ? b[2] : 0)") + (argument.isEmpty ? "" : " «\(argument)»")
             note("HOST_ACTION", "\(name(arg)): \(what)", [data], at: date)
             if kind == .refresh { return apps(for: arg) }
+        case 0x10:
+            let usage = b.count > 3 ? UInt16(b[2]) | UInt16(b[3]) << 8 : 0
+            let key = MediaKey.allCases.first { $0.usage == usage }.map { "\($0)" } ?? "0x" + String(usage, radix: 16)
+            note("MEDIA", "\(name(arg)): \(key)", [data], at: date)
         case 0x0F:
             note("MANDO", "\(name(arg)): \(hex(rest))", [data], at: date)
         case 0x0B:

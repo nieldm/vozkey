@@ -2209,6 +2209,54 @@
         }
       }
     },
+    "VozKey se ha detenido. Ábrela para seguir.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VozKey se ha detenido. Ábrela para seguir."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VozKey stopped. Open it to continue."
+          }
+        }
+      }
+    },
+    "Escribir": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write"
+          }
+        }
+      }
+    },
+    "Parar y publicar": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parar y publicar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop and send"
+          }
+        }
+      }
+    },
     "Escuchando…": {
       "localizations": {
         "es": {
@@ -4985,6 +5033,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "The models you don't use can be downloaded again."
+          }
+        }
+      }
+    },
+    "Teclado en pantalla (Expulsar)" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teclado en pantalla (Expulsar)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On-screen keyboard (Eject)"
+          }
+        }
+      }
+    },
+    "Reproducir o pausar" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir o pausar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play or pause"
+          }
+        }
+      }
+    },
+    "Multimedia" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multimedia"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media"
+          }
+        }
+      }
+    },
+    "Tecla multimedia" : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tecla multimedia"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media key"
+          }
+        }
+      }
+    },
+    "Teclas multimedia que pulsa la placa, sin la app del Mac. En el iPhone, Expulsar muestra u oculta el teclado en pantalla." : {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teclas multimedia que pulsa la placa, sin la app del Mac. En el iPhone, Expulsar muestra u oculta el teclado en pantalla."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media keys the board presses itself, without the Mac app. On the iPhone, Eject shows or hides the on-screen keyboard."
           }
         }
       }

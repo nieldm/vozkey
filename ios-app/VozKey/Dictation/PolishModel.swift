@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import MLX
 import MLXFoundationModels
 import MLXLLM
 import MLXLMCommon
@@ -85,7 +86,12 @@ final class PolishModels {
 
     func preload(_ model: PolishModel, at folder: URL) async {
         let language = language(for: model, at: folder)
-        try? await language.preload()
+        await Self.load(language)
+    }
+
+    /// An MLX error while loading is dropped here; outside `withError` it would end the app.
+    nonisolated private static func load(_ language: MLXLanguageModel) async {
+        try? await withError { try await language.preload() }
     }
 
     func unload(_ model: PolishModel) async {

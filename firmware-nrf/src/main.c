@@ -25,6 +25,7 @@ void crash_report_boot(void);
 #include "targets.h"
 #include "text_rx.h"
 #include "usb.h"
+#include "media.h"
 #include "client.h"
 
 LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
@@ -32,6 +33,7 @@ LOG_MODULE_REGISTER(vozkey, LOG_LEVEL_INF);
 #define VOZKEY_SVC_UUID BT_UUID_128_ENCODE(0x59955853, 0x3d47, 0x4faa, 0xbe9a, 0x2a65ec739a65)
 #define REPORT_ID_KBD 0x01U
 #define REPORT_ID_MANDO 0x02U
+#define REPORT_ID_MEDIA 0x03U
 #define KBD_REPORT_LEN 8U
 #define KEY_GAP_MS 8
 
@@ -51,6 +53,7 @@ enum cmd_type {
 	CMD_KEY_COMBO = 0x0D,
 	CMD_HOST_ACTION = 0x0E,
 	CMD_MANDO = 0x0F,
+	CMD_MEDIA = 0x10,
 };
 
 enum special_key {
@@ -90,8 +93,16 @@ enum special_key {
 	0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x35, 0x09, 0x33, 0x09, 0x34, /* left X Y, triggers Z Rz, right Rx Ry */ \
 	0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x06, 0x81, 0x02, \
 	0xC0
-static const uint8_t report_map[] = {KBD_MAP, MANDO_MAP};
-static const uint8_t usb_kbd_map[] = {KBD_MAP};
+/* Media keys (report 3): one Consumer Control usage at a time. On USB it rides the keyboard's
+ * interface, after the keyboard collection, so the host still names the interface a keyboard. */
+#define MEDIA_MAP \
+	0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, /* Consumer, Consumer Control, Application */ \
+	0x85, REPORT_ID_MEDIA, \
+	0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF, 0x03, /* usages 0 to 0x3FF */ \
+	0x75, 0x10, 0x95, 0x01, 0x81, 0x00, \
+	0xC0
+static const uint8_t report_map[] = {KBD_MAP, MANDO_MAP, MEDIA_MAP};
+static const uint8_t usb_kbd_map[] = {KBD_MAP, MEDIA_MAP};
 static const uint8_t usb_mando_map[] = {MANDO_MAP};
 
 
@@ -593,6 +604,7 @@ struct typing_job {
 	uint8_t data[TEXT_RX_MAX];
 	bool is_key;
 	bool is_combo; /* data[0] slot or TARGET_BROADCAST, then (modifiers, HID key) per step */
+	bool is_media; /* data[0] slot or TARGET_BROADCAST, then the usage, little-endian */
 };
 
 K_MSGQ_DEFINE(typing_q, sizeof(struct typing_job), 2, 4);
@@ -672,6 +684,17 @@ static void deliver(struct bt_conn *conn, const struct slot *slot, const struct 
 		tap(conn, 0, special[job->data[0]]);
 		return;
 	}
+	if (job->is_media) {
+		uint8_t report[MEDIA_REPORT_LEN];
+
+		media_report((uint16_t)(job->data[1] | (job->data[2] << 8)), report);
+		send_hid(conn, REPORT_ID_MEDIA, report, MEDIA_REPORT_LEN);
+		k_msleep(KEY_GAP_MS);
+		media_report(0, report);
+		send_hid(conn, REPORT_ID_MEDIA, report, MEDIA_REPORT_LEN);
+		k_msleep(KEY_GAP_MS);
+		return;
+	}
 	if (job->is_combo) {
 		for (size_t i = 1; i + 1 < job->len; i += 2) {
 			tap(conn, job->data[i], job->data[i + 1]);
@@ -734,13 +757,14 @@ static void typing_thread(void *a, void *b, void *c)
 		int n = 0;
 
 		k_msgq_get(&typing_q, &job, K_FOREVER);
-		if (!job.is_combo || job.data[0] == TARGET_BROADCAST) {
+		bool targeted = (job.is_combo || job.is_media) && job.data[0] != TARGET_BROADCAST;
+
+		if (!targeted) {
 			wake_active_target();
 		}
 		k_mutex_lock(&tg_lock, K_FOREVER);
 		for (int i = 0; i <= USB_SLOT; i++) {
-			bool only = job.is_combo && job.data[0] != TARGET_BROADCAST;
-			bool wanted = only ? targets_index(job.data[0]) == i : targets_slot_gets_keys(&tg, i);
+			bool wanted = targeted ? targets_index(job.data[0]) == i : targets_slot_gets_keys(&tg, i);
 			bool up = i == USB_SLOT ? vk_usb_mounted() : slot_conn[i] != NULL;
 
 			if (up && wanted) {
@@ -865,6 +889,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		if (text_rx_push(&rx, p[1], &p[2], len - 2) == TEXT_RX_COMPLETE) {
 			job.is_key = false;
 			job.is_combo = false;
+			job.is_media = false;
 			job.len = rx.len;
 			memcpy(job.data, rx.buf, rx.len);
 			if (k_msgq_put(&typing_q, &job, K_NO_WAIT) != 0) {
@@ -979,6 +1004,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		}
 		job.is_key = true;
 		job.is_combo = false;
+		job.is_media = false;
 		job.len = 1;
 		job.data[0] = p[1];
 		k_msgq_put(&typing_q, &job, K_NO_WAIT);
@@ -995,6 +1021,7 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		}
 		job.is_key = false;
 		job.is_combo = true;
+		job.is_media = false;
 		job.len = len - 1;
 		memcpy(job.data, &p[1], len - 1);
 		k_msgq_put(&typing_q, &job, K_NO_WAIT);
@@ -1012,6 +1039,22 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
 		}
 		mando_set(slot, report);
+		return len;
+	}
+	case CMD_MEDIA: { /* target, then a Consumer Control usage */
+		uint8_t target;
+		uint16_t usage;
+
+		if (!media_parse(&p[1], len - 1, &target, &usage) ||
+		    (targets_index(target) == NO_SLOT && target != TARGET_BROADCAST)) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		job.is_key = false;
+		job.is_combo = false;
+		job.is_media = true;
+		job.len = 3;
+		memcpy(job.data, &p[1], 3);
+		k_msgq_put(&typing_q, &job, K_NO_WAIT);
 		return len;
 	}
 	default:
@@ -1423,7 +1466,7 @@ static const struct bt_hids_register_param hids_param = {
 	.flags = BT_HIDS_INFO_FLAG_REMOTE_WAKE | BT_HIDS_INFO_FLAG_NORMALLY_CONNECTABLE,
 	.report_map = report_map,
 	.report_map_len = sizeof(report_map),
-	.input_report_ids = {REPORT_ID_KBD, REPORT_ID_MANDO},
+	.input_report_ids = {REPORT_ID_KBD, REPORT_ID_MANDO, REPORT_ID_MEDIA},
 	.output_report_ids = {REPORT_ID_KBD},
 	.cb = &hids_cb,
 };
