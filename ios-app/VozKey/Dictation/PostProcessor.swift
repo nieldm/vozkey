@@ -67,10 +67,11 @@ final class PostProcessor {
     var isDefaultPrompt: Bool { customPrompt == nil }
     var isDefaultAnswerPrompt: Bool { customAnswerPrompt == nil }
 
-    init(storage: any SettingsStorage = UserDefaultsStorage.app,
+    init(storage: any SettingsStorage = UserDefaultsStorage.app, external: ExternalModel = .shared,
          inFront: @escaping () -> Bool = { UIApplication.shared.applicationState == .active }) {
         self.storage = storage
         self.inFront = inFront
+        self.external = external
         enabled = storage[Self.enabledKey]
         vocabulary = storage[Self.vocabularyKey]
         model = storage[Self.modelKey]
@@ -82,14 +83,18 @@ final class PostProcessor {
 
     private let storage: any SettingsStorage
     private let inFront: () -> Bool
+    private let external: ExternalModel
 
     /// The model that can run now. iOS refuses the GPU to an app in the background, and MLX answers
     /// that by ending the app: there, Apple's model, which runs in the system, takes over.
-    var runnable: PolishModel { model == .apple || inFront() ? model : .apple }
+    var runnable: PolishModel { !model.needsGPU || inFront() ? model : .apple }
 
     /// Why the model cannot run, or nil when it can.
     var unavailableReason: String? {
         let model = runnable
+        if model == .external {
+            return external.isConfigured ? nil : String(localized: "Configura el modelo externo más abajo")
+        }
         guard model == .apple else {
             return Libraries.polish.folder(for: model) == nil ? String(localized: "Descarga \(model.name) más abajo") : nil
         }
@@ -175,7 +180,7 @@ final class PostProcessor {
 
     /// Call when dictation starts.
     func prewarm() {
-        guard enabled, unavailableReason == nil, ready == nil else { return }
+        guard enabled, runnable != .external, unavailableReason == nil, ready == nil else { return }
         let session = makeSession()
         try? withError { session.prewarm() }
         ready = session
@@ -185,14 +190,14 @@ final class PostProcessor {
 
     /// Loads the chosen local model in the background, so the first polish does not wait for it.
     func preload() async {
-        guard enabled, runnable != .apple, let folder = Libraries.polish.folder(for: model) else { return }
+        guard enabled, runnable.needsGPU, let folder = Libraries.polish.folder(for: model) else { return }
         await PolishModels.shared.preload(model, at: folder)
     }
 
-    func makeSession(instructions text: String? = nil) -> LanguageModelSession {
+    private func makeSession(instructions text: String? = nil) -> LanguageModelSession {
         let instructions = Instructions(text ?? instructions)
         let model = runnable
-        guard model != .apple, let folder = Libraries.polish.folder(for: model) else {
+        guard model.needsGPU, let folder = Libraries.polish.folder(for: model) else {
             return LanguageModelSession(instructions: instructions)
         }
         let language = PolishModels.shared.language(for: model, at: folder)
@@ -209,12 +214,37 @@ final class PostProcessor {
     }
 
     private func polish(_ text: String) async -> String? {
-        await Self.respond(to: text, in: takeSession(), within: runnable.timeout, onGPU: runnable != .apple)
+        if runnable == .external { return await reply(to: text, instructions: instructions, within: runnable.timeout) }
+        return await Self.respond(to: text, in: takeSession(), within: runnable.timeout, onGPU: runnable.needsGPU)
+    }
+
+    /// One question to the model that can run now, with its own instructions; nil when it is not
+    /// available, fails or takes longer than `timeout`.
+    func reply(to text: String, instructions: String, within timeout: Duration = PostProcessor.answerTimeout) async -> String? {
+        guard unavailableReason == nil else { return nil }
+        if runnable == .external { return await askExternal(text, instructions: instructions, within: timeout) }
+        let session = makeSession(instructions: instructions + runnable.instructionSuffix)
+        return await Self.respond(to: text, in: session, within: timeout, onGPU: runnable.needsGPU)
+    }
+
+    /// The request's own timeout counts from the last byte, so a server that trickles is cut off here.
+    private func askExternal(_ text: String, instructions: String, within timeout: Duration) async -> String? {
+        let external = external
+        return await withTaskGroup(of: String?.self) { group in
+            group.addTask { try? await external.reply(to: text, instructions: instructions, within: timeout) }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
     }
 
     /// The model's reply to `text`, or nil when it fails or takes longer than `timeout`.
     /// With `onGPU` it also gives up when the app leaves the front, before iOS takes the GPU away.
-    static func respond(to text: String, in session: LanguageModelSession, within timeout: Duration, onGPU: Bool) async -> String? {
+    private static func respond(to text: String, in session: LanguageModelSession, within timeout: Duration, onGPU: Bool) async -> String? {
         nonisolated(unsafe) let session = session
         return await withTaskGroup(of: String?.self) { group in
             group.addTask {

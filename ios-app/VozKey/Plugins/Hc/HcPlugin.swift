@@ -15,6 +15,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// «Instrucciones para agentes nuevos»; empty: the default text in the app's language.
     static let instructionsKey = StorageKey("newAgentInstructions", default: "")
     /// The folder the last new Agente started in.
+    static let preparesKey = StorageKey("newAgentPrepares", default: true)
+    static let briefPromptKey = StorageKey("newAgentBriefPrompt", default: "")
     static let lastFolderKey = StorageKey("newAgentFolder", default: "")
     /// A notice repeated by the same Agente within this time is only shown.
     static let repeatWindow: Duration = .seconds(60)
@@ -59,6 +61,10 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// «Nuevo agente».
     var createState: HcActionState = .idle
     var instructions = "" { didSet { context?.settings[Self.instructionsKey] = instructions } }
+    /// The Pulir model puts a long task in order before the Agente starts. See `HcBrief`.
+    var prepares = true { didSet { context?.settings[Self.preparesKey] = prepares } }
+    /// What the model is told for it; empty uses the default.
+    var briefPrompt = "" { didSet { context?.settings[Self.briefPromptKey] = briefPrompt } }
     var lastFolder = "" { didSet { context?.settings[Self.lastFolderKey] = lastFolder } }
     /// The terminal last spoken to, for «para el agente» and «lee la respuesta».
     private(set) var lastTerminal: String?
@@ -88,6 +94,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         notices = context.settings[Self.noticesKey]
         instructions = context.settings[Self.instructionsKey]
         lastFolder = context.settings[Self.lastFolderKey]
+        prepares = context.settings[Self.preparesKey]
+        briefPrompt = context.settings[Self.briefPromptKey]
         let center = NotificationCenter.default
         observers = [
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in

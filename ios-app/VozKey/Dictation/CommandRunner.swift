@@ -179,7 +179,8 @@ final class CommandRunner {
         }, reply: { [weak self] text in
             guard let self else { return }
             await replyInCall(text, listen: listen)
-        }, listen: listen, summarize: { await PostProcessor.shared.summary(of: $0) })
+        }, listen: listen, summarize: { await PostProcessor.shared.summary(of: $0) },
+           prepare: { await PostProcessor.shared.reply(to: $0, instructions: $1) })
     }
 
     /// A Llamada's answer never cuts the user off: it waits while something is being heard (up to

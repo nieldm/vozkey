@@ -11,14 +11,19 @@ import Tokenizers
 nonisolated enum PolishModel: String, DownloadableModel, Codable {
     case apple
     case qwen3Small = "qwen3-0.6b", gemma3 = "gemma3-1b", qwen3 = "qwen3-1.7b"
+    /// `ExternalModel`: on a server, not on the phone.
+    case external
 
     var id: Self { self }
-    var builtIn: Bool { self == .apple }
+    /// Nothing to download.
+    var builtIn: Bool { self == .apple || self == .external }
+    /// Runs on this app's GPU, which iOS takes away in the background.
+    var needsGPU: Bool { !builtIn }
 
     /// The Hugging Face repository with its weights.
     var repo: String {
         switch self {
-        case .apple: ""
+        case .apple, .external: ""
         case .qwen3Small: "mlx-community/Qwen3-0.6B-4bit"
         case .gemma3: "mlx-community/gemma-3-1b-it-qat-4bit"
         case .qwen3: "mlx-community/Qwen3-1.7B-4bit"
@@ -28,6 +33,7 @@ nonisolated enum PolishModel: String, DownloadableModel, Codable {
     var name: String {
         switch self {
         case .apple: "Apple"
+        case .external: String(localized: "Modelo externo")
         case .qwen3Small: "Qwen3 0.6B"
         case .gemma3: "Gemma 3 1B"
         case .qwen3: "Qwen3 1.7B"
@@ -38,6 +44,7 @@ nonisolated enum PolishModel: String, DownloadableModel, Codable {
     var detail: String {
         switch self {
         case .apple: String(localized: "Apple Intelligence, del sistema.")
+        case .external: String(localized: "En un servidor compatible con la API de OpenAI. El texto sale del iPhone.")
         case .qwen3Small: String(localized: "Unos 350 MB. El más rápido.")
         case .gemma3: String(localized: "Unos 700 MB.")
         case .qwen3: String(localized: "Unos 1 GB. El mejor en español de los tres.")

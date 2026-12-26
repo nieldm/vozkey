@@ -2257,6 +2257,230 @@
         }
       }
     },
+    "Falta la dirección o el nombre del modelo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta la dirección o el nombre del modelo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address or the model name is missing"
+          }
+        }
+      }
+    },
+    "El servidor respondió %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor respondió %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server answered %lld"
+          }
+        }
+      }
+    },
+    "El servidor no respondió como la API de OpenAI": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no respondió como la API de OpenAI"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not answer like the OpenAI API"
+          }
+        }
+      }
+    },
+    "Modelo externo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo externo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External model"
+          }
+        }
+      }
+    },
+    "En un servidor compatible con la API de OpenAI. El texto sale del iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un servidor compatible con la API de OpenAI. El texto sale del iPhone."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a server compatible with the OpenAI API. The text leaves the iPhone."
+          }
+        }
+      }
+    },
+    "Configura el modelo externo más abajo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura el modelo externo más abajo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up the external model below"
+          }
+        }
+      }
+    },
+    "Preparar el encargo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar el encargo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepare the brief"
+          }
+        }
+      }
+    },
+    "El modelo elegido en Pulir ordena lo que pides en objetivo, límites y entrega. Tus palabras van siempre debajo. Las tareas de menos de %lld palabras se envían tal cual.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo elegido en Pulir ordena lo que pides en objetivo, límites y entrega. Tus palabras van siempre debajo. Las tareas de menos de %lld palabras se envían tal cual."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model chosen in Polish puts what you ask in order: goal, limits and what to deliver. Your own words always go below. Tasks under %lld words are sent as they are."
+          }
+        }
+      }
+    },
+    "Lo que se le dice al modelo para escribir el encargo.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se le dice al modelo para escribir el encargo."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the model is told to write the brief."
+          }
+        }
+      }
+    },
+    "Nombre del modelo": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del modelo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model name"
+          }
+        }
+      }
+    },
+    "Clave de API (opcional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de API (opcional)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API key (optional)"
+          }
+        }
+      }
+    },
+    "Probar": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        }
+      }
+    },
+    "https://api.openai.com/v1": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://api.openai.com/v1"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://api.openai.com/v1"
+          }
+        }
+      }
+    },
+    "Vale cualquier servidor con la API de OpenAI: OpenAI, OpenRouter, Groq, o Ollama y LM Studio en tu Mac. Tu texto se envía a ese servidor. La clave se guarda en el Llavero de este iPhone, solo para esa dirección, y no va en las copias de seguridad.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vale cualquier servidor con la API de OpenAI: OpenAI, OpenRouter, Groq, o Ollama y LM Studio en tu Mac. Tu texto se envía a ese servidor. La clave se guarda en el Llavero de este iPhone, solo para esa dirección, y no va en las copias de seguridad."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any server with the OpenAI API works: OpenAI, OpenRouter, Groq, or Ollama and LM Studio on your Mac. Your text is sent to that server. The key is kept in this iPhone's Keychain, only for that address, and is left out of backups."
+          }
+        }
+      }
+    },
     "Escuchando…": {
       "localizations": {
         "es": {
@@ -3841,18 +4065,18 @@
         }
       }
     },
-    "Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión.": {
+    "Quita repeticiones y muletillas y arregla la puntuación. Con un modelo del iPhone, sin conexión.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión."
+            "value": "Quita repeticiones y muletillas y arregla la puntuación. Con un modelo del iPhone, sin conexión."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Removes repetitions and filler words and fixes punctuation on your iPhone, offline."
+            "value": "Removes repetitions and filler words and fixes punctuation. With a model on your iPhone, offline."
           }
         }
       }
@@ -3873,18 +4097,18 @@
         }
       }
     },
-    "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir.": {
+    "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si el modelo tarda más de 6 s, se envía el texto sin pulir.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir."
+            "value": "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si el modelo tarda más de 6 s, se envía el texto sin pulir."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen and Gemma are open models that run on iPhone. If they take longer than 6 seconds, the text is sent unpolished."
+            "value": "Qwen and Gemma are open models that run on iPhone. If the model takes longer than 6 seconds, the text is sent unpolished."
           }
         }
       }

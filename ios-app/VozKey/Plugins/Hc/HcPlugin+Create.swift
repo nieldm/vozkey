@@ -6,7 +6,20 @@ extension HcPlugin {
     /// The instructions new Agentes get: the saved ones, else the default in the app's language.
     var instructionsText: String {
         instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? (english ? HcNewAgent.englishInstructions : HcNewAgent.spanishInstructions) : instructions
+            ? defaultInstructions : instructions
+    }
+
+    var defaultInstructions: String { english ? HcNewAgent.englishInstructions : HcNewAgent.spanishInstructions }
+    var defaultBriefPrompt: String { english ? HcBrief.englishPrompt : HcBrief.spanishPrompt }
+
+    /// The Agente's first message for `task`: in order when it is long, as said otherwise or when the model fails.
+    func firstMessage(for task: String) async -> String {
+        let task = task.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard prepares, HcBrief.needsModel(task) else { return task }
+        createState = .running
+        context?.show(english ? "Preparing the brief…" : "Preparando el encargo…")
+        let prompt = briefPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? defaultBriefPrompt : briefPrompt
+        return HcBrief.message(await context?.prepare(task, instructions: prompt), task: task, english: english)
     }
 
     /// The Mac's folders where Agentes run, the last one used first.
@@ -62,6 +75,7 @@ extension HcPlugin {
             await answer(english ? "I don't know the folder \(said)" : "No conozco la carpeta \(said)")
         case .create(let folder, let task):
             do {
+                let task = await firstMessage(for: task)
                 let terminal = try await createAgent(in: folder ?? folders.first, task: task)
                 await startCall(terminal.address)
                 guard !task.isEmpty else { return true }

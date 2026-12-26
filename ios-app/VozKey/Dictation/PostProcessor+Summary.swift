@@ -36,8 +36,7 @@ extension PostProcessor {
     func summary(of text: String) async -> String? {
         guard unavailableReason == nil else { return nil }
         let english = DictationSettings.shared.language.promptsInEnglish
-        let session = makeSession(instructions: Self.summaryPrompt(english: english) + runnable.instructionSuffix)
-        let reply = await Self.respond(to: text, in: session, within: Self.answerTimeout, onGPU: runnable != .apple)?
+        let reply = await reply(to: text, instructions: Self.summaryPrompt(english: english))?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let summary = Self.dropThinking(reply ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return Self.isUsableSummary(summary) ? summary : nil

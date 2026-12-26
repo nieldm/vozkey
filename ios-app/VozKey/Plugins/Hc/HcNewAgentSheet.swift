@@ -39,6 +39,7 @@ struct HcNewAgentSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Crear") {
                         Task {
+                            let task = await plugin.firstMessage(for: task)
                             if (try? await plugin.createAgent(in: folder.isEmpty ? nil : folder, task: task)) != nil { dismiss() }
                         }
                     }
@@ -54,29 +55,63 @@ struct HcNewAgentSheet: View {
     }
 }
 
+/// A prompt of the plugin's with a way back to its own text, which is saved as empty so it follows the language.
+private struct HcPromptEditor: View {
+    @Binding var saved: String
+    let original: String
+    let note: LocalizedStringKey
+    let id: String
+    @State private var text = ""
+
+    var body: some View {
+        Section {
+            TextEditor(text: $text)
+                .frame(minHeight: 280)
+                .accessibilityIdentifier(id)
+        } footer: {
+            Text(note)
+        }
+        .onAppear { text = saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? original : saved }
+        .onDisappear { saved = text == original ? "" : text }
+        Section {
+            Button("Restaurar el texto original") { text = original }
+        }
+    }
+}
+
 /// «Instrucciones para agentes nuevos»: `{nombre}` and `{idioma}` are filled in when one starts.
 struct HcInstructionsView: View {
     @Bindable var plugin: HcPlugin
-    @State private var text = ""
+
+    var body: some View {
+        Form {
+            HcPromptEditor(saved: $plugin.instructions, original: plugin.defaultInstructions,
+                           note: "{nombre} es el nombre que VozKey le pone; {idioma}, el idioma del dictado.", id: "hcInstructions")
+        }
+        .navigationTitle("Instrucciones")
+    }
+}
+
+/// «Preparar el encargo»: whether the Pulir model orders a long task, and what it is told.
+struct HcBriefView: View {
+    @Bindable var plugin: HcPlugin
 
     var body: some View {
         Form {
             Section {
-                TextEditor(text: $text)
-                    .frame(minHeight: 320)
-                    .accessibilityIdentifier("hcInstructions")
+                Toggle("Preparar el encargo", isOn: $plugin.prepares)
+                    .accessibilityIdentifier("hcPrepares")
             } footer: {
-                Text("{nombre} es el nombre que VozKey le pone; {idioma}, el idioma del dictado.")
+                Text("""
+                    El modelo elegido en Pulir ordena lo que pides en objetivo, límites y entrega. Tus palabras van siempre debajo. \
+                    Las tareas de menos de \(HcBrief.minimumWords) palabras se envían tal cual.
+                    """)
             }
-            Section {
-                Button("Restaurar el texto original") { text = plugin.english ? HcNewAgent.englishInstructions : HcNewAgent.spanishInstructions }
+            if plugin.prepares {
+                HcPromptEditor(saved: $plugin.briefPrompt, original: plugin.defaultBriefPrompt,
+                               note: "Lo que se le dice al modelo para escribir el encargo.", id: "hcBriefPrompt")
             }
         }
-        .navigationTitle("Instrucciones")
-        .onAppear { text = plugin.instructionsText }
-        .onDisappear {
-            let original = plugin.english ? HcNewAgent.englishInstructions : HcNewAgent.spanishInstructions
-            plugin.instructions = text == original ? "" : text
-        }
+        .navigationTitle("Preparar el encargo")
     }
 }

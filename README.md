@@ -9,7 +9,7 @@ iPhone (dictado local) ──BLE──▶ nice!nano (Zephyr) ──BLE HID──
                                        └──USB HID──▶ 1 equipo por cable
 ```
 
-El reconocimiento de voz se hace en el iPhone, sin conexión. La placa recibe el texto, lo convierte en teclas según la distribución de cada destino y lo teclea.
+El reconocimiento de voz se hace en el iPhone, sin conexión. Pulir el texto también, salvo que elijas un modelo externo en Ajustes: entonces el texto va a ese servidor. La placa recibe el texto, lo convierte en teclas según la distribución de cada destino y lo teclea.
 
 ## Qué hace
 
