@@ -181,7 +181,7 @@ struct OpenAppsView: View {
             send(slot, HostAction(kind: .focusWindow, argument: "\(app.id)\t\(index)\t\(title)"), title)
         } label: {
             HStack(spacing: 12) {
-                Text(title.isEmpty ? "Ventana sin título" : title)
+                Text(title.isEmpty ? String(localized: "Ventana sin título") : title)
                     .font(theme.fonts.caption)
                     .foregroundStyle(title.isEmpty ? theme.palette.tertiaryText : theme.palette.secondaryText)
                     .lineLimit(1)

@@ -157,7 +157,7 @@ struct AbbreviationsListView: View {
                         AbbreviationEditor(item: $item)
                     } label: {
                         VStack(alignment: .leading) {
-                            Text(item.phrases.first.map { $0.isEmpty ? "Sin frase" : $0 } ?? "Sin frase")
+                            Text(item.phrases.first.map { $0.isEmpty ? String(localized: "Sin frase") : $0 } ?? String(localized: "Sin frase"))
                             Text(item.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
@@ -231,7 +231,7 @@ private struct AbbreviationEditor: View {
                     .autocorrectionDisabled()
             }
         }
-        .navigationTitle(item.phrases.first ?? "Abreviatura")
+        .navigationTitle(item.phrases.first ?? String(localized: "Abreviatura"))
     }
 }
 
@@ -248,8 +248,10 @@ struct VocabularyEditor: View {
                 .onDelete { words.remove(atOffsets: $0) }
                 Button("Añadir palabra", systemImage: "plus") { words.append("") }
             } footer: {
-                Text("Nombres, jerga o términos técnicos tal como quieres que se escriban. "
-                     + "Whisper los oye mientras transcribe, Parakeet y Whisper corrigen las palabras parecidas, y Pulir el dictado los usa al corregir.")
+                Text("""
+                    Nombres, jerga o términos técnicos tal como quieres que se escriban. \
+                    Whisper los oye mientras transcribe, Parakeet y Whisper corrigen las palabras parecidas, y Pulir el dictado los usa al corregir.
+                    """)
             }
         }
         .navigationTitle("Vocabulario")
@@ -264,8 +266,10 @@ struct PushToTalkView: View {
             Section {
                 Toggle("Push to talk desde el Mac o la Deck", isOn: $ptt.enabled)
             } footer: {
-                Text("Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. "
-                     + "Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPhone.")
+                Text("""
+                    Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. \
+                    Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPhone.
+                    """)
             }
         }
         .navigationTitle("Push to talk")

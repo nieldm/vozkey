@@ -32,8 +32,10 @@ private struct HcPluginView: View {
             }
             .accessibilityIdentifier("hcNotices")
         } footer: {
-            Text("«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. "
-                 + "Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio.")
+            Text("""
+                «Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. \
+                Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio.
+                """)
         }
         if plugin.connection != .notConfigured {
             Section {
@@ -90,7 +92,7 @@ private struct HcPluginView: View {
                         .accessibilityLabel("Choca con un hueco")
                         .accessibilityIdentifier("hcClash-\(agent.address)")
                 }
-                Text(stale ? "—" : HcSpeech.stateWord(agent.status?.state ?? "", english: false))
+                Text(stale ? "—" : HcSpeech.shownState(agent.status?.state ?? ""))
                     .foregroundStyle(.secondary)
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
             }

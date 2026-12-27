@@ -70,7 +70,7 @@ struct HistoryDetailSheet: View {
     private func clearedSection(_ cleared: String) -> some View {
         Section("Texto borrado") {
             Text(cleared).textSelection(.enabled).accessibilityIdentifier("historyClearedText")
-            actionButton(.resend, "Volver a enviar", "paperplane", id: "historyResendCleared") {
+            actionButton(.resend, String(localized: "Volver a enviar"), "paperplane", id: "historyResendCleared") {
                 try await link.send(text: cleared)
             }
             Button(copiedCleared ? "Copiado" : "Copiar", systemImage: copiedCleared ? "checkmark" : "doc.on.doc") {
@@ -89,21 +89,21 @@ struct HistoryDetailSheet: View {
     private func sendActions(_ entry: HistoryEntry) -> some View {
         if let command = entry.command {
             if command.canRepeat {
-                actionButton(.repeatCommand, "Repetir el comando", "arrow.clockwise", id: "historyRepeat") {
+                actionButton(.repeatCommand, String(localized: "Repetir el comando"), "arrow.clockwise", id: "historyRepeat") {
                     try await rerun(command, entry.target)
                 }
             } else {
                 Text("Este comando no se puede repetir.").foregroundStyle(.secondary)
             }
         } else {
-            actionButton(.resend, "Volver a enviar", "paperplane", id: "historyResend") {
+            actionButton(.resend, String(localized: "Volver a enviar"), "paperplane", id: "historyResend") {
                 try await link.send(text: entry.text)
                 store.mark(entry.id, sent: true)
             }
         }
         if entry.command?.canRepeat ?? true {
             ForEach(link.targets.filter(\.paired)) { target in
-                actionButton(.sendTo(target.id), "Enviar a \(target.title)", "arrow.right", id: "historySendTo-\(target.id)") {
+                actionButton(.sendTo(target.id), String(localized: "Enviar a \(target.title)"), "arrow.right", id: "historySendTo-\(target.id)") {
                     if let command = entry.command {
                         try await rerun(command, target.id)
                     } else {

@@ -13,8 +13,10 @@ struct SpeechModelSettingsView: View {
                 }
                 .accessibilityIdentifier("languagePicker")
             } footer: {
-                Text("Puedes mezclar palabras en inglés: al pulir se dejan tal cual. "
-                     + "En Automático, Parakeet y Whisper detectan el idioma de cada frase y Apple usa el del iPhone.")
+                Text("""
+                    Puedes mezclar palabras en inglés: al pulir se dejan tal cual. \
+                    En Automático, Parakeet y Whisper detectan el idioma de cada frase y Apple usa el del iPhone.
+                    """)
             }
             ForEach(SpeechModel.Family.allCases) { family in
                 Section {
@@ -30,8 +32,10 @@ struct SpeechModelSettingsView: View {
                     Text(family.rawValue)
                 } footer: {
                     if family == .whisper {
-                        Text("Todos corren en el iPhone. Parakeet y Whisper escriben cada frase al detectar una pausa. "
-                             + "Los tamaños son los que publican sus autores.")
+                        Text("""
+                            Todos corren en el iPhone. Parakeet y Whisper escriben cada frase al detectar una pausa. \
+                            Los tamaños son los que publican sus autores.
+                            """)
                     }
                 }
             }
@@ -47,8 +51,10 @@ struct SpeechModelSettingsView: View {
             } header: {
                 Text("Detección de voz")
             } footer: {
-                Text("Solo para Parakeet y Whisper, que escriben cada frase al detectar una pausa. "
-                     + "Súbela si no detecta tu voz; bájala si el ruido corta o alarga las frases.")
+                Text("""
+                    Solo para Parakeet y Whisper, que escriben cada frase al detectar una pausa. \
+                    Súbela si no detecta tu voz; bájala si el ruido corta o alarga las frases.
+                    """)
             }
             Section {
                 Toggle("Mostrar tiempo de respuesta", isOn: $settings.showLatency)

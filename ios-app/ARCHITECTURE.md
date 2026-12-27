@@ -31,7 +31,8 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 2. **Store.** `@Observable final class <Feature>Store` with `static let shared`. `init(storage: any SettingsStorage = UserDefaultsStorage.app)`, and it loads and saves through that `storage` with its `StorageKey`s. A changed format gets a new version (`StorageKey("…", version: 2, …)`) that migrates the old key with `migrating(from:as:)`. Tests pass an `InMemoryStorage`.
 3. **View file(s)** `<Feature>View.swift`, plus `<Thing>Editor.swift` once an editor passes ~200 lines. Views read stores and call runners.
 4. **One file, one concern.** Split a file when it passes ~300 lines or holds two features.
-5. **Tests** go in `VozKeyTests/<Feature>Tests.swift` and test models, stores and runners through their public API.
+5. **Size, not device.** A layout that depends on the space asks `ScreenLayout`, never the device idiom or a size class: iPad windows resize and the iPhone Duo folds with the screen open. Side margins come from `readableColumn()` or `systemMargins()`, not a fixed padding.
+6. **Tests** go in `VozKeyTests/<Feature>Tests.swift` and test models, stores and runners through their public API.
 
 ## Folders
 
@@ -43,7 +44,7 @@ VozKey/
   App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it)
   Board/       Protocol, VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
-  Design/      Theme
+  Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split)
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor, ExternalModel (a server with the OpenAI chat API, as a Pulir model),
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),

@@ -19,8 +19,10 @@ private struct SpotifyView: View {
 
     @ViewBuilder private var content: some View {
         if !plugin.auth.isConfigured {
-            Text("Esta compilación no tiene un client ID de Spotify. Crea una app en developer.spotify.com "
-                 + "con la URI de redirección \(SpotifyConfig.redirectURI) y pon su client ID en SPOTIFY_CLIENT_ID.")
+            Text("""
+                Esta compilación no tiene un client ID de Spotify. Crea una app en developer.spotify.com \
+                con la URI de redirección \(SpotifyConfig.redirectURI) y pon su client ID en SPOTIFY_CLIENT_ID.
+                """)
                 .font(.footnote)
                 .accessibilityIdentifier("spotifyNotConfigured")
         } else if plugin.loggedIn {

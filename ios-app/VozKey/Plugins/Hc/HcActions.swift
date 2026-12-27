@@ -13,7 +13,6 @@ enum HcProblem: Equatable {
     /// SSH and hc errors to a reason: the Mac refused the key, could not be reached, has another
     /// host key, has no `hc`, or anything else with its own description.
     static func from(_ error: Error) -> HcProblem {
-        if let problem = error as? HcProblem { return problem }
         if let error = error as? HcError {
             switch error {
             case .hostKeyChanged: return .hostKeyChanged

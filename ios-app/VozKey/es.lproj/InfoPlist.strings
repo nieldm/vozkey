@@ -8,8 +8,8 @@
 "NSBluetoothAlwaysUsageDescription" = "VozKey envía el texto dictado a la placa por Bluetooth.";
 
 /* Privacy - Microphone Usage Description */
-"NSMicrophoneUsageDescription" = "VozKey escucha tu voz para convertirla en texto en el iPhone.";
+"NSMicrophoneUsageDescription" = "VozKey escucha tu voz para convertirla en texto en este dispositivo.";
 
 /* Privacy - Speech Recognition Usage Description */
-"NSSpeechRecognitionUsageDescription" = "El dictado se procesa en el iPhone y no sale de él.";
+"NSSpeechRecognitionUsageDescription" = "El dictado se procesa en este dispositivo y no sale de él.";
 
