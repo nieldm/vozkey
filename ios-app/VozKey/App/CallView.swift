@@ -21,6 +21,37 @@ struct CallView: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
+            let split = ScreenLayout.splitsCall(geo.size)
+            let layout = split ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 16))
+            layout {
+                conversation
+                controls
+                    .frame(maxWidth: split ? 360 : ScreenLayout.controlsWidth)
+            }
+            .padding(.vertical)
+            .readableColumn(width: split ? .infinity : ScreenLayout.readableWidth)
+        }
+        .sheet(item: $reading) { line in
+            NavigationStack {
+                ScrollView {
+                    Text(line.detail ?? line.text)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                }
+                .navigationTitle(call?.title ?? "")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { reading = nil } }
+                }
+            }
+            .accessibilityIdentifier("callAnswerSheet")
+        }
+        .themedScreen()
+    }
+
+    private var conversation: some View {
         VStack(spacing: 16) {
             VStack(spacing: 4) {
                 Label(call?.title ?? "", systemImage: "phone.fill")
@@ -77,6 +108,11 @@ struct CallView: View {
                 }
             }
             .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var controls: some View {
+        VStack(spacing: 16) {
             if dictation.phase == .listening {
                 Text(dictation.transcript.isEmpty ? String(localized: "Escuchando…") : dictation.transcript)
                     .foregroundStyle(theme.palette.secondaryText)
@@ -113,24 +149,6 @@ struct CallView: View {
                 .multilineTextAlignment(.center)
                 .padding(.top, 4)
         }
-        .padding()
-        .sheet(item: $reading) { line in
-            NavigationStack {
-                ScrollView {
-                    Text(line.detail ?? line.text)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                }
-                .navigationTitle(call?.title ?? "")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { reading = nil } }
-                }
-            }
-            .accessibilityIdentifier("callAnswerSheet")
-        }
-        .themedScreen()
     }
 }
 

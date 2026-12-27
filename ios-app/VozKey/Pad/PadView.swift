@@ -52,7 +52,7 @@ struct PadView: View {
             }
         }
         .themedScreen()
-        .navigationTitle(pageIndex.map { store.pages[$0].name } ?? "Apps abiertas")
+        .navigationTitle(pageIndex.map { store.pages[$0].name } ?? String(localized: "Apps abiertas"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if pageIndex != nil {
@@ -61,7 +61,7 @@ struct PadView: View {
             }
             Menu {
                 Button("Nueva página", systemImage: "plus.rectangle.on.rectangle") {
-                    let new = PadPage(name: "Página \(store.pages.count + 1)", buttons: [])
+                    let new = PadPage(name: String(localized: "Página \(store.pages.count + 1)"), buttons: [])
                     store.pages.append(new)
                     page = new.id.uuidString
                     editing = true
@@ -161,12 +161,12 @@ private struct PadGrid: View {
                 }
                 if editing {
                     Button {
-                        let new = PadButton(title: "Nuevo", symbol: "square",
+                        let new = PadButton(title: String(localized: "Nuevo"), symbol: "square",
                                             action: .keys([KeyCombo(modifiers: 0, key: HIDKey.code("Enter"))]))
                         page.buttons.append(new)
                         edit(new.id)
                     } label: {
-                        PadTile(title: "Añadir", symbol: "plus", subtitle: nil, dashed: true)
+                        PadTile(title: String(localized: "Añadir"), symbol: "plus", subtitle: nil, dashed: true)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("padAdd")
@@ -174,7 +174,7 @@ private struct PadGrid: View {
             }
             .padding(.bottom, 40)
         }
-        .padding(.horizontal)
+        .systemMargins()
         .overlay {
             if page.buttons.isEmpty && !editing {
                 ContentUnavailableView("Página vacía", systemImage: "square.grid.2x2",

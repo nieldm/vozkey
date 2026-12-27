@@ -13,7 +13,7 @@ struct ShortcutsListView: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading) {
-                                Text(shortcut.phrase.isEmpty ? "Sin frase" : shortcut.phrase)
+                                Text(shortcut.phrase.isEmpty ? String(localized: "Sin frase") : shortcut.phrase)
                                 if shortcut.isAppSpecific, let app = shortcut.app {
                                     Text("Solo en \(app)").font(.caption).foregroundStyle(.secondary)
                                 }

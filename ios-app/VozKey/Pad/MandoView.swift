@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The whole Mando on screen, turned sideways: sticks, cross, face buttons, bumpers and
-/// triggers, all held through `MandoRunner` while touched. The app stays portrait, so the
-/// content is rotated rather than the window.
+/// The whole Mando on screen: sticks, cross, face buttons, bumpers and triggers, all held through
+/// `MandoRunner` while touched. On an iPhone the app stays portrait, so the content is turned
+/// sideways rather than the window; where it fits upright (iPad, an open iPhone Duo) it is not.
 struct MandoView: View {
     let link: VozKeyLink
     @Environment(\.dismiss) private var dismiss
@@ -11,12 +11,12 @@ struct MandoView: View {
 
     var body: some View {
         GeometryReader { geo in
+            let turned = ScreenLayout.turnsMando(geo.size)
             pad
-                .frame(width: geo.size.height, height: geo.size.width)
-                .rotationEffect(.degrees(90))
+                .frame(width: turned ? geo.size.height : geo.size.width, height: turned ? geo.size.width : geo.size.height)
+                .rotationEffect(.degrees(turned ? 90 : 0))
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
         }
-        .ignoresSafeArea()
         .background(theme.palette.background.ignoresSafeArea())
         .statusBarHidden()
         .onDisappear {
@@ -78,8 +78,8 @@ struct MandoView: View {
                 .disabled(slot == nil)
             }
         }
-        .padding(.horizontal, 44)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     /// Plays every input through `MandoSweep`, or stops the one playing.

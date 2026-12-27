@@ -68,7 +68,7 @@ struct TargetEditor: View {
     @ViewBuilder
     private func connection(_ t: P.Target) -> some View {
         Section {
-            LabeledContent("Estado", value: t.connected ? "Conectado" : "Dormido")
+            LabeledContent("Estado", value: t.connected ? String(localized: "Conectado") : String(localized: "Dormido"))
             if !t.connected {
                 Button("Despertar") { send(P.wake(slot: t.id)) }
                     .accessibilityIdentifier("wake-\(t.id)")

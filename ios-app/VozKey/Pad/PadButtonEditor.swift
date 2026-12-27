@@ -98,7 +98,7 @@ struct PadButtonEditor: View {
             }
             switch button.action {
             case .keys:
-                StepsSection(title: "Teclas", steps: Binding {
+                StepsSection(title: String(localized: "Teclas"), steps: Binding {
                     if case .keys(let s) = button.action { s } else { [] }
                 } set: { button.action = .keys($0) }, allowsText: true)
             case .media(let key):
@@ -152,7 +152,7 @@ struct PadButtonEditor: View {
                 Button("Borrar botón", role: .destructive, action: delete)
             }
         }
-        .navigationTitle(button.title.isEmpty ? "Botón" : button.title)
+        .navigationTitle(button.title.isEmpty ? String(localized: "Botón") : button.title)
     }
 
     @ViewBuilder

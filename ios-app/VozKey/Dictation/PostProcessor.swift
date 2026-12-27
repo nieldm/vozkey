@@ -215,7 +215,6 @@ final class PostProcessor {
     /// The model's reply to `text`, or nil when it fails or takes longer than `timeout`.
     /// With `onGPU` it also gives up when the app leaves the front, before iOS takes the GPU away.
     static func respond(to text: String, in session: LanguageModelSession, within timeout: Duration, onGPU: Bool) async -> String? {
-        nonisolated(unsafe) let session = session
         return await withTaskGroup(of: String?.self) { group in
             group.addTask {
                 let options = GenerationOptions(samplingMode: .greedy)

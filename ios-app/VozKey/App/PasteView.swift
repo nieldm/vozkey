@@ -49,7 +49,8 @@ struct PasteView: View {
             .disabled(text.isEmpty || link.state != .ready || link.sending)
             .accessibilityIdentifier("pasteSend")
         }
-        .padding()
+        .padding(.vertical)
+        .readableColumn()
         .themedScreen()
         .navigationTitle(title)
         .onAppear { if focusOnAppear { focused = true } }

@@ -9,17 +9,21 @@ final class CommandSound {
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)
     private lazy var tic: AVAudioPCMBuffer? = format.flatMap { Self.tone($0) }
 
-    /// Joins `engine` before it starts.
+    /// Joins `engine` before it starts. Without the sound the dictation still works, so a failure only leaves it out.
     func attach(to engine: AVAudioEngine) {
         guard player.engine == nil, let format else { return }
         engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
+        do {
+            try engine.connectNode(player, to: engine.mainMixerNode, format: format)
+        } catch {
+            engine.detach(player)
+        }
     }
 
     func play() {
         guard let tic, player.engine?.isRunning == true else { return }
         player.scheduleBuffer(tic, at: nil, options: .interrupts)
-        if !player.isPlaying { player.play() }
+        if !player.isPlaying { try? player.playAudio() }
     }
 
     /// 70 ms at 1.4 kHz, with a quick attack and a falling tail so it does not click.

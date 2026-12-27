@@ -27,6 +27,24 @@ struct ContentView: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
+            let panel = ScreenLayout.showsPanel(width: geo.size.width)
+            // Always the same stack, so folding an iPhone Duo or resizing a window keeps the open screen.
+            HStack(spacing: 0) {
+                dictationStack(panel: panel)
+                    .frame(width: panel ? ScreenLayout.dictationWidth(in: geo.size.width) : nil)
+                if panel {
+                    Divider().ignoresSafeArea()
+                    NavigationStack { PadView(link: link, store: PadStore.shared, runner: runner) }
+                }
+            }
+            .onChange(of: panel) { _, panel in if panel { path.removeAll { $0 == .pad } } }
+        }
+        .background(theme.palette.background.ignoresSafeArea())
+    }
+
+    /// The main screen and what opens from it. With the `panel` beside it, nothing here opens the panel.
+    private func dictationStack(panel: Bool) -> some View {
         NavigationStack(path: $path) {
             main
                 .navigationDestination(for: Screen.self) { screen in
@@ -48,7 +66,9 @@ struct ContentView: View {
                     // One menu on the left, so the target button on the right always fits.
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
-                            Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
+                            if !panel {
+                                Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
+                            }
                             Button("Mando", systemImage: "gamecontroller") { showingMando = true }
                             Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
                             Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
@@ -66,9 +86,11 @@ struct ContentView: View {
                         Button("Escribir", systemImage: "square.and.pencil") { writing = true }
                             .accessibilityIdentifier("writeButton")
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
-                            .accessibilityIdentifier("padButton")
+                    if !panel {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
+                                .accessibilityIdentifier("padButton")
+                        }
                     }
                 }
         }
@@ -118,8 +140,10 @@ struct ContentView: View {
 
             MicPadView(phase: dictation.phase, link: link, processing: runner.polishing, run: runQuick, toggle: toggle, cancel: cancel,
                        discard: discardHeard, canDiscard: !dictation.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .frame(maxWidth: ScreenLayout.controlsWidth)
         }
-        .padding()
+        .padding(.vertical)
+        .readableColumn()
         .themedScreen()
         .onReceive(NotificationCenter.default.publisher(for: DictateRequest.notification)) { _ in startFromIntent() }
         .onAppear {
@@ -250,7 +274,7 @@ struct ContentView: View {
         }
         do {
             try await runner.inOrder {
-                try await runner.perform(commands, text: message, to: target) { await report($0, done: $1) }
+                try await runner.perform(commands, text: message, to: target) { report($0, done: $1) }
             }
             return true
         } catch {
@@ -447,7 +471,7 @@ extension ContentView {
         Task {
             do {
                 try await ayudante.confirm { command in
-                    try await runner.inOrder { try await runner.perform([command], text: "") { await report($0, done: $1) } }
+                    try await runner.inOrder { try await runner.perform([command], text: "") { report($0, done: $1) } }
                 }
             } catch {
                 status = error.localizedDescription

@@ -39,9 +39,9 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>VozKey envía el texto dictado a la placa por Bluetooth.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>VozKey escucha tu voz para convertirla en texto en el iPhone.</string>
+	<string>VozKey escucha tu voz para convertirla en texto en este dispositivo.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>El dictado se procesa en el iPhone y no sale de él.</string>
+	<string>El dictado se procesa en este dispositivo y no sale de él.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>SpotifyClientID</key>
@@ -60,6 +60,13 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>

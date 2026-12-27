@@ -53,7 +53,7 @@ struct ShortcutEditor: View {
                     }
                 }
             } else {
-                PasosSection(title: "Todos los destinos", steps: $shortcut.steps)
+                PasosSection(title: String(localized: "Todos los destinos"), steps: $shortcut.steps)
                 ForEach(slots, id: \.id) { t in
                     Section {
                         Toggle("Variante propia para \(t.label)", isOn: variantEnabled(t.id))
@@ -64,7 +64,7 @@ struct ShortcutEditor: View {
                 }
             }
         }
-        .navigationTitle(shortcut.phrase.isEmpty ? "Atajo" : shortcut.phrase)
+        .navigationTitle(shortcut.phrase.isEmpty ? String(localized: "Atajo") : shortcut.phrase)
     }
 
     private func variantEnabled(_ id: UInt8) -> Binding<Bool> {
@@ -133,7 +133,7 @@ private struct ComboEditor: View {
             HStack(spacing: 6) {
                 modifier("⌃", "Ctrl", KeyCombo.ctrl)
                 modifier("⌥", "Alt", KeyCombo.alt)
-                modifier("⇧", "Mayús", KeyCombo.shift)
+                modifier("⇧", String(localized: "Mayús"), KeyCombo.shift)
                 modifier("⌘", "Cmd", KeyCombo.gui)
             }
             Picker("Tecla", selection: $combo.key) {

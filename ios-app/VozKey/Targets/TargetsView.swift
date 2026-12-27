@@ -24,9 +24,9 @@ struct TargetsView: View {
             } else {
                 Section("Escribir en") {
                     choice(P.broadcastTarget) {
-                        TargetRowLabel(icon: "", title: "Todos los conectados",
-                                       detail: switcher.pending == P.broadcastTarget ? "Cambiando…"
-                                           : "Lo que dictes llega a cada equipo conectado", connected: nil)
+                        TargetRowLabel(icon: "", title: String(localized: "Todos los conectados"),
+                                       detail: switcher.pending == P.broadcastTarget ? String(localized: "Cambiando…")
+                                           : String(localized: "Lo que dictes llega a cada equipo conectado"), connected: nil)
                     }
                     if let message = switchMessage {
                         Label(message, systemImage: "exclamationmark.triangle")
