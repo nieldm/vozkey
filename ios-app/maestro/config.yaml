@@ -7,3 +7,4 @@ flows:
   - simulated-board.yaml
   - plugins.yaml
   - spoken-reply.yaml
+  - external-model.yaml

@@ -37,18 +37,20 @@ struct HistoryDetailSheet: View {
             Section {
                 Text(entry.text).textSelection(.enabled).accessibilityIdentifier("historyDetailText")
                 LabeledContent("Hora") { Text(entry.date, format: .dateTime.day().month().year().hour().minute()) }
-                LabeledContent("Tipo", value: entry.command == nil ? String(localized: "Dictado") : String(localized: "Comando"))
+                LabeledContent("Tipo", value: entry.ayudante == true ? "VozKey"
+                    : entry.command == nil ? String(localized: "Dictado") : String(localized: "Comando"))
                     .accessibilityIdentifier("historyDetailKind")
                 LabeledContent("Destino", value: entry.target.map { HistoryView.targetTitle($0, link) }
                     ?? String(localized: "El activo"))
                 if let error = entry.error { LabeledContent("Error", value: error) }
             }
             if let cleared = entry.cleared { clearedSection(cleared) }
-            Section { sendActions(entry) }
+            // A step of the Ayudante is a description, not a text to type.
+            if entry.ayudante != true { Section { sendActions(entry) } }
             Section {
                 Button(copied ? "Copiado" : "Copiar", systemImage: copied ? "checkmark" : "doc.on.doc") { copy(entry) }
                     .accessibilityIdentifier("historyCopy")
-                if entry.command == nil {
+                if entry.command == nil, entry.ayudante != true {
                     Button("Corregir", systemImage: "character.cursor.ibeam") { correcting = true }
                         .accessibilityIdentifier("historyCorrect")
                 }

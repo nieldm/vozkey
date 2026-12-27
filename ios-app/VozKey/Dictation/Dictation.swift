@@ -110,6 +110,12 @@ final class Dictation {
         return text
     }
 
+    /// The user's words plus the Ayudante's name, so «VozKey, …» is heard as one word.
+    private var vocabulary: [String] {
+        let words = PostProcessor.shared.vocabulary
+        return words.contains("VozKey") ? words : words + ["VozKey"]
+    }
+
     /// Streams the mic to SpeechAnalyzer, which shows volatile text while you speak.
     private func startApple() async throws {
         let transcriber = DictationTranscriber(locale: DictationSettings.shared.language.locale, preset: .progressiveShortDictation)
@@ -129,6 +135,9 @@ final class Dictation {
         try Self.installTap(on: input, converter: converter, continuation: continuation, level: levelSink)
 
         let analyzer = SpeechAnalyzer(modules: [transcriber])
+        let context = AnalysisContext()
+        context.contextualStrings[.general] = vocabulary
+        try await analyzer.setContext(context)
         self.analyzer = analyzer
         resultsTask = Task { [weak self] in
             do {
@@ -177,9 +186,7 @@ final class Dictation {
         }
         let overNoise = DictationSettings.shared.overNoise
         let language = DictationSettings.shared.language.code
-        // The Ayudante's name, so «VozKey, …» is heard as one word.
-        let vocabulary = PostProcessor.shared.vocabulary.contains("VozKey") ? PostProcessor.shared.vocabulary
-            : PostProcessor.shared.vocabulary + ["VozKey"]
+        let vocabulary = vocabulary
         let (chunks, continuation) = AsyncStream<[Float]>.makeStream()
         samplesContinuation = continuation
         samplesTask = Task { [weak self] in

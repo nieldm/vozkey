@@ -36,8 +36,30 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>100.64.0.0/10</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>ts.net</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>VozKey envía el texto dictado a la placa por Bluetooth.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>VozKey se conecta a tu Mac para hablar con los Agentes y, si lo eliges, con un modelo externo.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>VozKey escucha tu voz para convertirla en texto en este dispositivo.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

@@ -14,7 +14,7 @@ struct PolishSettingsView: View {
                     Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
             } footer: {
-                Text("Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión.")
+                Text("Quita repeticiones y muletillas y arregla la puntuación. Con un modelo del iPhone, sin conexión.")
             }
             Section {
                 ForEach(PolishModel.allCases) { model in
@@ -28,8 +28,9 @@ struct PolishSettingsView: View {
             } header: {
                 Text("Modelo")
             } footer: {
-                Text("Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir.")
+                Text("Qwen y Gemma son modelos abiertos que corren en el iPhone. Si el modelo tarda más de 6 s, se envía el texto sin pulir.")
             }
+            if postProcessor.model == .external { ExternalModelSection() }
             if postProcessor.enabled {
                 Section {
                     NavigationLink {

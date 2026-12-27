@@ -17,6 +17,8 @@ struct TranscriptView: View {
     @ViewBuilder private func row(_ entry: HistoryEntry) -> some View {
         if entry.command != nil {
             Label(entry.text, systemImage: "command")
+        } else if entry.ayudante == true {
+            Label(entry.text, systemImage: "sparkles")
         } else {
             Text(entry.text)
         }

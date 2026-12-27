@@ -16,6 +16,8 @@ struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
     var target: UInt8?
     /// What a «VozKey borrar» discarded, to copy or send it later. nil in entries saved before #60.
     var cleared: String?
+    /// Something the Ayudante did with a Herramienta. nil in entries saved before #70.
+    var ayudante: Bool?
 }
 
 /// Kept on the phone only, in a file of its own that each change appends to. Newest first.
@@ -66,6 +68,11 @@ final class HistoryStore {
         let cleared = cleared?.trimmingCharacters(in: .whitespacesAndNewlines)
         save(.put(HistoryEntry(text: command.phrase(), state: error == nil ? .sent : .failed,
                                error: error, command: command, target: target, cleared: cleared?.isEmpty == false ? cleared : nil)))
+    }
+
+    /// A step of the Ayudante that already ran: done, or failed with `error`.
+    func record(step: String, error: String?) {
+        save(.put(HistoryEntry(text: step, state: error == nil ? .sent : .failed, error: error, ayudante: true)))
     }
 
     func mark(_ id: UUID?, sent: Bool, error: String? = nil) {

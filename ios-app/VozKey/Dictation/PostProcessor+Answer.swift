@@ -15,8 +15,7 @@ extension PostProcessor {
         let start = ContinuousClock.now
         let used = runnable
         let language = DictationSettings.shared.language
-        let session = makeSession(instructions: language.instructions(from: answerPrompt) + runnable.instructionSuffix)
-        let reply = await Self.respond(to: question, in: session, within: Self.answerTimeout, onGPU: runnable != .apple)
+        let reply = await reply(to: question, instructions: language.instructions(from: answerPrompt))
         lastRun = (used, ContinuousClock.now - start)
         return reply?.isEmpty == false ? reply : nil
     }

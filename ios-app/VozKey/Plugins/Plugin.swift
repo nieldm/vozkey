@@ -108,6 +108,8 @@ struct PluginContext {
     func listen() async { await outputs().listen() }
     /// A long text in one or two spoken sentences, by the Pulir model; nil when it cannot.
     func summarize(_ text: String) async -> String? { await outputs().summarize(text) }
+    /// What was said, turned by the Pulir model into what a command needs, as `instructions` tell it; nil when it cannot.
+    func prepare(_ text: String, instructions: String) async -> String? { await outputs().prepare(text, instructions) }
     /// Shows `text` on the status line of the main screen.
     func show(_ text: String) { outputs().show(text) }
     /// The dictation language, for answers said in it.
@@ -130,4 +132,5 @@ struct PluginOutputs {
     var reply: (String) async -> Void = { _ in }
     var listen: () async -> Void = {}
     var summarize: (String) async -> String? = { _ in nil }
+    var prepare: (String, String) async -> String? = { _, _ in nil }
 }

@@ -7,17 +7,52 @@ protocol AyudanteModel: AnyObject {
     var unavailableReason: String? { get }
     /// The model's raw reply, or nil when it fails or takes too long.
     func reply(to question: String, instructions: String) async -> String?
+    /// It can call Herramientas; otherwise it only answers and proposes one command.
+    var usesTools: Bool { get }
+    /// Answers after calling the `tools` it needs through `call`.
+    func reply(to question: String, instructions: String, tools: [AppTool],
+               call: @escaping @MainActor @Sendable (String, [String: String]) async -> String) async throws -> String
 }
 
-/// The Pulir model of `PostProcessor`, with the time of a «procesa» answer.
+extension AyudanteModel {
+    var usesTools: Bool { false }
+    func reply(to question: String, instructions: String, tools: [AppTool],
+               call: @escaping @MainActor @Sendable (String, [String: String]) async -> String) async throws -> String { "" }
+}
+
+/// The model chosen for the Ayudante, run by `PostProcessor`, with the time of a «procesa» answer.
 final class PolishAyudanteModel: AyudanteModel {
-    var unavailableReason: String? { PostProcessor.shared.unavailableReason }
+    private var model: PolishModel { AyudanteSettings.shared.model ?? PostProcessor.shared.model }
+    var unavailableReason: String? { PostProcessor.shared.unavailableReason(for: model) }
+    /// The models on this app's GPU are too small to be trusted with a keyboard until tried.
+    var usesTools: Bool { AyudanteSettings.shared.usesTools && !model.needsGPU }
 
     func reply(to question: String, instructions: String) async -> String? {
-        let post = PostProcessor.shared
-        let session = post.makeSession(instructions: instructions + post.runnable.instructionSuffix)
-        return await PostProcessor.respond(to: question, in: session, within: PostProcessor.answerTimeout,
-                                           onGPU: post.runnable != .apple)
+        await PostProcessor.shared.reply(to: question, instructions: instructions, with: model)
+    }
+
+    func reply(to question: String, instructions: String, tools: [AppTool],
+               call: @escaping @MainActor @Sendable (String, [String: String]) async -> String) async throws -> String {
+        try await PostProcessor.shared.reply(to: question, instructions: instructions, with: model, tools: tools, call: call)
+    }
+}
+
+/// What the user chose for the Ayudante.
+@Observable
+final class AyudanteSettings {
+    static let shared = AyudanteSettings()
+    private static let modelKey = StorageKey<PolishModel?>("VozKeyAyudanteModel", default: nil)
+    private static let toolsKey = StorageKey("VozKeyAyudanteTools", default: true)
+
+    /// nil: the same as Pulir.
+    var model: PolishModel? { didSet { storage[Self.modelKey] = model } }
+    var usesTools: Bool { didSet { storage[Self.toolsKey] = usesTools } }
+    @ObservationIgnored private let storage: any SettingsStorage
+
+    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+        self.storage = storage
+        model = storage[Self.modelKey]
+        usesTools = storage[Self.toolsKey]
     }
 }
 
@@ -41,6 +76,17 @@ final class Ayudante {
     private(set) var thinking = false
 
     @ObservationIgnored var model: any AyudanteModel
+
+    // The request in course, see Ayudante+Tools.
+    /// What it has done for the last request; the card shows it.
+    var steps: [AyudanteStep] = []
+    /// A step that waits for «sí» or «no».
+    var asking: String?
+    var running: Bool { run != nil }
+    var run: AyudanteRun?
+    @ObservationIgnored var answerAsked: ((Bool) -> Void)?
+    @ObservationIgnored var endRun: (() -> Void)?
+    @ObservationIgnored var memory = AyudanteMemory()
 
     init(model: any AyudanteModel = PolishAyudanteModel()) {
         self.model = model
@@ -76,7 +122,12 @@ final class Ayudante {
         try await run(command)
     }
 
-    func cancel() { pending = nil }
+    func cancel() {
+        pending = nil
+        steps = []
+    }
+
+    func show(_ proposal: AyudanteProposal?) { pending = proposal }
 
     // MARK: Parsing
 
@@ -170,7 +221,9 @@ final class Ayudante {
     /// «VozKey» as speech recognition writes it; the default phrases of «Preguntar a VozKey»,
     /// which the user edits in Ajustes › Comandos de voz.
     static let defaultNames = ["vozkey", "voz key", "vos key", "boskey", "voskey", "bozkey", "boz key", "voz qui", "vozqui",
-                               "boski", "voski", "bosky", "vosky", "bosqui", "vosqui", "voice key"]
+                               "boski", "voski", "bosky", "vosky", "bosqui", "vosqui", "voice key",
+                               // Apple's recognizer, in Spanish and in English.
+                               "bosque", "vaky"]
 
     /// The question after a leading «VozKey» (one of the `.helper` phrases), trimmed; empty when nothing
     /// follows the name; nil when the text does not start with it. Only at the start: «le dije a VozKey…» is dictation.

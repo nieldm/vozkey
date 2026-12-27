@@ -45,6 +45,8 @@ private struct HcPluginView: View {
                     .sheet(isPresented: $creating) { HcNewAgentSheet(plugin: plugin) }
                 NavigationLink("Instrucciones para agentes nuevos") { HcInstructionsView(plugin: plugin) }
                     .accessibilityIdentifier("hcInstructionsRow")
+                NavigationLink("Preparar el encargo") { HcBriefView(plugin: plugin) }
+                    .accessibilityIdentifier("hcBriefRow")
             }
         }
         if plugin.connection == .notConfigured {

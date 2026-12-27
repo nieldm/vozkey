@@ -1,0 +1,37 @@
+# «Modelo externo» in Pulir el dictado: choosing it shows the server, the model and the key; Probar needs the first two.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Pulir el dictado"
+- tapOn: "Pulir el dictado"
+- scrollUntilVisible:
+    element: "Modelo externo"
+- tapOn: "Modelo externo"
+- scrollUntilVisible:
+    element:
+      id: externalTest
+- assertVisible:
+    id: externalTest
+    enabled: false
+- tapOn:
+    id: externalAddress
+- inputText: "localhost:18434"
+- pressKey: Enter
+- tapOn:
+    id: externalName
+- inputText: "tiny"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: externalTest
+- assertVisible:
+    id: externalTest
+    enabled: true

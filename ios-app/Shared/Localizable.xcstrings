@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    " en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " en %@"
+          }
+        }
+      }
+    },
+    "¿%@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿%@?"
+          }
+        }
+      }
+    },
     "¿Borrar %@?" : {
       "localizations" : {
         "en" : {
@@ -173,6 +205,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«cambiar a» y el destino: un nombre, «hueco 2», «todos» o «usb»"
+          }
+        }
+      }
+    },
+    "«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“When they need you”: an Agent is waiting for your answer or had an error. With “All,” also when it finishes. Other notices appear in the status line; in a Call, every change is followed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio."
+          }
+        }
+      }
+    },
+    "«dile a %@» va al hueco «%@» de la placa. Con otro nombre para la voz se evita; «dile al agente %@» siempre llega al Agente." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“tell %1$@” goes to the board's slot “%2$@.” Another voice name avoids this; “tell agent %3$@” always reaches the Agent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«dile a %1$@» va al hueco «%2$@» de la placa. Con otro nombre para la voz se evita; «dile al agente %3$@» siempre llega al Agente."
           }
         }
       }
@@ -541,6 +605,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abreviaturas"
+          }
+        }
+      }
+    },
+    "Abrir %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir %@"
           }
         }
       }
@@ -1249,6 +1329,22 @@
         }
       }
     },
+    "Ayudante" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helper"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayudante"
+          }
+        }
+      }
+    },
     "Bajar volumen" : {
       "localizations" : {
         "en" : {
@@ -1617,6 +1713,22 @@
         }
       }
     },
+    "Cambiar a %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a %@"
+          }
+        }
+      }
+    },
     "Cambiar a app" : {
       "localizations" : {
         "en" : {
@@ -1902,6 +2014,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choca con un hueco"
+          }
+        }
+      }
+    },
+    "Clave de API (opcional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API (opcional)"
           }
         }
       }
@@ -2267,6 +2395,22 @@
         }
       }
     },
+    "Configura el modelo externo más abajo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up the external model below"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura el modelo externo más abajo"
+          }
+        }
+      }
+    },
     "Configurar conexión" : {
       "localizations" : {
         "en" : {
@@ -2279,6 +2423,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configurar conexión"
+          }
+        }
+      }
+    },
+    "Contratar un agente: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hire an agent: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contratar un agente: %@"
           }
         }
       }
@@ -2571,22 +2731,6 @@
         }
       }
     },
-    "«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“When they need you”: an Agent is waiting for your answer or had an error. With “All,” also when it finishes. Other notices appear in the status line; in a Call, every change is followed."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio."
-          }
-        }
-      }
-    },
     "Cuatro cuadrados por lado" : {
       "localizations" : {
         "en" : {
@@ -2631,6 +2775,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Da igual las mayúsculas, los acentos y la puntuación. Añade variantes por si el dictado lo escribe distinto."
+          }
+        }
+      }
+    },
+    "De acuerdo, no lo hago." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK, I won't."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De acuerdo, no lo hago."
+          }
+        }
+      }
+    },
+    "Decirle a %@: «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell %@: “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decirle a %@: «%@»"
           }
         }
       }
@@ -3068,6 +3244,38 @@
         }
       }
     },
+    "Detener" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener"
+          }
+        }
+      }
+    },
+    "Detenido." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenido."
+          }
+        }
+      }
+    },
     "Di «%@»." : {
       "localizations" : {
         "en" : {
@@ -3096,6 +3304,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Di «más detalle» para oír la respuesta entera y «colgar» para terminar."
+          }
+        }
+      }
+    },
+    "Di «VozKey» y lo que quieres. Un modelo externo entiende mejor las peticiones de varios pasos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say “VozKey” and what you want. An external model understands requests with several steps better."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di «VozKey» y lo que quieres. Un modelo externo entiende mejor las peticiones de varios pasos."
           }
         }
       }
@@ -3208,22 +3432,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dictar en VozKey"
-          }
-        }
-      }
-    },
-    "«dile a %@» va al hueco «%@» de la placa. Con otro nombre para la voz se evita; «dile al agente %@» siempre llega al Agente." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“tell %1$@” goes to the board's slot “%2$@.” Another voice name avoids this; “tell agent %3$@” always reaches the Agent."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«dile a %1$@» va al hueco «%2$@» de la placa. Con otro nombre para la voz se evita; «dile al agente %3$@» siempre llega al Agente."
           }
         }
       }
@@ -3452,6 +3660,22 @@
         }
       }
     },
+    "Ejecutar «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecutar «%@»"
+          }
+        }
+      }
+    },
     "Ejecutar atajo o comando" : {
       "localizations" : {
         "en" : {
@@ -3668,6 +3892,38 @@
         }
       }
     },
+    "El mismo de Pulir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as Polish"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mismo de Pulir"
+          }
+        }
+      }
+    },
+    "El modelo elegido en Pulir ordena lo que pides en objetivo, límites y entrega. Tus palabras van siempre debajo. Las tareas de menos de %lld palabras se envían tal cual." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model chosen in Polish puts what you ask in order: goal, limits and what to deliver. Your own words always go below. Tasks under %lld words are sent as they are."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo elegido en Pulir ordena lo que pides en objetivo, límites y entrega. Tus palabras van siempre debajo. Las tareas de menos de %lld palabras se envían tal cual."
+          }
+        }
+      }
+    },
     "El modelo no está disponible" : {
       "localizations" : {
         "en" : {
@@ -3696,6 +3952,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El modelo no respondió a tiempo."
+          }
+        }
+      }
+    },
+    "El modelo no terminó de responder. Pasos hechos: %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model did not finish answering. Steps done: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo no terminó de responder. Pasos hechos: %lld."
           }
         }
       }
@@ -3744,6 +4016,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El ordenador no respondió. ¿Está abierta la app de VozKey?"
+          }
+        }
+      }
+    },
+    "El servidor no respondió como la API de OpenAI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server did not answer like the OpenAI API"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no respondió como la API de OpenAI"
+          }
+        }
+      }
+    },
+    "El servidor respondió %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server answered %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor respondió %lld"
           }
         }
       }
@@ -3888,6 +4192,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En reposo"
+          }
+        }
+      }
+    },
+    "En un servidor compatible con la API de OpenAI. El texto sale del iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On a server compatible with the OpenAI API. The text leaves the iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On a server compatible with the OpenAI API. The text leaves the iPhone."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En un servidor compatible con la API de OpenAI. El texto sale del iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En un servidor compatible con la API de OpenAI. El texto sale del iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -4150,6 +4494,22 @@
         }
       }
     },
+    "Escribe, pulsa teclas, abre apps, usa tus Atajos y plugins y contrata agentes. Pregunta antes de ejecutar un comando, parar un agente o pulsar Intro tras escribir. Con un modelo externo, los nombres de tus apps y ventanas y lo que dicen los agentes también van a ese servidor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It types, presses keys, opens apps, uses your shortcuts and plugins and hires agents. It asks before running a command, stopping an agent or pressing Enter after typing. With an external model, the names of your apps and windows and what the agents say also go to that server."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe, pulsa teclas, abre apps, usa tus Atajos y plugins y contrata agentes. Pregunta antes de ejecutar un comando, parar un agente o pulsar Intro tras escribir. Con un modelo externo, los nombres de tus apps y ventanas y lo que dicen los agentes también van a ese servidor."
+          }
+        }
+      }
+    },
     "Escribir" : {
       "localizations" : {
         "en" : {
@@ -4162,6 +4522,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escribir"
+          }
+        }
+      }
+    },
+    "Escribir «%@»" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir «%@»"
           }
         }
       }
@@ -4486,6 +4862,22 @@
         }
       }
     },
+    "Falló «%@»: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” failed: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló «%@»: %@."
+          }
+        }
+      }
+    },
     "Falta el Mac de hc en Ajustes > Plugins" : {
       "localizations" : {
         "en" : {
@@ -4530,6 +4922,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falta la característica command"
+          }
+        }
+      }
+    },
+    "Falta la dirección o el nombre del modelo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The address or the model name is missing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta la dirección o el nombre del modelo"
           }
         }
       }
@@ -4918,6 +5326,22 @@
         }
       }
     },
+    "https://api.openai.com/v1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.openai.com/v1"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.openai.com/v1"
+          }
+        }
+      }
+    },
     "Hueco" : {
       "localizations" : {
         "en" : {
@@ -4930,6 +5354,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hueco"
+          }
+        }
+      }
+    },
+    "hueco %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "slot %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hueco %lld"
           }
         }
       }
@@ -5470,6 +5910,22 @@
         }
       }
     },
+    "Leer a %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer a %@"
+          }
+        }
+      }
+    },
     "Leer su última respuesta" : {
       "localizations" : {
         "en" : {
@@ -5642,6 +6098,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que se escribe"
+          }
+        }
+      }
+    },
+    "Lo que se le dice al modelo para escribir el encargo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the model is told to write the brief."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que se le dice al modelo para escribir el encargo."
           }
         }
       }
@@ -5942,6 +6414,22 @@
         }
       }
     },
+    "Mirar los ordenadores" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look at the computers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mirar los ordenadores"
+          }
+        }
+      }
+    },
     "Modelo" : {
       "localizations" : {
         "en" : {
@@ -5970,6 +6458,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelo de voz"
+          }
+        }
+      }
+    },
+    "Modelo externo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "External model"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelo externo"
           }
         }
       }
@@ -6390,6 +6894,22 @@
         }
       }
     },
+    "no se pudo ejecutar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it could not run"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no se pudo ejecutar"
+          }
+        }
+      }
+    },
     "No se pudo guardar el archivo." : {
       "localizations" : {
         "en" : {
@@ -6498,6 +7018,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre de la página"
+          }
+        }
+      }
+    },
+    "Nombre del modelo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del modelo"
           }
         }
       }
@@ -6919,6 +7455,22 @@
         }
       }
     },
+    "Parar a %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar a %@"
+          }
+        }
+      }
+    },
     "Parar el último Agente" : {
       "localizations" : {
         "en" : {
@@ -6980,6 +7532,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parar y publicar"
+          }
+        }
+      }
+    },
+    "Paré en el límite de %lld pasos. Pasos hechos: %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I stopped at the limit of %lld steps. Steps done: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paré en el límite de %1$lld pasos. Pasos hechos: %2$lld."
           }
         }
       }
@@ -7257,6 +7825,22 @@
         }
       }
     },
+    "Preparar el encargo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare the brief"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparar el encargo"
+          }
+        }
+      }
+    },
     "Primera tarea" : {
       "localizations" : {
         "en" : {
@@ -7301,6 +7885,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Probando conexión…"
+          }
+        }
+      }
+    },
+    "Probar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar"
           }
         }
       }
@@ -7585,6 +8185,22 @@
         }
       }
     },
+    "Pulsar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsar %@"
+          }
+        }
+      }
+    },
     "Push to talk" : {
       "localizations" : {
         "en" : {
@@ -7665,7 +8281,7 @@
         }
       }
     },
-    "Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión." : {
+    "Quita repeticiones y muletillas y arregla la puntuación. Con un modelo del iPhone, sin conexión." : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -7673,13 +8289,13 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Removes repetitions and filler words and fixes punctuation on your iPad, offline."
+                  "value" : "Removes repetitions and filler words and fixes punctuation. With a model on your iPad, offline."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Removes repetitions and filler words and fixes punctuation on your iPhone, offline."
+                  "value" : "Removes repetitions and filler words and fixes punctuation. With a model on your iPhone, offline."
                 }
               }
             }
@@ -7691,13 +8307,13 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Quita repeticiones y muletillas y arregla la puntuación, en el iPad y sin conexión."
+                  "value" : "Quita repeticiones y muletillas y arregla la puntuación. Con un modelo del iPad, sin conexión."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión."
+                  "value" : "Quita repeticiones y muletillas y arregla la puntuación. Con un modelo del iPhone, sin conexión."
                 }
               }
             }
@@ -7721,7 +8337,23 @@
         }
       }
     },
-    "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir." : {
+    "Qwen y Gemma solo contestan y proponen un comando." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qwen and Gemma only answer and suggest a command."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qwen y Gemma solo contestan y proponen un comando."
+          }
+        }
+      }
+    },
+    "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si el modelo tarda más de 6 s, se envía el texto sin pulir." : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -7729,13 +8361,13 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Qwen and Gemma are open models that run on iPad. If they take longer than 6 seconds, the text is sent unpolished."
+                  "value" : "Qwen and Gemma are open models that run on iPad. If the model takes longer than 6 seconds, the text is sent unpolished."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Qwen and Gemma are open models that run on iPhone. If they take longer than 6 seconds, the text is sent unpolished."
+                  "value" : "Qwen and Gemma are open models that run on iPhone. If the model takes longer than 6 seconds, the text is sent unpolished."
                 }
               }
             }
@@ -7747,13 +8379,13 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Qwen y Gemma son modelos abiertos que corren en el iPad. Si tardan más de 6 s, se envía el texto sin pulir."
+                  "value" : "Qwen y Gemma son modelos abiertos que corren en el iPad. Si el modelo tarda más de 6 s, se envía el texto sin pulir."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir."
+                  "value" : "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si el modelo tarda más de 6 s, se envía el texto sin pulir."
                 }
               }
             }
@@ -8132,6 +8764,22 @@
         }
       }
     },
+    "Se acabó el tiempo. Pasos hechos: %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time ran out. Steps done: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se acabó el tiempo. Pasos hechos: %lld."
+          }
+        }
+      }
+    },
     "Se cortó la conexión con hc" : {
       "localizations" : {
         "en" : {
@@ -8293,6 +8941,22 @@
         }
       }
     },
+    "Sigo con lo anterior" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still on the last request"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigo con lo anterior"
+          }
+        }
+      }
+    },
     "Siguiente" : {
       "localizations" : {
         "en" : {
@@ -8433,6 +9097,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin destino"
+          }
+        }
+      }
+    },
+    "Sin enviar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin enviar"
           }
         }
       }
@@ -9439,6 +10119,22 @@
         }
       }
     },
+    "Usar herramientas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use tools"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar herramientas"
+          }
+        }
+      }
+    },
     "USB" : {
       "localizations" : {
         "en" : {
@@ -9552,6 +10248,46 @@
         }
       }
     },
+    "Vale cualquier servidor con la API de OpenAI: OpenAI, OpenRouter, Groq, o Ollama y LM Studio en tu Mac. Tu texto se envía a ese servidor. La clave se guarda en el Llavero de este iPhone, solo para esa dirección, y no va en las copias de seguridad." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Any server with the OpenAI API works: OpenAI, OpenRouter, Groq, or Ollama and LM Studio on your Mac. Your text is sent to that server. The key is kept in this iPad's Keychain, only for that address, and is left out of backups."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Any server with the OpenAI API works: OpenAI, OpenRouter, Groq, or Ollama and LM Studio on your Mac. Your text is sent to that server. The key is kept in this iPhone's Keychain, only for that address, and is left out of backups."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vale cualquier servidor con la API de OpenAI: OpenAI, OpenRouter, Groq, o Ollama y LM Studio en tu Mac. Tu texto se envía a ese servidor. La clave se guarda en el Llavero de este iPad, solo para esa dirección, y no va en las copias de seguridad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vale cualquier servidor con la API de OpenAI: OpenAI, OpenRouter, Groq, o Ollama y LM Studio en tu Mac. Tu texto se envía a ese servidor. La clave se guarda en el Llavero de este iPhone, solo para esa dirección, y no va en las copias de seguridad."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Variante propia para %@" : {
       "localizations" : {
         "en" : {
@@ -9596,6 +10332,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ventana sin título"
+          }
+        }
+      }
+    },
+    "Ver las apps abiertas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the open apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver las apps abiertas"
+          }
+        }
+      }
+    },
+    "Ver los agentes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the agents"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver los agentes"
           }
         }
       }

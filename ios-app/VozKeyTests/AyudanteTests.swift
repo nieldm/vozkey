@@ -38,7 +38,8 @@ struct AyudanteTests {
     // MARK: Trigger
 
     @Test(arguments: ["VozKey, ¿cómo pongo música?", "voz key cómo pongo música", "Boskey, cómo pongo música",
-                      "voskey cómo pongo música", "Voz qui, cómo pongo música", "vozkey: cómo pongo música"])
+                      "voskey cómo pongo música", "Voz qui, cómo pongo música", "vozkey: cómo pongo música",
+                      "Bosque cómo pongo música"])
     func theNameAndItsMishearingsAsk(_ text: String) {
         #expect(Ayudante.question(in: text, lexicon: lexicon).map { VoiceCommand.fold($0).hasPrefix("como pongo musica") } == true)
     }
