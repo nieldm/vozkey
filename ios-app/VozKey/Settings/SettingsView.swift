@@ -151,7 +151,7 @@ struct AbbreviationsListView: View {
                         AbbreviationEditor(item: $item)
                     } label: {
                         VStack(alignment: .leading) {
-                            Text(item.phrases.first.map { $0.isEmpty ? "Sin frase" : $0 } ?? "Sin frase")
+                            Text(item.phrases.first.map { $0.isEmpty ? String(localized: "Sin frase") : $0 } ?? String(localized: "Sin frase"))
                             Text(item.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }

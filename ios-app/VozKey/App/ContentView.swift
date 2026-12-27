@@ -274,7 +274,7 @@ struct ContentView: View {
         }
         do {
             try await runner.inOrder {
-                try await runner.perform(commands, text: message, to: target) { await report($0, done: $1) }
+                try await runner.perform(commands, text: message, to: target) { report($0, done: $1) }
             }
             return true
         } catch {
@@ -471,7 +471,7 @@ extension ContentView {
         Task {
             do {
                 try await ayudante.confirm { command in
-                    try await runner.inOrder { try await runner.perform([command], text: "") { await report($0, done: $1) } }
+                    try await runner.inOrder { try await runner.perform([command], text: "") { report($0, done: $1) } }
                 }
             } catch {
                 status = error.localizedDescription
