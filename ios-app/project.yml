@@ -78,9 +78,15 @@ targets:
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
         NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: VozKey se conecta a tu Mac para hablar con los Agentes y, si lo eliges, con un modelo externo.
-        # http only for names and addresses of the local network (Ollama, LM Studio).
+        # http only for the local network (Ollama, LM Studio) and Tailscale, whose VPN already encrypts it.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            100.64.0.0/10:
+              NSExceptionAllowsInsecureHTTPLoads: true
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
         SpotifyClientID: $(SPOTIFY_CLIENT_ID)
         CFBundleURLTypes:
           - CFBundleURLName: com.nieldm.vozkey.spotify

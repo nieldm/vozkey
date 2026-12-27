@@ -20,6 +20,7 @@ struct ExternalModelTests {
         ("api.example.com", "https://api.example.com/v1/chat/completions"),
         ("mac.local:11434", "http://mac.local:11434/v1/chat/completions"),
         ("192.168.1.20:1234/v1", "http://192.168.1.20:1234/v1/chat/completions"),
+        ("100.64.0.1:8080", "http://100.64.0.1:8080/v1/chat/completions"),
         ("https://x.dev/v1/chat/completions", "https://x.dev/v1/chat/completions"),
     ])
     func theAddressBecomesTheChatEndpoint(_ address: String, _ url: String) {
