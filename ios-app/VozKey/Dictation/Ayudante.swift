@@ -221,7 +221,9 @@ final class Ayudante {
     /// «VozKey» as speech recognition writes it; the default phrases of «Preguntar a VozKey»,
     /// which the user edits in Ajustes › Comandos de voz.
     static let defaultNames = ["vozkey", "voz key", "vos key", "boskey", "voskey", "bozkey", "boz key", "voz qui", "vozqui",
-                               "boski", "voski", "bosky", "vosky", "bosqui", "vosqui", "voice key"]
+                               "boski", "voski", "bosky", "vosky", "bosqui", "vosqui", "voice key",
+                               // Apple's recognizer, in Spanish and in English.
+                               "bosque", "vaky"]
 
     /// The question after a leading «VozKey» (one of the `.helper` phrases), trimmed; empty when nothing
     /// follows the name; nil when the text does not start with it. Only at the start: «le dije a VozKey…» is dictation.
