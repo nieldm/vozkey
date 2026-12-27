@@ -38,7 +38,7 @@ struct PolishSettingsView: View {
                         LabeledContent("Prompt", value: postProcessor.isDefaultPrompt ? String(localized: "Original") : String(localized: "Editado"))
                     }
                     NavigationLink {
-                        PromptEditor(title: "Prompt de respuesta", prompt: $postProcessor.answerPrompt,
+                        PromptEditor(title: String(localized: "Prompt de respuesta"), prompt: $postProcessor.answerPrompt,
                                      original: PostProcessor.defaultAnswerPrompt)
                     } label: {
                         LabeledContent("Prompt de respuesta",
@@ -47,10 +47,12 @@ struct PolishSettingsView: View {
                     Toggle("Filtro de seguridad", isOn: $postProcessor.filter)
                         .accessibilityIdentifier("polishFilterToggle")
                 } footer: {
-                    Text("El filtro descarta la respuesta si el modelo cambia o quita palabras, y entonces se envía tu texto tal cual. "
-                         + "Apágalo si tu prompt pide reescribir, resumir o traducir. "
-                         + "En los prompts, {idioma} se cambia por el idioma principal de Modelo de voz. "
-                         + "Empieza con «procesa» para que responda en vez de corregir: «procesa suma dos más dos» escribe 4.")
+                    Text("""
+                        El filtro descarta la respuesta si el modelo cambia o quita palabras, y entonces se envía tu texto tal cual. \
+                        Apágalo si tu prompt pide reescribir, resumir o traducir. \
+                        En los prompts, {idioma} se cambia por el idioma principal de Modelo de voz. \
+                        Empieza con «procesa» para que responda en vez de corregir: «procesa suma dos más dos» escribe 4.
+                        """)
                 }
             }
         }

@@ -29,8 +29,10 @@ struct HcAgentSheet: View {
                 }
                 if let hueco = plugin.clashes[agent.address] {
                     Section {
-                        Label("«dile a \(agent.spokenName)» va al hueco «\(hueco)» de la placa. Con otro nombre para la voz se evita; "
-                              + "«dile al agente \(agent.spokenName)» siempre llega al Agente.",
+                        Label("""
+                            «dile a \(agent.spokenName)» va al hueco «\(hueco)» de la placa. Con otro nombre para la voz se evita; \
+                            «dile al agente \(agent.spokenName)» siempre llega al Agente.
+                            """,
                               systemImage: "exclamationmark.triangle")
                             .font(.footnote).foregroundStyle(.orange)
                             .accessibilityIdentifier("hcClashDetail-\(agent.address)")
@@ -49,7 +51,7 @@ struct HcAgentSheet: View {
                 Section {
                     LabeledContent("Terminal", value: agent.address)
                     LabeledContent("Proyecto", value: project)
-                    LabeledContent("Estado", value: HcSpeech.stateWord(agent.status?.state ?? "", english: false))
+                    LabeledContent("Estado", value: HcSpeech.shownState(agent.status?.state ?? ""))
                 } footer: {
                     Text("Desde el Mac: hc label \(agent.address) voz=\(name.isEmpty ? "<nombre>" : name)")
                         .font(.caption.monospaced())

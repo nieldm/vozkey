@@ -200,6 +200,11 @@ enum HcSpeech {
         }.joined(separator: " ")
     }
 
+    /// The status in the language of the screen, which can differ from the dictation's.
+    static func shownState(_ state: String) -> String {
+        stateWord(state, english: Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true)
+    }
+
     static func stateWord(_ state: String, english: Bool) -> String {
         switch state {
         case "working": english ? "working" : "trabajando"

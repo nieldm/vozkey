@@ -513,6 +513,22 @@
         }
       }
     },
+    "Abreviatura" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbreviation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abreviatura"
+          }
+        }
+      }
+    },
     "Abreviaturas" : {
       "localizations" : {
         "en" : {
@@ -753,6 +769,22 @@
         }
       }
     },
+    "Agente de prueba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente de prueba"
+          }
+        }
+      }
+    },
     "Ajustes" : {
       "localizations" : {
         "en" : {
@@ -845,6 +877,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añade variantes por si el dictado lo escribe distinto: «mi correo», «mi e-mail»."
+          }
+        }
+      }
+    },
+    "Añadir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir"
           }
         }
       }
@@ -1252,15 +1300,39 @@
     "Borra sus ajustes y sus claves de este iPhone." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deletes its settings and keys from this iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deletes its settings and keys from this iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deletes its settings and keys from this iPhone."
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Borra sus ajustes y sus claves de este iPhone."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Borra sus ajustes y sus claves de este iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Borra sus ajustes y sus claves de este iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -1476,15 +1548,39 @@
     "Cada frase dicha tras una pausa: lo que escribió el modelo, lo que duró y si fue un comando. Solo se guarda en este iPhone; las últimas %lld." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each phrase said after a pause: what the model wrote, how long it was and whether it was a command. Kept only on this iPhone; the last %lld."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Each phrase said after a pause: what the model wrote, how long it was and whether it was a command. Kept only on this iPad; the last %lld."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Each phrase said after a pause: what the model wrote, how long it was and whether it was a command. Kept only on this iPhone; the last %lld."
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada frase dicha tras una pausa: lo que escribió el modelo, lo que duró y si fue un comando. Solo se guarda en este iPhone; las últimas %lld."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cada frase dicha tras una pausa: lo que escribió el modelo, lo que duró y si fue un comando. Solo se guarda en este iPad; las últimas %lld."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cada frase dicha tras una pausa: lo que escribió el modelo, lo que duró y si fue un comando. Solo se guarda en este iPhone; las últimas %lld."
+                }
+              }
+            }
           }
         }
       }
@@ -1813,15 +1909,39 @@
     "Clave de este iPhone" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This iPhone's key"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad's key"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone's key"
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clave de este iPhone"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Clave de este iPad"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Clave de este iPhone"
+                }
+              }
+            }
           }
         }
       }
@@ -2451,6 +2571,22 @@
         }
       }
     },
+    "«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“When they need you”: an Agent is waiting for your answer or had an error. With “All,” also when it finishes. Other notices appear in the status line; in a Call, every change is followed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Cuando te necesitan»: un Agente espera tu respuesta o dio un error. Con «Todos», también cuando termina. Los demás avisos se ven en la línea de estado; en una Llamada se sigue cada cambio."
+          }
+        }
+      }
+    },
     "Cuatro cuadrados por lado" : {
       "localizations" : {
         "en" : {
@@ -3076,6 +3212,22 @@
         }
       }
     },
+    "«dile a %@» va al hueco «%@» de la placa. Con otro nombre para la voz se evita; «dile al agente %@» siempre llega al Agente." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“tell %1$@” goes to the board's slot “%2$@.” Another voice name avoids this; “tell agent %3$@” always reaches the Agent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«dile a %1$@» va al hueco «%2$@» de la placa. Con otro nombre para la voz se evita; «dile al agente %3$@» siempre llega al Agente."
+          }
+        }
+      }
+    },
     "Dime qué quieres hacer después de «VozKey»." : {
       "localizations" : {
         "en" : {
@@ -3136,6 +3288,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distribución"
+          }
+        }
+      }
+    },
+    "Dormido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asleep"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dormido"
           }
         }
       }
@@ -3396,6 +3564,22 @@
         }
       }
     },
+    "El filtro descarta la respuesta si el modelo cambia o quita palabras, y entonces se envía tu texto tal cual. Apágalo si tu prompt pide reescribir, resumir o traducir. En los prompts, {idioma} se cambia por el idioma principal de Modelo de voz. Empieza con «procesa» para que responda en vez de corregir: «procesa suma dos más dos» escribe 4." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The filter discards the answer if the model changes or removes words, and your text is then sent as is. Turn it off if your prompt asks to rewrite, summarize, or translate. In prompts, {idioma} is replaced by the main language in Speech Model. Start with “process” to get an answer instead of a correction: “process add two plus two” types 4."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El filtro descarta la respuesta si el modelo cambia o quita palabras, y entonces se envía tu texto tal cual. Apágalo si tu prompt pide reescribir, resumir o traducir. En los prompts, {idioma} se cambia por el idioma principal de Modelo de voz. Empieza con «procesa» para que responda en vez de corregir: «procesa suma dos más dos» escribe 4."
+          }
+        }
+      }
+    },
     "El icono puede ser el nombre de un símbolo de SF Symbols, un emoji o un texto corto." : {
       "localizations" : {
         "en" : {
@@ -3447,15 +3631,39 @@
     "El Mac rechazó la clave de este iPhone. Revisa que esté en ~/.ssh/authorized_keys." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Mac rejected this iPhone's key. Check that it is in ~/.ssh/authorized_keys."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The Mac rejected this iPad's key. Check that it is in ~/.ssh/authorized_keys."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The Mac rejected this iPhone's key. Check that it is in ~/.ssh/authorized_keys."
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Mac rechazó la clave de este iPhone. Revisa que esté en ~/.ssh/authorized_keys."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El Mac rechazó la clave de este iPad. Revisa que esté en ~/.ssh/authorized_keys."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El Mac rechazó la clave de este iPhone. Revisa que esté en ~/.ssh/authorized_keys."
+                }
+              }
+            }
           }
         }
       }
@@ -3862,6 +4070,22 @@
         }
       }
     },
+    "Enviar a %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar a %@"
+          }
+        }
+      }
+    },
     "Error" : {
       "localizations" : {
         "en" : {
@@ -4102,6 +4326,22 @@
         }
       }
     },
+    "Esta compilación no tiene un client ID de Spotify. Crea una app en developer.spotify.com con la URI de redirección %@ y pon su client ID en SPOTIFY_CLIENT_ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This build has no Spotify client ID. Create an app at developer.spotify.com with the redirect URI %@ and put its client ID in SPOTIFY_CLIENT_ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta compilación no tiene un client ID de Spotify. Crea una app en developer.spotify.com con la URI de redirección %@ y pon su client ID en SPOTIFY_CLIENT_ID."
+          }
+        }
+      }
+    },
     "Estado" : {
       "localizations" : {
         "en" : {
@@ -4114,6 +4354,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estado"
+          }
+        }
+      }
+    },
+    "Este archivo no es una copia de VozKey." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is not a VozKey backup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo no es una copia de VozKey."
           }
         }
       }
@@ -4137,15 +4393,39 @@
     "Este iPhone no tiene Apple Intelligence" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This iPhone does not support Apple Intelligence"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad does not support Apple Intelligence"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone does not support Apple Intelligence"
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este iPhone no tiene Apple Intelligence"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este iPad no tiene Apple Intelligence"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este iPhone no tiene Apple Intelligence"
+                }
+              }
+            }
           }
         }
       }
@@ -4153,15 +4433,39 @@
     "Este iPhone no tiene dictado local en este idioma" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This iPhone does not support on-device dictation in this language"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad does not support on-device dictation in this language"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone does not support on-device dictation in this language"
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este iPhone no tiene dictado local en este idioma"
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este iPad no tiene dictado local en este idioma"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este iPhone no tiene dictado local en este idioma"
+                }
+              }
+            }
           }
         }
       }
@@ -4518,6 +4822,22 @@
         }
       }
     },
+    "Has dicho: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has dicho: %@"
+          }
+        }
+      }
+    },
     "hc respondió: %@" : {
       "localizations" : {
         "en" : {
@@ -4562,6 +4882,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historial"
+          }
+        }
+      }
+    },
+    "Hola, te escucho." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hello, I'm listening."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, te escucho."
           }
         }
       }
@@ -4726,6 +5062,22 @@
         }
       }
     },
+    "inactivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "idle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inactivo"
+          }
+        }
+      }
+    },
     "Incluye la copia de Parakeet preparada para el Neural Engine: se rehace sola, y el primer dictado después tarda más." : {
       "localizations" : {
         "en" : {
@@ -4745,15 +5097,39 @@
     "Indica el Mac y copia la clave de este iPhone en él." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter the Mac and copy this iPhone's key to it."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enter the Mac and copy this iPad's key to it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enter the Mac and copy this iPhone's key to it."
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indica el Mac y copia la clave de este iPhone en él."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Indica el Mac y copia la clave de este iPad en él."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Indica el Mac y copia la clave de este iPhone en él."
+                }
+              }
+            }
           }
         }
       }
@@ -4882,6 +5258,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La app"
+          }
+        }
+      }
+    },
+    "La copia es de una versión más nueva de VozKey." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup is from a newer version of VozKey."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia es de una versión más nueva de VozKey."
           }
         }
       }
@@ -5206,6 +5598,22 @@
         }
       }
     },
+    "Lo que dictes llega a cada equipo conectado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you dictate goes to every connected computer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que dictes llega a cada equipo conectado"
+          }
+        }
+      }
+    },
     "Lo que la app enviaría a la placa se anota en el Registro del menú, sin Bluetooth." : {
       "localizations" : {
         "en" : {
@@ -5398,6 +5806,46 @@
         }
       }
     },
+    "Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hold R4 on the Deck, or the Mac app's shortcut, and speak. When you release it, VozKey sends the text. The app must be open on the iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hold R4 on the Deck, or the Mac app's shortcut, and speak. When you release it, VozKey sends the text. The app must be open on the iPhone."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mantén R4 en la Deck, o el atajo de la app del Mac, y habla. Al soltar, VozKey envía el texto. La app tiene que estar abierta en el iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Mantiene pulsado un botón del Mando mientras lo tocas. Solo con un ordenador elegido, no con todos." : {
       "localizations" : {
         "en" : {
@@ -5426,6 +5874,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más detalle"
+          }
+        }
+      }
+    },
+    "Mayús" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mayús"
           }
         }
       }
@@ -5814,6 +6278,22 @@
         }
       }
     },
+    "No se pudo abrir el archivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open the file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir el archivo."
+          }
+        }
+      }
+    },
     "No se pudo cambiar de destino: %@" : {
       "localizations" : {
         "en" : {
@@ -5878,6 +6358,22 @@
         }
       }
     },
+    "No se pudo crear la copia." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not create the backup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la copia."
+          }
+        }
+      }
+    },
     "No se pudo descargar: %@" : {
       "localizations" : {
         "en" : {
@@ -5890,6 +6386,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo descargar: %@"
+          }
+        }
+      }
+    },
+    "No se pudo guardar el archivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el archivo."
           }
         }
       }
@@ -6055,6 +6567,22 @@
         }
       }
     },
+    "Nombres, jerga o términos técnicos tal como quieres que se escriban. Whisper los oye mientras transcribe, Parakeet y Whisper corrigen las palabras parecidas, y Pulir el dictado los usa al corregir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names, slang, or technical terms spelled the way you want them. Whisper listens for them while transcribing, Parakeet and Whisper correct similar words, and Polish dictation uses them when correcting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres, jerga o términos técnicos tal como quieres que se escriban. Whisper los oye mientras transcribe, Parakeet y Whisper corrigen las palabras parecidas, y Pulir el dictado los usa al corregir."
+          }
+        }
+      }
+    },
     "Nueva abreviatura" : {
       "localizations" : {
         "en" : {
@@ -6099,6 +6627,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nueva página"
+          }
+        }
+      }
+    },
+    "Nuevo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo"
           }
         }
       }
@@ -6291,6 +6835,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otro emoji"
+          }
+        }
+      }
+    },
+    "Página %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Página %lld"
           }
         }
       }
@@ -6921,6 +7481,46 @@
         }
       }
     },
+    "Puedes mezclar palabras en inglés: al pulir se dejan tal cual. En Automático, Parakeet y Whisper detectan el idioma de cada frase y Apple usa el del iPhone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You can mix in English words: polishing leaves them as they are. In Automatic, Parakeet and Whisper detect the language of each phrase, and Apple uses the iPad's language."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You can mix in English words: polishing leaves them as they are. In Automatic, Parakeet and Whisper detect the language of each phrase, and Apple uses the iPhone's language."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Puedes mezclar palabras en inglés: al pulir se dejan tal cual. En Automático, Parakeet y Whisper detectan el idioma de cada frase y Apple usa el del iPad."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Puedes mezclar palabras en inglés: al pulir se dejan tal cual. En Automático, Parakeet y Whisper detectan el idioma de cada frase y Apple usa el del iPhone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Puerto" : {
       "localizations" : {
         "en" : {
@@ -7068,15 +7668,39 @@
     "Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removes repetitions and filler words and fixes punctuation on your iPhone, offline."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removes repetitions and filler words and fixes punctuation on your iPad, offline."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removes repetitions and filler words and fixes punctuation on your iPhone, offline."
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quita repeticiones y muletillas y arregla la puntuación, en el iPad y sin conexión."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quita repeticiones y muletillas y arregla la puntuación, en el iPhone y sin conexión."
+                }
+              }
+            }
           }
         }
       }
@@ -7100,15 +7724,39 @@
     "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen and Gemma are open models that run on iPhone. If they take longer than 6 seconds, the text is sent unpolished."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Qwen and Gemma are open models that run on iPad. If they take longer than 6 seconds, the text is sent unpolished."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Qwen and Gemma are open models that run on iPhone. If they take longer than 6 seconds, the text is sent unpolished."
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir."
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Qwen y Gemma son modelos abiertos que corren en el iPad. Si tardan más de 6 s, se envía el texto sin pulir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Qwen y Gemma son modelos abiertos que corren en el iPhone. Si tardan más de 6 s, se envía el texto sin pulir."
+                }
+              }
+            }
           }
         }
       }
@@ -7254,6 +7902,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repetir"
+          }
+        }
+      }
+    },
+    "Repetir el comando" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat the command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir el comando"
           }
         }
       }
@@ -7513,6 +8177,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se ejecutan en orden. Si uno falla, el atajo se para y lo anota en el Historial. Sin el paso de texto dictado, el texto va primero."
+          }
+        }
+      }
+    },
+    "Se importaron %lld ajustes. Cierra y abre VozKey para verlos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %lld settings. Close and reopen VozKey to see them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se importaron %lld ajustes. Cierra y abre VozKey para verlos."
           }
         }
       }
@@ -7914,6 +8594,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo en la app"
+          }
+        }
+      }
+    },
+    "Solo para Parakeet y Whisper, que escriben cada frase al detectar una pausa. Súbela si no detecta tu voz; bájala si el ruido corta o alarga las frases." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only for Parakeet and Whisper, which write each phrase when they detect a pause. Raise it if your voice is not detected; lower it if noise cuts or stretches phrases."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo para Parakeet y Whisper, que escriben cada frase al detectar una pausa. Súbela si no detecta tu voz; bájala si el ruido corta o alarga las frases."
           }
         }
       }
@@ -8383,6 +9079,78 @@
         }
       }
     },
+    "Todos corren en el iPhone. Parakeet y Whisper escriben cada frase al detectar una pausa. Los tamaños son los que publican sus autores." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "They all run on the iPad. Parakeet and Whisper write each phrase when they detect a pause. Sizes are the ones published by their authors."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "They all run on the iPhone. Parakeet and Whisper write each phrase when they detect a pause. Sizes are the ones published by their authors."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Todos corren en el iPad. Parakeet y Whisper escriben cada frase al detectar una pausa. Los tamaños son los que publican sus autores."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Todos corren en el iPhone. Parakeet y Whisper escriben cada frase al detectar una pausa. Los tamaños son los que publican sus autores."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Todos los conectados" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los conectados"
+          }
+        }
+      }
+    },
+    "Todos los destinos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All targets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los destinos"
+          }
+        }
+      }
+    },
     "Total" : {
       "localizations" : {
         "en" : {
@@ -8816,6 +9584,22 @@
         }
       }
     },
+    "Ventana sin título" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled window"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventana sin título"
+          }
+        }
+      }
+    },
     "Ver más" : {
       "localizations" : {
         "en" : {
@@ -8908,6 +9692,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volver a %@"
+          }
+        }
+      }
+    },
+    "Volver a enviar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a enviar"
           }
         }
       }

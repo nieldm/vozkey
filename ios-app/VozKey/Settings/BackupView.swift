@@ -29,7 +29,7 @@ struct BackupSection: View {
                 do {
                     document = try VozKeyBackupDocument(data: VozKeyBackup.export(storage))
                 } catch {
-                    message = "No se pudo crear la copia."
+                    message = String(localized: "No se pudo crear la copia.")
                 }
             }
             .accessibilityIdentifier("backupExport")
@@ -42,7 +42,7 @@ struct BackupSection: View {
         }
         .fileExporter(isPresented: Binding { document != nil } set: { if !$0 { document = nil } },
                       document: document, contentType: .vozkeyBackup, defaultFilename: "VozKey") { result in
-            if case .failure = result { message = "No se pudo guardar el archivo." }
+            if case .failure = result { message = String(localized: "No se pudo guardar el archivo.") }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.vozkeyBackup, .json]) { result in
             message = restore(result)
@@ -53,16 +53,16 @@ struct BackupSection: View {
     }
 
     private func restore(_ result: Result<URL, Error>) -> String {
-        guard case let .success(url) = result else { return "No se pudo abrir el archivo." }
+        guard case let .success(url) = result else { return String(localized: "No se pudo abrir el archivo.") }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let count = try VozKeyBackup.restore(Data(contentsOf: url), into: storage)
-            return "Se importaron \(count) ajustes. Cierra y abre VozKey para verlos."
+            return String(localized: "Se importaron \(count) ajustes. Cierra y abre VozKey para verlos.")
         } catch VozKeyBackup.ReadError.newerVersion {
-            return "La copia es de una versión más nueva de VozKey."
+            return String(localized: "La copia es de una versión más nueva de VozKey.")
         } catch {
-            return "Este archivo no es una copia de VozKey."
+            return String(localized: "Este archivo no es una copia de VozKey.")
         }
     }
 }

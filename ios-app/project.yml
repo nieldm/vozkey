@@ -73,8 +73,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en el iPhone.
-        NSSpeechRecognitionUsageDescription: El dictado se procesa en el iPhone y no sale de él.
+        NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en este dispositivo.
+        NSSpeechRecognitionUsageDescription: El dictado se procesa en este dispositivo y no sale de él.
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
         NSSupportsLiveActivities: true
         SpotifyClientID: $(SPOTIFY_CLIENT_ID)

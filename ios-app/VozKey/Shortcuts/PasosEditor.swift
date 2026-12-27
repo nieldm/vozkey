@@ -45,7 +45,7 @@ private struct PasoRow: View {
         case .keys(let keys):
             NavigationLink {
                 Form {
-                    StepsSection(title: "Teclas", steps: Binding { keys } set: { paso = .keys($0) })
+                    StepsSection(title: String(localized: "Teclas"), steps: Binding { keys } set: { paso = .keys($0) })
                 }
                 .navigationTitle("Teclas")
             } label: {
