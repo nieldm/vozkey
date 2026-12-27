@@ -1,22 +1,26 @@
 import Foundation
 
-/// What was said and done lately, so «ahora ciérralo» makes sense. It is forgotten two minutes after the last word.
+/// What was said and done lately, so «ahora ciérralo» makes sense. It is forgotten two minutes after the
+/// last word; a Llamada holds it, and longer, until it ends.
 struct AyudanteMemory {
     static let lifetime: TimeInterval = 120
+    static let turns = 4, turnsHeld = 12
+    /// A Llamada with VozKey is on.
+    var held = false
     private var turns: [(question: String, answer: String)] = []
     private var last = Date.distantPast
 
     mutating func add(_ question: String, _ answer: String, steps: [AyudanteStep], now: Date = .now) {
-        if now.timeIntervalSince(last) > Self.lifetime { turns = [] }
+        if !held, now.timeIntervalSince(last) > Self.lifetime { turns = [] }
         let done = steps.filter { $0.state == .done }.map(\.title)
         turns.append((question, String(answer.prefix(500)) + (done.isEmpty ? "" : " [" + done.joined(separator: "; ") + "]")))
-        turns = turns.suffix(4)
+        turns = turns.suffix(held ? Self.turnsHeld : Self.turns)
         last = now
     }
 
     /// `question` after the turns still remembered.
     func question(_ question: String, now: Date = .now) -> String {
-        guard now.timeIntervalSince(last) <= Self.lifetime, !turns.isEmpty else { return question }
+        guard held || now.timeIntervalSince(last) <= Self.lifetime, !turns.isEmpty else { return question }
         let past = turns.map { "User: \($0.question)\nYou: \($0.answer)" }.joined(separator: "\n")
         return "Earlier in this conversation (already done, do not repeat):\n\(past)\n\nNow the user says: \(question)"
     }

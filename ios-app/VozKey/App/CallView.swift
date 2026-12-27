@@ -10,7 +10,12 @@ struct CallView: View {
     let stop: () -> Void
     let hangUp: () -> Void
     var speaker = SystemSpeaker.shared
+    /// The proposed command of the Ayudante runs.
+    var runProposal: () -> Void = {}
     private var call: PluginCall? { PluginRegistry.shared.activeCall?.call }
+    /// The plugin on the other side; nil in the Llamada with VozKey.
+    private var plugin: (any HoldsCalls)? { PluginRegistry.shared.activeCall as? any HoldsCalls }
+    private var ayudante: Ayudante? { (PluginRegistry.shared.activeCall as? AyudanteCall)?.ayudante }
     /// The answer open whole in a sheet.
     @State private var reading: CallLine?
 
@@ -61,11 +66,13 @@ struct CallView: View {
                     .font(theme.fonts.caption)
                     .foregroundStyle(theme.palette.secondaryText)
                     .accessibilityIdentifier("callStatus")
-                Toggle("Resumir respuestas largas", isOn: Binding(
-                    get: { call?.summarizes ?? true },
-                    set: { PluginRegistry.shared.activeCall?.setSummarizes($0) }))
-                    .font(theme.fonts.caption)
-                    .accessibilityIdentifier("callSummarize")
+                if let plugin {
+                    Toggle("Resumir respuestas largas", isOn: Binding(
+                        get: { call?.summarizes ?? true },
+                        set: { plugin.setSummarizes($0) }))
+                        .font(theme.fonts.caption)
+                        .accessibilityIdentifier("callSummarize")
+                }
             }
             ScrollViewReader { proxy in
                 ScrollView {
@@ -89,7 +96,7 @@ struct CallView: View {
                                 }
                                 if line.detail != nil, line.id == call?.lines.last?.id {
                                     Button("Más detalle", systemImage: "text.alignleft") {
-                                        Task { await PluginRegistry.shared.activeCall?.moreDetail() }
+                                        Task { await plugin?.moreDetail() }
                                     }
                                     .font(theme.fonts.caption)
                                     .accessibilityIdentifier("callMoreDetail")
@@ -113,6 +120,13 @@ struct CallView: View {
 
     private var controls: some View {
         VStack(spacing: 16) {
+            if let ayudante {
+                if ayudante.running {
+                    AyudanteRunCard(ayudante: ayudante)
+                } else if let proposal = ayudante.pending, proposal.command != nil {
+                    AyudanteCard(proposal: proposal, steps: ayudante.steps, run: runProposal) { ayudante.cancel() }
+                }
+            }
             if dictation.phase == .listening {
                 Text(dictation.transcript.isEmpty ? String(localized: "Escuchando…") : dictation.transcript)
                     .foregroundStyle(theme.palette.secondaryText)
@@ -143,7 +157,8 @@ struct CallView: View {
             .padding(.horizontal, 24)
             CallButton("Colgar", symbol: "phone.down.fill", fill: .red, id: "callHangUp", action: hangUp)
                 .padding(.top, 8)
-            Text("Di «más detalle» para oír la respuesta entera y «colgar» para terminar.")
+            Text(plugin == nil ? "Habla sin decir «VozKey». Di «colgar» para terminar."
+                 : "Di «más detalle» para oír la respuesta entera y «colgar» para terminar.")
                 .font(theme.fonts.caption)
                 .foregroundStyle(theme.palette.secondaryText)
                 .multilineTextAlignment(.center)
@@ -195,16 +210,55 @@ extension ContentView {
         Task { _ = await dictation.stop() }
     }
 
-    func sayInCall(_ call: any HoldsCalls, _ text: String) async -> Bool {
-        _ = HistoryStore.shared.record(text)
+    func sayInCall(_ call: any TakesCalls, _ text: String) async -> Bool {
         if PluginCall.isHangUp(text) {
-            _ = await dictation.stop()
-            call.hangUp()
-            status = String(localized: "Llamada terminada")
+            _ = HistoryStore.shared.record(text)
+            await endCall()
             return true
         }
+        if call === AyudanteCall.shared {
+            // «sí» or «no» to the command it proposed.
+            if ayudante.pending?.command != nil, let yes = Ayudante.confirmation(text) {
+                if yes { confirmAyudante() } else { ayudante.cancel() }
+                return true
+            }
+            // «llamar a Pedro» passes the Llamada to Pedro.
+            if await startCallBySpeech(text) == true {
+                call.hangUp()
+                return true
+            }
+        }
+        _ = HistoryStore.shared.record(text)
         await call.say(text)
         return true
+    }
+
+    /// Colgar, by voice or with the button: nothing more is heard or said.
+    func endCall() async {
+        callMicPaused = false
+        PluginRegistry.shared.activeCall?.hangUp()
+        SystemSpeaker.shared.stop()
+        if dictation.phase == .listening { _ = await dictation.stop() }
+        status = String(localized: "Llamada terminada")
+        activity.end(success: true, message: status)
+        showKeyboard()
+    }
+
+    func wireAyudanteCall() {
+        let call = AyudanteCall.shared
+        PluginRegistry.shared.appCall = call
+        call.answer = { await ask($0)?.answer }
+        call.reply = { answer in
+            activity.command(answer, symbol: "sparkles")
+            await runner.replyInCall(answer) { if call.call != nil { await listenInCall() } }
+        }
+    }
+
+    /// «VozKey, abre Safari»: the Llamada opens with that; «VozKey» alone opens it and listens.
+    func callAyudante(_ question: String) async {
+        callMicPaused = false
+        AyudanteCall.shared.start()
+        if question.isEmpty { await listenInCall() } else { await AyudanteCall.shared.say(question) }
     }
 
     /// A Llamada asks to listen: the mic starts if it is off.
@@ -217,6 +271,14 @@ extension ContentView {
 extension ContentView {
     /// Maestro: with `-VozKeyDemoPlugin` and `-VozKeyCallDemo`, the demo plugin is called at launch.
     func callDemo() {
+        if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteCallDemo"), AyudanteCall.shared.call == nil {
+            AyudanteCall.shared.ayudante.model = DemoAyudanteModel()
+            // The simulator's microphone permission would cover the screen.
+            callMicPaused = true
+            AyudanteCall.shared.start()
+            Task { await AyudanteCall.shared.say("¿Cómo pulso intro?") }
+            return
+        }
         guard ProcessInfo.processInfo.arguments.contains("-VozKeyCallDemo"),
               let demo = PluginRegistry.shared.plugin("demo") as? DemoPlugin, demo.call == nil else { return }
         PluginRegistry.shared.setActive(demo.id, true)

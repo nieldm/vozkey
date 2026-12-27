@@ -78,9 +78,12 @@ final class PluginRegistry {
 
     var activePlugins: [any VozKeyPlugin] { plugins.filter { isActive($0.id) } }
 
-    /// The active plugin holding a Llamada, if any: every dictation goes to it.
-    var activeCall: (any HoldsCalls)? {
-        activePlugins.lazy.compactMap { $0 as? any HoldsCalls }.first { $0.call != nil }
+    /// Who takes the Llamada of the app itself, the Ayudante's; the main screen wires it.
+    var appCall: (any TakesCalls)?
+
+    /// Who holds a Llamada now, if any: every dictation goes to it. A plugin's goes before the app's.
+    var activeCall: (any TakesCalls)? {
+        activePlugins.lazy.compactMap { $0 as? any HoldsCalls }.first { $0.call != nil } ?? appCall.flatMap { $0.call == nil ? nil : $0 }
     }
 
     /// Turns a plugin on or off. Doing it twice changes nothing.

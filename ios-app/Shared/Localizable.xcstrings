@@ -1,6 +1,70 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "En llamada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a call"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En llamada"
+          }
+        }
+      }
+    },
+    "Seguir en una llamada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue in a call"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir en una llamada"
+          }
+        }
+      }
+    },
+    "Al decir «VozKey» se abre una llamada: habla sin repetir el nombre y di «colgar» para terminar. Sin esto, contesta una vez en la pantalla principal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saying “VozKey” opens a call: talk without repeating the name and say “hang up” to end it. When this is off, it answers once on the main screen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al decir «VozKey» se abre una llamada: habla sin repetir el nombre y di «colgar» para terminar. Sin esto, contesta una vez en la pantalla principal."
+          }
+        }
+      }
+    },
+    "Habla sin decir «VozKey». Di «colgar» para terminar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk without saying “VozKey.” Say “hang up” to end the call."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habla sin decir «VozKey». Di «colgar» para terminar."
+          }
+        }
+      }
+    },
     " en %@" : {
       "localizations" : {
         "en" : {

@@ -63,12 +63,17 @@ struct PluginCall: Equatable, Sendable {
     var lastDetail: String? { lines.last { !$0.fromUser }?.detail }
 }
 
-/// A plugin that holds Llamadas: while `call` is on, every dictation goes to `say` and the answers
-/// are read through `PluginContext.reply`, which listens again once they are said.
-protocol HoldsCalls: VozKeyPlugin {
+/// The other side of a Llamada: while `call` is on, every dictation goes to `say`.
+protocol TakesCalls: AnyObject {
     var call: PluginCall? { get }
     /// A dictation said during the Llamada.
     func say(_ text: String) async
+    func hangUp()
+}
+
+/// A plugin that holds Llamadas. Its answers are read through `PluginContext.reply`, which listens
+/// again once they are said.
+protocol HoldsCalls: VozKeyPlugin, TakesCalls {
     /// Opens a Llamada with what `name` names, all of it; false when it names nothing of the plugin's.
     func startCall(named name: String) async -> Bool
     /// Turns the summary of long answers on or off, in this Llamada and the next.
@@ -77,7 +82,6 @@ protocol HoldsCalls: VozKeyPlugin {
     func canCall(named name: String) -> Bool
     /// Reads the whole last answer and adds it to the conversation.
     func moreDetail() async
-    func hangUp()
 }
 
 /// A plugin that makes new Agentes by voice: «contratar agente en vozkey para …».
