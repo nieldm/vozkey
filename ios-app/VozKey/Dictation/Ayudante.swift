@@ -43,16 +43,20 @@ final class AyudanteSettings {
     static let shared = AyudanteSettings()
     private static let modelKey = StorageKey<PolishModel?>("VozKeyAyudanteModel", default: nil)
     private static let toolsKey = StorageKey("VozKeyAyudanteTools", default: true)
+    private static let opensCallKey = StorageKey("VozKeyAyudanteOpensCall", default: true)
 
     /// nil: the same as Pulir.
     var model: PolishModel? { didSet { storage[Self.modelKey] = model } }
     var usesTools: Bool { didSet { storage[Self.toolsKey] = usesTools } }
+    /// «VozKey, …» opens a Llamada with it; off, it answers on a card and the dictation goes on.
+    var opensCall: Bool { didSet { storage[Self.opensCallKey] = opensCall } }
     @ObservationIgnored private let storage: any SettingsStorage
 
     init(storage: any SettingsStorage = UserDefaultsStorage.app) {
         self.storage = storage
         model = storage[Self.modelKey]
         usesTools = storage[Self.toolsKey]
+        opensCall = storage[Self.opensCallKey]
     }
 }
 
@@ -106,11 +110,12 @@ final class Ayudante {
                                         command: nil, title: nil)
         } else {
             thinking = true
-            let raw = await model.reply(to: question, instructions: catalog.instructions(for: question, english: english))
+            let raw = await model.reply(to: memory.held ? memory.question(question) : question, instructions: catalog.instructions(for: question, english: english))
             thinking = false
             proposal = raw.map { Self.proposal(from: $0, catalog: catalog) }
                 ?? AyudanteProposal(answer: String(localized: "El modelo no respondió a tiempo."), command: nil, title: nil)
         }
+        if memory.held { memory.add(question, proposal.answer, steps: []) }
         pending = proposal
         return proposal
     }

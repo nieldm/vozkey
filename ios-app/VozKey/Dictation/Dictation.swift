@@ -37,7 +37,14 @@ final class Dictation {
 
     var transcript: String { finalized + volatile }
     /// Parakeet and Whisper hear speech whose phrase is not transcribed yet: the user is talking.
-    private(set) var speaking = false
+    private(set) var speaking = false { didSet { pause.heard() } }
+    /// Parakeet or Whisper is writing a phrase.
+    private var transcribing = false
+    private var pause = SendPause()
+    /// A pause is being sent (`sendPause`).
+    private var closingPhrase = false
+    /// Final results of Apple's recognizer so far, to know when `finalize` gave one.
+    private var finals = 0
     /// A segment still being recognized when `discard` ran: dropped when it is final.
     private var dropNextSegment = false
 
@@ -47,6 +54,8 @@ final class Dictation {
         dropNextSegment = !volatile.isEmpty
         finalized = ""
         volatile = ""
+        // That segment ends here, so what is said next is not dropped with it.
+        if dropNextSegment, let analyzer { Task { try? await analyzer.finalize(through: nil) } }
     }
 
     /// Whether a phrase said at the start of a dictation opens a Llamada («llamar a Pedro»):
@@ -59,6 +68,9 @@ final class Dictation {
     /// Called with each mic buffer while listening. The Live Activity hangs from it and not from a view,
     /// since views may stop updating in the background.
     var onSound: (() -> Void)?
+    /// Whether a pause sends what was heard (in a Llamada), and who takes it. Listening continues.
+    var pauseSends: () -> Bool = { false }
+    var onPause: ((String) -> Void)?
 
     func start() async {
         guard phase == .idle else { return }
@@ -68,6 +80,7 @@ final class Dictation {
         dropNextSegment = false
         lastError = nil
         lastCommand = nil
+        speaking = false
         do {
             guard await AVAudioApplication.requestRecordPermission() else {
                 throw DictationError.noMicrophone
@@ -143,7 +156,9 @@ final class Dictation {
             do {
                 for try await result in transcriber.results {
                     let text = String(result.text.characters)
+                    self?.pause.heard()
                     if result.isFinal {
+                        self?.finals += 1
                         if self?.dropNextSegment == true {
                             self?.dropNextSegment = false
                             self?.volatile = ""
@@ -213,11 +228,47 @@ final class Dictation {
     private func push(_ level: Float) {
         levels.append(level)
         if levels.count > 40 { levels.removeFirst(levels.count - 40) }
-        if phase == .listening { onSound?() }
+        guard phase == .listening else { return }
+        onSound?()
+        // From the mic and not from a view or a timer, so it also works in the background.
+        if !closingPhrase, pauseSends(), pause.isOver(transcript, busy: speaking || transcribing, length: SendPause.length(for: model)) {
+            closingPhrase = true
+            Task {
+                await sendPause()
+                closingPhrase = false
+            }
+        }
+    }
+
+    /// Closes the phrase with the mic on, which also runs a command it ends in, and hands over the text.
+    private func sendPause() async {
+        if let analyzer, !volatile.isEmpty {
+            let before = finals
+            try? await analyzer.finalize(through: nil)
+            for _ in 0..<50 where finals == before && phase == .listening { try? await Task.sleep(for: .milliseconds(20)) }
+            // No final text came: what is on the screen goes out, and its late final text is dropped.
+            if finals == before, phase == .listening {
+                finalized = transcript
+                volatile = ""
+                dropNextSegment = true
+            }
+        }
+        // «Parar» or Colgar meanwhile: they take the text.
+        guard phase == .listening else { return }
+        let text = finalized.trimmingCharacters(in: .whitespacesAndNewlines)
+        finalized = ""
+        guard !text.isEmpty else { return }
+        sound.play()
+        onPause?(text)
     }
 
     private func transcribe(_ phrase: [Float], with transcriber: any BatchTranscriber, language: String?,
                             vocabulary: [String]) async {
+        transcribing = true
+        defer {
+            transcribing = false
+            pause.heard()
+        }
         do {
             let heard = try await transcriber.transcribe(phrase, language: language, vocabulary: vocabulary)
             let text = VocabularyCorrection.correct(heard.trimmingCharacters(in: .whitespaces), vocabulary: vocabulary)

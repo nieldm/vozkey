@@ -39,6 +39,12 @@ struct AyudanteSettingsView: View {
                         """)
                 }
             }
+            Section {
+                Toggle("Seguir en una llamada", isOn: $settings.opensCall)
+                    .accessibilityIdentifier("ayudanteOpensCall")
+            } footer: {
+                Text("Al decir «VozKey» se abre una llamada: habla sin repetir el nombre y di «colgar» para terminar. Sin esto, contesta una vez en la pantalla principal.")
+            }
             if settings.model == .external { ExternalModelSection() }
         }
         .navigationTitle("Ayudante")

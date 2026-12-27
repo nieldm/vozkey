@@ -8,7 +8,7 @@ struct ContentView: View {
     let link: VozKeyLink
     let dictation: Dictation
     @State var status = ""
-    @State private var runner: CommandRunner
+    @State var runner: CommandRunner
     @State private var correcting = false
     @State private var intentSwitch = TargetSwitch()
     @State var activity = DictationActivity()
@@ -153,6 +153,9 @@ struct ContentView: View {
             dictation.onCommand = handle
             // «sí» or «no» to a step of the Ayudante runs at once, like «llamar a Pedro».
             dictation.opensCall = { canCallBySpeech($0) || (ayudante.asking != nil && Ayudante.confirmation($0) != nil) }
+            // A Llamada is a conversation: being quiet for a moment is enough to send.
+            dictation.pauseSends = { PluginRegistry.shared.activeCall != nil }
+            dictation.onPause = { handle([], $0) }
             dictation.onSound = {
                 activity.update(transcript: dictation.transcript)
                 activity.hear(dictation.levels)
@@ -160,6 +163,7 @@ struct ContentView: View {
                 activity.setTarget(icon: target.icon, name: target.name, symbol: target.symbol)
             }
             link.onStatus = pushToTalk
+            wireAyudanteCall()
             PluginRegistry.shared.outputs = runner.pluginOutputs(show: { status = $0 }, listen: listenInCall)
             #if DEBUG
             // Maestro: como si Siri lo hubiera pedido.
@@ -171,7 +175,7 @@ struct ContentView: View {
             callDemo()
             if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteDemo"), !DemoAyudanteModel.asked {
                 DemoAyudanteModel.asked = true
-                Task { await askAyudante("¿Cómo pulso intro?", "VozKey, ¿cómo pulso intro?") }
+                Task { await answerOnCard("¿Cómo pulso intro?") }
             }
             #endif
         }
@@ -211,10 +215,8 @@ struct ContentView: View {
         }
         .fullScreenCover(isPresented: $showingMando) { MandoView(link: link) }
         .fullScreenCover(isPresented: inCall) {
-            CallView(dictation: dictation, toggle: { callMicPaused = false; toggle() }, stop: stopInCall) {
-                callMicPaused = false
-                PluginRegistry.shared.activeCall?.hangUp()
-            }
+            CallView(dictation: dictation, toggle: { callMicPaused = false; toggle() }, stop: stopInCall,
+                     hangUp: { Task { await endCall() } }, runProposal: confirmAyudante)
         }
     }
 
@@ -242,7 +244,6 @@ struct ContentView: View {
     /// leaves the active one alone. False when nothing went out: an unknown target, no text or an error.
     @discardableResult
     func dispatch(_ commands: [VoiceCommand], _ text: String) async -> Bool {
-        if let call = PluginRegistry.shared.activeCall { return await sayInCall(call, text) }
         if ayudante.running {
             if ayudante.asking != nil, let yes = Ayudante.confirmation(text) {
                 ayudante.confirmStep(yes)
@@ -253,6 +254,7 @@ struct ContentView: View {
                 return true
             }
         }
+        if let call = PluginRegistry.shared.activeCall { return await sayInCall(call, text) }
         // «llamar a Pedro», said alone or ended with «publicar», «intro» or «parar».
         if commands.allSatisfy({ [.send, .stop, .key(.enter)].contains($0) }), let started = await startCallBySpeech(text) {
             return started
@@ -405,7 +407,7 @@ extension ContentView {
 
     /// Nothing is listening any more, so the iPhone gets its keyboard back. In a Llamada the mic
     /// stops at every turn, and there is nothing to type.
-    private func showKeyboard() {
+    func showKeyboard() {
         guard dictation.phase == .idle, !link.simulated, PluginRegistry.shared.activeCall == nil else { return }
         Task { await OnScreenKeyboard.shared.show(target: link.status?.activeTarget, link: link) }
     }
@@ -459,30 +461,22 @@ extension ContentView {
 }
 
 extension ContentView {
-    /// «VozKey, …»: dictation stops so the mic does not hear the answer, which is said and shown on the card.
-    /// If it was listening («VozKey, … publicar»), it listens again after the answer, for «sí» or «no».
+    /// «VozKey, …»: opens a Llamada with it, or answers on the card (Ajustes, or with another sheet open).
     func askAyudante(_ question: String, _ text: String) async {
         _ = HistoryStore.shared.record(Ayudante.named(text))
         guard !ayudante.running else {
             status = String(localized: "Sigo con lo anterior")
             return
         }
+        guard AyudanteSettings.shared.opensCall, !writing, !showingMando, !correcting else { return await answerOnCard(question) }
+        await callAyudante(question)
+    }
+
+    /// Dictation stops so the mic does not hear the answer, which is said and shown on the card.
+    /// If it was listening («VozKey, … publicar»), it listens again after the answer, for «sí» or «no».
+    private func answerOnCard(_ question: String) async {
         let wasListening = dictation.phase == .listening
-        let english = DictationSettings.shared.language.promptsInEnglish
-        let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
-                                            plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
-        status = String(localized: "VozKey está pensando…")
-        activity.command(status, symbol: "sparkles")
-        let toolbox = AyudanteToolbox(computers: .init(link: link), runner: runner, link: link, catalog: catalog, plugins: .shared)
-        // The mic stays on meanwhile, for «parar».
-        var proposal = await ayudante.act(question, tools: toolbox.tools(), english: english, confirm: askToConfirm, onStep: { step in
-            status = step.title
-            activity.command(step.title, symbol: step.symbol)
-        })
-        if proposal == nil {
-            await quiet()
-            proposal = await ayudante.ask(question, catalog: catalog, english: english)
-        }
+        let proposal = await ask(question)
         await quiet()
         status = "VozKey"
         guard let answer = proposal?.answer else { return }
@@ -494,13 +488,33 @@ extension ContentView {
         }
     }
 
+    /// The Ayudante does what is asked; with a model that uses no tools, it answers and may propose a command.
+    func ask(_ question: String) async -> AyudanteProposal? {
+        let english = DictationSettings.shared.language.promptsInEnglish
+        let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
+                                            plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
+        status = String(localized: "VozKey está pensando…")
+        activity.command(status, symbol: "sparkles")
+        let toolbox = AyudanteToolbox(computers: .init(link: link), runner: runner, link: link, catalog: catalog, plugins: .shared)
+        // The mic stays on meanwhile, for «parar».
+        var proposal = await ayudante.act(question, tools: toolbox.tools(), english: english, confirm: askToConfirm, onStep: { step in
+            status = step.title
+            activity.command(step.title, symbol: step.symbol)
+        })
+        // Hanging up ended it: nothing else is asked.
+        if proposal == nil, !Task.isCancelled {
+            proposal = await ayudante.ask(question, catalog: catalog, english: english)
+        }
+        return proposal
+    }
+
     /// A step that needs a «sí»: it is said, and then the mic listens for the answer.
     private func askToConfirm(_ title: String) {
         activity.command(title, symbol: "questionmark.circle")
         Task {
             await quiet()
             await SystemSpeaker.shared.speakToEnd("¿\(title)?", rate: 1)
-            if ayudante.asking != nil, dictation.phase == .idle { toggle() }
+            if ayudante.asking != nil, dictation.phase == .idle, !callMicPaused { toggle() }
         }
     }
 

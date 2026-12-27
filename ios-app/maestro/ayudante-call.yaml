@@ -1,0 +1,31 @@
+# The Llamada with VozKey, launched with `-VozKeyAyudanteCallDemo` (Debug-only demo model): it answers on
+# the call screen, its proposal shows Ejecutar there, and Colgar ends it with no card left behind.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyAyudanteCallDemo: "YES"
+- assertVisible:
+    id: callTitle
+- assertVisible: "¿Cómo pulso intro?"
+- assertVisible:
+    id: ayudanteRun
+- assertNotVisible:
+    id: callSummarize
+- takeScreenshot: ayudante-call
+- tapOn:
+    id: ayudanteCancel
+- assertNotVisible:
+    id: ayudanteCard
+- assertVisible: "Di «intro» al final de la frase."
+- tapOn:
+    id: callHangUp
+- assertNotVisible:
+    id: callTitle
+- assertNotVisible:
+    id: ayudanteCard
+- assertVisible:
+    id: menuButton
