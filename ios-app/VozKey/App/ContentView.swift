@@ -153,6 +153,9 @@ struct ContentView: View {
             dictation.onCommand = handle
             // «sí» or «no» to a step of the Ayudante runs at once, like «llamar a Pedro».
             dictation.opensCall = { canCallBySpeech($0) || (ayudante.asking != nil && Ayudante.confirmation($0) != nil) }
+            // A Llamada is a conversation: being quiet for a moment is enough to send.
+            dictation.pauseSends = { PluginRegistry.shared.activeCall != nil }
+            dictation.onPause = { handle([], $0) }
             dictation.onSound = {
                 activity.update(transcript: dictation.transcript)
                 activity.hear(dictation.levels)

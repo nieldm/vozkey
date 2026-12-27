@@ -157,8 +157,8 @@ struct CallView: View {
             .padding(.horizontal, 24)
             CallButton("Colgar", symbol: "phone.down.fill", fill: .red, id: "callHangUp", action: hangUp)
                 .padding(.top, 8)
-            Text(plugin == nil ? "Habla sin decir «VozKey». Di «colgar» para terminar."
-                 : "Di «más detalle» para oír la respuesta entera y «colgar» para terminar.")
+            Text(plugin == nil ? "Habla sin decir «VozKey»: al hacer una pausa se envía. Di «colgar» para terminar."
+                 : "Al hacer una pausa se envía. Di «más detalle» para oír la respuesta entera y «colgar» para terminar.")
                 .font(theme.fonts.caption)
                 .foregroundStyle(theme.palette.secondaryText)
                 .multilineTextAlignment(.center)

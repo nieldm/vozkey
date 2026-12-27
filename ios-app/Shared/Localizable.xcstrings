@@ -49,18 +49,18 @@
         }
       }
     },
-    "Habla sin decir «VozKey». Di «colgar» para terminar." : {
+    "Habla sin decir «VozKey»: al hacer una pausa se envía. Di «colgar» para terminar." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Talk without saying “VozKey.” Say “hang up” to end the call."
+            "value" : "Talk without saying “VozKey”: a pause sends it. Say “hang up” to end the call."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Habla sin decir «VozKey». Di «colgar» para terminar."
+            "value" : "Habla sin decir «VozKey»: al hacer una pausa se envía. Di «colgar» para terminar."
           }
         }
       }
@@ -3356,18 +3356,18 @@
         }
       }
     },
-    "Di «más detalle» para oír la respuesta entera y «colgar» para terminar." : {
+    "Al hacer una pausa se envía. Di «más detalle» para oír la respuesta entera y «colgar» para terminar." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Say “more detail” to hear the whole answer and “hang up” to end."
+            "value" : "A pause sends it. Say “more detail” to hear the whole answer and “hang up” to end."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Di «más detalle» para oír la respuesta entera y «colgar» para terminar."
+            "value" : "Al hacer una pausa se envía. Di «más detalle» para oír la respuesta entera y «colgar» para terminar."
           }
         }
       }
