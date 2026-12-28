@@ -131,6 +131,27 @@ final class AgentChatStore {
         save(.info(info(chats[index])), to: id)
     }
 
+    /// `terminal` is a new Agente's (`id` nil: a new chat) or the resumed one's of chat `id`: the chat
+    /// takes its address, machine and folder, and any other chat that held that address lets it go.
+    @discardableResult
+    func claim(_ terminal: HcTerminal, for id: AgentChat.ID? = nil, _ change: (inout AgentChat) -> Void = { _ in }) -> AgentChat {
+        for other in chats where other.id != id && other.belongs(terminal) { update(other.id) { $0.address = "" } }
+        guard let id, chat(id: id) != nil else {
+            var chat = AgentChat(for: terminal)
+            change(&chat)
+            chats.append(chat)
+            write(chat)
+            return chat
+        }
+        update(id) { chat in
+            chat.address = terminal.address
+            chat.machine = terminal.machine
+            chat.folder = terminal.cwd ?? chat.folder
+            change(&chat)
+        }
+        return chat(id: id) ?? AgentChat(for: terminal)
+    }
+
     func append(_ message: AgentChatMessage, to id: AgentChat.ID) {
         guard let index = chats.firstIndex(where: { $0.id == id }) else { return }
         chats[index].messages.append(message)

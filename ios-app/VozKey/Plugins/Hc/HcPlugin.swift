@@ -77,6 +77,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// The chats of the Agentes (`AgentChat`), and the ones followed now, by terminal address (`HcPlugin+Chats`).
     let chats: AgentChatStore
     @ObservationIgnored var follows: [String: HcFollow] = [:]
+    /// The chats whose finished Agente is starting again, «Retomando…» (`HcPlugin+ChatCall`).
+    var resuming: Set<AgentChat.ID> = []
 
     @ObservationIgnored private(set) var context: PluginContext?
     @ObservationIgnored private let connector: Connector
