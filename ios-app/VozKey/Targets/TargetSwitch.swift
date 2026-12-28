@@ -28,13 +28,10 @@ final class TargetSwitch {
     private(set) var phase: Phase = .idle
     private let confirmTimeout: Duration
     private let wakeTimeout: Duration
-    private let poll: Duration
 
-    init(confirmTimeout: Duration = .seconds(4), wakeTimeout: Duration = .seconds(15),
-         poll: Duration = .milliseconds(100)) {
+    init(confirmTimeout: Duration = .seconds(4), wakeTimeout: Duration = .seconds(15)) {
         self.confirmTimeout = confirmTimeout
         self.wakeTimeout = wakeTimeout
-        self.poll = poll
     }
 
     var isBusy: Bool {
@@ -75,11 +72,6 @@ final class TargetSwitch {
 
     /// True once `done` holds, false after `timeout`.
     private func wait(_ timeout: Duration, until done: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + timeout
-        while ContinuousClock.now < deadline {
-            if done() { return true }
-            try? await Task.sleep(for: poll)
-        }
-        return done()
+        (try? await waitUntil(deadline: .now + timeout, done)) ?? false
     }
 }

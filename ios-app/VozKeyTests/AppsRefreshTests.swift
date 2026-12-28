@@ -12,18 +12,17 @@ struct AppsRefreshTests {
         func sendLatest(command data: Data) {}
     }
 
-    private let fast = AppsRefresh(timeout: .milliseconds(60), poll: .milliseconds(5))
+    private let fast = AppsRefresh(timeout: .milliseconds(60))
     private let asked = Date(timeIntervalSince1970: 1000)
 
-    @Test func asksTheClientsAndEndsUpdatedWhenAListArrives() async {
-        let board = FakeBoard()
-        var arrivals = AppsRefresh.Arrivals()
-        let refresh = Task { await fast.refresh(link: board, ready: true, arrivals: { arrivals }, now: { asked }) }
-        try? await Task.sleep(for: .milliseconds(10))
-        #expect(fast.phase == .updating)
-        arrivals.received = asked.addingTimeInterval(1)
+    @Test func asksTheClientsAndEndsUpdatedWhenAListArrives() async throws {
+        let board = FakeBoard(), slow = AppsRefresh(timeout: .seconds(30))
+        let arrivals = Box(AppsRefresh.Arrivals())
+        let refresh = Task { await slow.refresh(link: board, ready: true, arrivals: { arrivals.value }, now: { asked }) }
+        #expect(try await waitUntil(deadline: .now + .seconds(5)) { slow.phase == .updating })
+        arrivals.value.received = asked.addingTimeInterval(1)
         await refresh.value
-        #expect(fast.phase == .updated)
+        #expect(slow.phase == .updated)
         #expect(board.sent == [.command(VozKeyProtocol.hostAction(target: VozKeyProtocol.broadcastTarget,
                                                                   HostAction(kind: .refresh)))])
     }

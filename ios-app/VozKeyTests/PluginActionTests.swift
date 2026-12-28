@@ -147,16 +147,19 @@ struct CallReplyTests {
         let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
                                       secrets: { _ in InMemorySecretStore() })
         registry.setActive(plugin.id, true)
-        var events: [String] = []
-        var checks = 0
-        let runner = CommandRunner(link: FakeBoard(), board: { (0, []) }, stopDictation: { events.append("stop"); return "y una cosa más" },
-                                   heard: { checks += 1; return checks < 3 ? "hola" : "" },
+        let events = Box<[String]>([]), heard = Box("hola"), checks = Checks()
+        let runner = CommandRunner(link: FakeBoard(), board: { (0, []) }, stopDictation: { events.value.append("stop"); return "y una cosa más" },
+                                   heard: { checks.count += 1; return heard.value },
                                    history: HistoryStore(file: .temporaryDirectory.appending(path: "CallReplyTests-\(UUID()).jsonl")),
-                                   polish: { $0 }, plugins: registry, speaker: FakeSpeaker { text, _ in events.append(text) })
-        await runner.replyInCall("respuesta", listen: { events.append("listen") })
-        #expect(checks >= 3)
+                                   polish: { $0 }, plugins: registry, speaker: FakeSpeaker { text, _ in events.value.append(text) })
+        let reply = Task { await runner.replyInCall("respuesta", listen: { events.value.append("listen") }) }
+        await checks.started()
+        #expect(events.value.isEmpty)
+        heard.value = "hola qué tal "
+        heard.value = " "
+        await reply.value
         #expect(plugin.said == ["y una cosa más"])
-        #expect(events == ["stop", "respuesta", "listen"])
+        #expect(events.value == ["stop", "respuesta", "listen"])
     }
 
     /// With the mic off, stopping returns the last dictation, which was already sent: it is not sent again.

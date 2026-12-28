@@ -245,7 +245,7 @@ final class Dictation {
         if let analyzer, !volatile.isEmpty {
             let before = finals
             try? await analyzer.finalize(through: nil)
-            for _ in 0..<50 where finals == before && phase == .listening { try? await Task.sleep(for: .milliseconds(20)) }
+            _ = try? await waitUntil(deadline: .now + .seconds(1)) { finals != before || phase != .listening }
             // No final text came: what is on the screen goes out, and its late final text is dropped.
             if finals == before, phase == .listening {
                 finalized = transcript

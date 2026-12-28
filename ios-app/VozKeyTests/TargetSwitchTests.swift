@@ -12,29 +12,34 @@ struct TargetSwitchTests {
         func sendLatest(command data: Data) {}
     }
 
-    private let fast = TargetSwitch(confirmTimeout: .milliseconds(60), wakeTimeout: .milliseconds(60),
-                                    poll: .milliseconds(5))
+    private let fast = TargetSwitch(confirmTimeout: .milliseconds(60), wakeTimeout: .milliseconds(60))
+    private let slow = TargetSwitch(confirmTimeout: .seconds(30), wakeTimeout: .seconds(30))
 
-    @Test func switchesWhenTheBoardConfirmsAConnectedTarget() async {
+    /// Until the switch reaches `phase`, which it shows while it waits for the board.
+    private func reaches(_ phase: TargetSwitch.Phase, _ switcher: TargetSwitch) async throws -> Bool {
+        try await waitUntil(deadline: .now + .seconds(5)) { switcher.phase == phase }
+    }
+
+    @Test func switchesWhenTheBoardConfirmsAConnectedTarget() async throws {
         let board = FakeBoard()
-        var state = TargetSwitch.Board(active: 0, connected: true)
-        let run = Task { await fast.choose(2, link: board) { state } }
-        try? await Task.sleep(for: .milliseconds(15))
-        #expect(fast.phase == .switching(2) && fast.isBusy && fast.pending == 2)
-        state.active = 2
+        let state = Box(TargetSwitch.Board(active: 0, connected: true))
+        let run = Task { await slow.choose(2, link: board) { state.value } }
+        #expect(try await reaches(.switching(2), slow))
+        #expect(slow.isBusy && slow.pending == 2)
+        state.value.active = 2
         await run.value
-        #expect(fast.phase == .idle && !fast.isBusy)
+        #expect(slow.phase == .idle && !slow.isBusy)
         #expect(board.sent == [.command(VozKeyProtocol.setTarget(2))])
     }
 
-    @Test func aSleepingTargetIsWokenBeforeTheSwitchEnds() async {
-        var state = TargetSwitch.Board(active: 5, connected: false)
-        let run = Task { await fast.choose(5, link: FakeBoard()) { state } }
-        try? await Task.sleep(for: .milliseconds(15))
-        #expect(fast.phase == .waking(5) && fast.isBusy)
-        state.connected = true
+    @Test func aSleepingTargetIsWokenBeforeTheSwitchEnds() async throws {
+        let state = Box(TargetSwitch.Board(active: 5, connected: false))
+        let run = Task { await slow.choose(5, link: FakeBoard()) { state.value } }
+        #expect(try await reaches(.waking(5), slow))
+        #expect(slow.isBusy)
+        state.value.connected = true
         await run.value
-        #expect(fast.phase == .idle)
+        #expect(slow.phase == .idle)
     }
 
     @Test func aTargetThatNeverConnectsDidNotWake() async {
@@ -59,13 +64,13 @@ struct TargetSwitchTests {
         #expect(fast.phase == .idle)
     }
 
-    @Test func aSecondChoiceWhileSwitchingIsIgnored() async {
+    @Test func aSecondChoiceWhileSwitchingIsIgnored() async throws {
         let board = FakeBoard()
-        var state = TargetSwitch.Board(active: 0, connected: true)
-        let run = Task { await fast.choose(2, link: board) { state } }
-        try? await Task.sleep(for: .milliseconds(15))
-        await fast.choose(3, link: board) { state }
-        state.active = 2
+        let state = Box(TargetSwitch.Board(active: 0, connected: true))
+        let run = Task { await slow.choose(2, link: board) { state.value } }
+        #expect(try await reaches(.switching(2), slow))
+        await slow.choose(3, link: board) { state.value }
+        state.value.active = 2
         await run.value
         #expect(board.sent == [.command(VozKeyProtocol.setTarget(2))])
     }

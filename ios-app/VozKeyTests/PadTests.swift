@@ -23,17 +23,17 @@ struct PadTests {
 
     @Test func bringForwardWaitsForTheFocus() async throws {
         let board = FakeBoard()
-        var focus = "Google Chrome"
-        var polls = 0
-        let came = try await PadRunner.bringForward("Herdr", target: 1, link: board, focus: {
-            polls += 1
-            if polls == 3 { focus = "Herdr" }
-            return focus
-        })
-        #expect(came)
+        let focus = Box("Google Chrome"), checks = Checks()
+        let came = Task {
+            try await PadRunner.bringForward("Herdr", target: 1, link: board, focus: { checks.count += 1; return focus.value },
+                                             timeout: .seconds(30))
+        }
+        await checks.started()
+        focus.value = "Herdr"
+        #expect(try await came.value)
         #expect(board.sent == [.command(VozKeyProtocol.hostAction(target: 1, HostAction(kind: .activateApp, argument: "Herdr")))])
         let never = try await PadRunner.bringForward("Herdr", target: 1, link: FakeBoard(), focus: { "Safari" },
-                                                     timeout: .milliseconds(100), poll: .milliseconds(10))
+                                                     timeout: .milliseconds(100))
         #expect(!never)
     }
 

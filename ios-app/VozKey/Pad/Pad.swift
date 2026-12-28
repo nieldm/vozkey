@@ -130,14 +130,9 @@ enum PadRunner {
     /// Asks the client to bring an open app forward by name and waits until its focus says so;
     /// false when it never does (the app is not open), so the button does nothing.
     static func bringForward(_ app: String, target: UInt8, link: any BoardSender, focus: () -> String?,
-                             timeout: Duration = .milliseconds(1500), poll: Duration = .milliseconds(50)) async throws -> Bool {
+                             timeout: Duration = .milliseconds(1500)) async throws -> Bool {
         try await host(HostAction(kind: .activateApp, argument: app), target: target, link: link)
-        let deadline = ContinuousClock.now + timeout
-        while ContinuousClock.now < deadline {
-            if FocusProfiles.matches(focus(), app) { return true }
-            try await Task.sleep(for: poll)
-        }
-        return FocusProfiles.matches(focus(), app)
+        return try await waitUntil(deadline: .now + timeout) { FocusProfiles.matches(focus(), app) }
     }
 
     /// A plugin's failure goes to the Historial; a button of a plugin that is off does nothing.
