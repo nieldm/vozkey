@@ -33,6 +33,54 @@
         }
       }
     },
+    "Esa máquina ya no está conectada a hc" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That machine is no longer connected to hc"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa máquina ya no está conectada a hc"
+          }
+        }
+      }
+    },
+    "La carpeta de inicio de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s home folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta de inicio de %@"
+          }
+        }
+      }
+    },
+    "Máquina" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Machine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máquina"
+          }
+        }
+      }
+    },
     "No se confirmó la identidad" : {
       "localizations" : {
         "en" : {

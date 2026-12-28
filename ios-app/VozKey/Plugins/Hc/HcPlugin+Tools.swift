@@ -34,7 +34,7 @@ extension HcPlugin: OffersTools {
     }
 
     private func hireAgent(_ hires: Hires) -> AppTool {
-        let names = folders.map { ($0 as NSString).lastPathComponent }
+        let names = folders(on: nil).map { ($0 as NSString).lastPathComponent }
         return AppTool(name: "hire_agent", description: "Starts a new coding agent on the Mac with a task. It gets a person's name and works on its own.",
                        parameters: [
                            .init(name: "task", description: "What it must do, complete, with every detail and limit the user gave."),
@@ -44,7 +44,7 @@ extension HcPlugin: OffersTools {
                        step: { String(localized: "Contratar un agente: \(AppTool.short($0["task"] ?? ""))") }, run: { [self] arguments in
             guard hires.count < Self.maxHires else { throw AppToolMistake("no more than \(Self.maxHires) agents per request") }
             hires.count += 1
-            let folder = arguments["folder"].flatMap { said in folders.first { ($0 as NSString).lastPathComponent == said } } ?? folders.first
+            let folder = arguments["folder"].flatMap { said in folders(on: nil).first { ($0 as NSString).lastPathComponent == said } } ?? folders(on: nil).first
             // Never an option of the command line.
             let task = (arguments["task"] ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "- \n"))
             let terminal = try await createAgent(in: folder, task: task)

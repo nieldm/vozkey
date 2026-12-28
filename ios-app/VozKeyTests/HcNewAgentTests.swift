@@ -6,6 +6,7 @@ import Testing
 @MainActor
 struct HcNewAgentTests {
     let folders = ["/Users/me/Projects/vozkey", "/Users/me/Projects/lets-vr-vibe-unity"]
+    var core: [HcNewAgent.Machine] { [HcNewAgent.Machine(name: nil, folders: folders)] }
 
     @Test func theNameAvoidsTakenOnesAndTheSlugIsPlain() {
         let taken = Set(HcNewAgent.names.dropLast().map(HcSpeech.fold))
@@ -23,14 +24,108 @@ struct HcNewAgentTests {
     }
 
     @Test func aRequestNamesTheFolderAndTheTask() {
-        #expect(HcNewAgent.request("Contratar agente en voz key para revisar el issue 67.", folders: folders)
-                == .create(folder: folders[0], task: "Revisar el issue 67."))
-        #expect(HcNewAgent.request("contrata un agente en lets vr vibe unity", folders: folders) == .create(folder: folders[1], task: ""))
-        #expect(HcNewAgent.request("Contrata a un agente que mire los tests", folders: folders) == .create(folder: nil, task: "Mire los tests"))
-        #expect(HcNewAgent.request("contrata un agente en marte", folders: folders) == .unknownFolder("marte"))
-        #expect(HcNewAgent.request("Contratar agente.", folders: folders) == .create(folder: nil, task: ""))
-        #expect(HcNewAgent.request("crea un agente en marte", folders: folders) == nil)
-        #expect(HcNewAgent.request("hoy contratar un agente", folders: folders) == nil)
+        #expect(HcNewAgent.request("Contratar agente en voz key para revisar el issue 67.", machines: core)
+                == .create(machine: nil, folder: folders[0], task: "Revisar el issue 67."))
+        #expect(HcNewAgent.request("contrata un agente en lets vr vibe unity", machines: core) == .create(machine: nil, folder: folders[1], task: ""))
+        #expect(HcNewAgent.request("Contrata a un agente que mire los tests", machines: core) == .create(machine: nil, folder: nil, task: "Mire los tests"))
+        #expect(HcNewAgent.request("contrata un agente en marte", machines: core) == .unknownFolder("marte"))
+        #expect(HcNewAgent.request("Contratar agente.", machines: core) == .create(machine: nil, folder: nil, task: ""))
+        #expect(HcNewAgent.request("crea un agente en marte", machines: core) == nil)
+        #expect(HcNewAgent.request("hoy contratar un agente", machines: core) == nil)
+    }
+
+    @Test func aRequestFindsAFolderOrAMachineAmongTheMachines() {
+        let machines = core + [HcNewAgent.Machine(name: "piepi", folders: ["/home/me/Projects/riftbound", "/home/me/vozkey"]),
+                               HcNewAgent.Machine(name: "work", folders: [])]
+        #expect(HcNewAgent.request("contrata un agente en riftbound para jugar", machines: machines)
+                == .create(machine: "piepi", folder: "/home/me/Projects/riftbound", task: "Jugar"))
+        #expect(HcNewAgent.request("contrata un agente en vozkey", machines: machines) == .create(machine: nil, folder: folders[0], task: ""))
+        #expect(HcNewAgent.request("contratar agente en pie pi para mirar los logs", machines: machines)
+                == .create(machine: "piepi", folder: nil, task: "Mirar los logs"))
+        #expect(HcNewAgent.request("contratar agente en work", machines: machines) == .create(machine: "work", folder: nil, task: ""))
+        #expect(HcNewAgent.request("contratar agente en marte", machines: machines) == .unknownFolder("marte"))
+    }
+
+    @Test func theRemoteArgvPassesThePromptAndTheTaskAsArguments() {
+        let prompt = #"Te llamas Lucía. it's "q" $HOME `id`; $(rm -rf x)"#
+        let argv = HcPlugin.remoteClaudeArgv(prompt: prompt, task: "Revisa $PATH && salir")
+        let script = HcPlugin.remoteClaudeArgv(prompt: "", task: "x")[2]
+        #expect(Array(argv.prefix(2)) == ["/bin/sh", "-c"])
+        #expect(argv[2] == script)
+        #expect(script.contains(#"exec "${SHELL:-/bin/sh}" -l -i -c 'exec claude --append-system-prompt "$@"' sh "$@""#))
+        #expect(Array(argv.suffix(3)) == ["sh", prompt, "Revisa $PATH && salir"])
+        #expect(HcPlugin.remoteClaudeArgv(prompt: prompt, task: "").last == prompt)
+    }
+
+    @Test func foldersAreEachMachinesLastOneFirst() {
+        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        plugin.terminals = [HcTerminal(address: "t1", state: "live", labels: [:], cwd: folders[0]),
+                            HcTerminal(address: "piepi/t1", state: "live", labels: [:], cwd: "/home/me/riftbound"),
+                            HcTerminal(address: "piepi/t2", state: "live", labels: [:], cwd: "/home/me/vozkey"),
+                            HcTerminal(address: "piepi/t3", state: "finished", labels: [:], cwd: "/home/me/old")]
+        plugin.lastFolders = ["": folders[1], "piepi": "/home/me/vozkey"]
+        plugin.machines = [HcMachine(name: "piepi", state: "connected"), HcMachine(name: "work", state: "connecting")]
+        #expect(plugin.folders(on: nil) == [folders[1], folders[0]])
+        #expect(plugin.folders(on: "piepi") == ["/home/me/vozkey", "/home/me/riftbound"])
+        #expect(plugin.folders(on: "work").isEmpty)
+        #expect(plugin.remotes == ["piepi"])
+    }
+
+    @Test func hiringOnAMachineRunsItThereInItsLastFolder() async throws {
+        let (plugin, registry, sent) = connectedPlugin()
+        plugin.terminals = [HcTerminal(address: "t1", state: "live", labels: [:], cwd: folders[0]),
+                            HcTerminal(address: "piepi/t1", state: "live", labels: [:], cwd: "/home/me/riftbound")]
+        plugin.machines = [HcMachine(name: "piepi", state: "connected")]
+
+        #expect(await plugin.createAgentBySpeech("contrata un agente en piepi para mirar los logs"))
+        let run = try #require(sent().map(FakeLineStream.request).first { $0.method == "terminal.run" })
+        #expect(run.params["on"] as? String == "piepi")
+        #expect(run.params["cwd"] as? String == "/home/me/riftbound")
+        #expect((run.params["argv"] as? [String])?.first == "/bin/sh")
+        #expect((run.params["argv"] as? [String])?.last == "Mirar los logs")
+        #expect(plugin.lastFolders["piepi"] == "/home/me/riftbound")
+        #expect(plugin.lastFolders[""] == nil)
+        plugin.hangUp()
+        withExtendedLifetime(registry) {}
+    }
+
+    @Test func aMachineGoneIsSaidInPlainWords() async {
+        let (plugin, registry, _) = connectedPlugin(runError: "machine_unknown")
+        await #expect(throws: HcError.self) { try await plugin.createAgent(on: "piepi", in: nil, task: "") }
+        let said = HcError.rpc(kind: "machine_unknown", message: "x").localizedDescription
+        #expect(plugin.createState == .failed(.other(said)))
+        #expect(!said.contains("machine_unknown"))
+        withExtendedLifetime(registry) {}
+    }
+
+    /// A plugin on a fake core that answers `terminal.run` with t30, or with the error `runError`.
+    private func connectedPlugin(runError: String? = nil) -> (HcPlugin, PluginRegistry, () -> [String]) {
+        var stream: FakeLineStream?
+        let plugin = HcPlugin { _, _ in
+            let fake = FakeLineStream()
+            fake.reply = { line in
+                let request = FakeLineStream.request(line)
+                if request.method == "terminal.run", let runError {
+                    return [#"{"jsonrpc":"2.0","id":\#(request.id),"error":{"code":-32000,"message":"x","data":{"kind":"\#(runError)"}}}"#]
+                }
+                let result = switch request.method {
+                case "hello": #"{"generation":1,"version":"1","core":{"id":"x","name":"mac"}}"#
+                case "terminal.run": #"{"address":"piepi/t30","state":"live","name":"x","labels":{"voz":"Lucía"}}"#
+                default: "{}"
+                }
+                return [#"{"jsonrpc":"2.0","id":\#(request.id),"result":\#(result)}"#]
+            }
+            stream = fake
+            return fake
+        }
+        let storage = InMemoryStorage()
+        let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
+                                      secrets: { _ in InMemorySecretStore() })
+        registry.outputs = PluginOutputs(locale: { Locale(identifier: "es_ES") })
+        registry.setActive(plugin.id, true)
+        plugin.host = "mac.local"
+        plugin.user = "me"
+        return (plugin, registry, { stream?.sent ?? [] })
     }
 
     @Test func creatingRunsClaudeWithTheNameAndCallsIt() async throws {
@@ -66,11 +161,12 @@ struct HcNewAgentTests {
         #expect(argv[5].hasPrefix("Te llamas "))
         #expect(argv.last == "Revisar el issue")
         #expect(run.params["cwd"] as? String == folders[0])
+        #expect(run.params["on"] == nil)
         #expect(run.params["no_parent"] as? Bool == true)
         #expect((run.params["labels"] as? [String: String])?["origen"] == "vozkey")
         #expect(plugin.call?.title == "Lucía")
         #expect(plugin.call?.lines.first?.text == "Revisar el issue")
-        #expect(plugin.lastFolder == folders[0])
+        #expect(plugin.lastFolders == ["": folders[0]])
         plugin.hangUp()
         withExtendedLifetime(registry) {}
     }
