@@ -28,6 +28,11 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
     /// The voice, the audio session and the synthesizer are driven here: `AVSpeechSynthesisVoice(language:)`
     /// waits for the main thread, so on it «Probar voz» froze the app for good (and Maestro with it).
     @ObservationIgnored private let audio = DispatchQueue(label: "com.nieldm.vozkey.speaker")
+    #if DEBUG
+    /// Maestro launches with `-VozKeyMuted`: the voice plays at volume 0, so a flow keeps its timing
+    /// but the simulator does not talk through the Mac's speakers.
+    private static let muted = ProcessInfo.processInfo.arguments.contains("-VozKeyMuted")
+    #endif
 
     override init() {
         super.init()
@@ -39,6 +44,9 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
         let language = DictationSettings.shared.language.locale.identifier(.bcp47)
         utterance.rate = min(max(AVSpeechUtteranceDefaultSpeechRate * Float(rate), AVSpeechUtteranceMinimumSpeechRate),
                              AVSpeechUtteranceMaximumSpeechRate)
+        #if DEBUG
+        if Self.muted { utterance.volume = 0 }
+        #endif
         waiting?.resume()
         waiting = nil
         current = ObjectIdentifier(utterance)

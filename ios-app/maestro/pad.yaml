@@ -5,6 +5,7 @@ appId: com.nieldm.vozkey
     arguments:
       -AppleLanguages: "(es)"
       -AppleLocale: es_ES
+      -VozKeyMuted: "YES"
 - tapOn:
     id: padButton
 # No board: the buttons that act on a computer are hidden and the page says why.

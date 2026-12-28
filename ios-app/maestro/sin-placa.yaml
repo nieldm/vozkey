@@ -8,6 +8,7 @@ appId: com.nieldm.vozkey
     arguments:
       -AppleLanguages: "(es)"
       -AppleLocale: es_ES
+      -VozKeyMuted: "YES"
 - assertVisible:
     id: micButton
 - assertVisible:
