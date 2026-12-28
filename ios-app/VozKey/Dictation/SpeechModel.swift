@@ -89,6 +89,7 @@ final class DictationSettings {
     private static let showLatencyKey = StorageKey("dictationSettings.showLatency", default: true)
     private static let sensitivityKey = StorageKey<Double>("dictationSettings.sensitivity", default: 0.5)
     private static let languageKey = StorageKey("dictationSettings.language", default: SpeechLanguage.spanish)
+    private static let callPauseKey = StorageKey<Double>("dictationSettings.callPause", default: 0)
 
     var model: SpeechModel { didSet { storage[Self.modelKey] = model } }
     var showLatency: Bool { didSet { storage[Self.showLatencyKey] = showLatency } }
@@ -96,6 +97,8 @@ final class DictationSettings {
     var sensitivity: Double { didSet { storage[Self.sensitivityKey] = sensitivity } }
     /// The main language: speech models listen for it and the polish prompts name it.
     var language: SpeechLanguage { didSet { storage[Self.languageKey] = language } }
+    /// Seconds of quiet that send what was said in a Llamada; 0 is Automático (`SendPause.length`).
+    var callPause: Double { didSet { storage[Self.callPauseKey] = callPause } }
 
     /// How many times louder than the background noise speech must be: 6 at 0, 3 at 0.5, 1.5 at 1.
     var overNoise: Float { Float(6 * pow(0.25, sensitivity)) }
@@ -108,6 +111,7 @@ final class DictationSettings {
         showLatency = storage[Self.showLatencyKey]
         sensitivity = storage[Self.sensitivityKey]
         language = storage[Self.languageKey]
+        callPause = storage[Self.callPauseKey]
     }
 }
 

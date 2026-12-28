@@ -97,7 +97,8 @@ struct ChatThreadView<Cards: View>: View {
     private var conversation: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 10) {
+                // Not lazy: with lines of different heights a lazy stack guesses the height and the last ones are cut.
+                VStack(alignment: .leading, spacing: 10) {
                     if lines.isEmpty {
                         Text(empty)
                             .font(theme.fonts.caption)
@@ -176,11 +177,22 @@ struct ChatThreadView<Cards: View>: View {
         failed = false
         sending = true
         Task {
-            if !(await send(text)) {
+            // On the phone the keyboard commits its suggestion after the tap and writes the text back.
+            await Task.yield()
+            clearIfSent(text)
+            let sent = await send(text)
+            if sent {
+                clearIfSent(text)
+            } else {
                 draft = text
                 failed = true
             }
             sending = false
         }
+    }
+
+    /// The field still holds what was sent, or the keyboard put it back: it is emptied.
+    private func clearIfSent(_ text: String) {
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
     }
 }

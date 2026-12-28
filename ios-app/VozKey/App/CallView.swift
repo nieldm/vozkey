@@ -76,7 +76,8 @@ struct CallView: View {
             }
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
+                    // Not lazy: with lines of different heights a lazy stack guesses the height and the last ones are cut.
+                    VStack(alignment: .leading, spacing: 10) {
                         ForEach(call?.lines ?? []) { line in
                             CallLineView(line: line, last: line.id == call?.lines.last?.id, plugin: plugin) { reading = line }
                                 .id(line.id)

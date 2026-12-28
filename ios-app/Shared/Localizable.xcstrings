@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "%@ s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        }
+      }
+    },
     "El Ordenador activo cambió: no se mandó nada" : {
       "localizations" : {
         "en" : {
@@ -65,6 +81,22 @@
         }
       }
     },
+    "Lo que dices en una Llamada se envía tras este silencio. Automático espera 2 s con Apple y 1,3 s con Parakeet y Whisper, que ya esperan su propia pausa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you say in a Call is sent after this silence. Automatic waits 2 s with Apple and 1.3 s with Parakeet and Whisper, which already wait for a pause of their own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que dices en una Llamada se envía tras este silencio. Automático espera 2 s con Apple y 1,3 s con Parakeet y Whisper, que ya esperan su propia pausa."
+          }
+        }
+      }
+    },
     "Máquina" : {
       "localizations" : {
         "en" : {
@@ -125,6 +157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo retomar a %@: su terminal se cerró"
+          }
+        }
+      }
+    },
+    "Silencio para enviar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silence before sending"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silencio para enviar"
           }
         }
       }
