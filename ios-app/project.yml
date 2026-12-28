@@ -75,6 +75,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSMicrophoneUsageDescription: VozKey escucha tu voz para convertirla en texto en este dispositivo.
         NSSpeechRecognitionUsageDescription: El dictado se procesa en este dispositivo y no sale de él.
+        NSFaceIDUsageDescription: VozKey pide Face ID antes de teclear o mostrar una Credencial del Llavero.
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
         NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: VozKey se conecta a tu Mac para hablar con los Agentes y, si lo eliges, con un modelo externo.

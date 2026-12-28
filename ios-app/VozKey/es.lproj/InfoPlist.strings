@@ -13,3 +13,6 @@
 /* Privacy - Speech Recognition Usage Description */
 "NSSpeechRecognitionUsageDescription" = "El dictado se procesa en este dispositivo y no sale de él.";
 
+
+/* Privacy - Face ID Usage Description */
+"NSFaceIDUsageDescription" = "VozKey pide Face ID antes de teclear o mostrar una Credencial del Llavero.";

@@ -1,0 +1,46 @@
+# The Llavero: create a Credencial, see it with the password hidden, delete it.
+# The Keychain outlives clearState, so a Credencial left by a failed run is deleted first.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- tapOn:
+    id: menuButton
+- tapOn: "Llavero"
+- runFlow:
+    when:
+      visible:
+        id: credential-Maestro
+    commands:
+      - swipe:
+          from:
+            id: credential-Maestro
+          direction: LEFT
+      - tapOn: "Borrar"
+- assertVisible: "Sin Credenciales"
+- tapOn:
+    id: newCredential
+- tapOn:
+    id: credentialName
+- inputText: "Maestro"
+- tapOn:
+    id: credentialUsername
+- inputText: "ana"
+- tapOn:
+    id: credentialPassword
+- inputText: "secreta123"
+- tapOn:
+    id: saveCredential
+- assertVisible: "Maestro"
+- assertVisible: "ana"
+- assertVisible: "Contraseña oculta"
+- assertNotVisible: "secreta123"
+- swipe:
+    from:
+      id: credential-Maestro
+    direction: LEFT
+- tapOn: "Borrar"
+- assertVisible: "Sin Credenciales"
