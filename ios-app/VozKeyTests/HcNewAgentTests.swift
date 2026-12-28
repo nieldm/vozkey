@@ -82,7 +82,7 @@ struct HcNewAgentTests {
         #expect(run.params["on"] as? String == "piepi")
         #expect(run.params["cwd"] as? String == "/home/me/riftbound")
         #expect((run.params["argv"] as? [String])?.first == "/bin/sh")
-        #expect((run.params["argv"] as? [String])?.last == "Mirar los logs")
+        #expect((run.params["argv"] as? [String])?.last?.hasSuffix(" Después: Mirar los logs") == true)
         #expect(plugin.lastFolders["piepi"] == "/home/me/riftbound")
         #expect(plugin.lastFolders[""] == nil)
         plugin.hangUp()
@@ -99,7 +99,7 @@ struct HcNewAgentTests {
     }
 
     /// A plugin on a fake core that answers `terminal.run` with t30, or with the error `runError`.
-    private func connectedPlugin(runError: String? = nil) -> (HcPlugin, PluginRegistry, () -> [String]) {
+    private func connectedPlugin(runError: String? = nil, locale: String = "es_ES") -> (HcPlugin, PluginRegistry, () -> [String]) {
         var stream: FakeLineStream?
         let plugin = HcPlugin { _, _ in
             let fake = FakeLineStream()
@@ -121,11 +121,49 @@ struct HcNewAgentTests {
         let storage = InMemoryStorage()
         let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
                                       secrets: { _ in InMemorySecretStore() })
-        registry.outputs = PluginOutputs(locale: { Locale(identifier: "es_ES") })
+        registry.outputs = PluginOutputs(locale: { Locale(identifier: locale) })
         registry.setActive(plugin.id, true)
         plugin.host = "mac.local"
         plugin.user = "me"
         return (plugin, registry, { stream?.sent ?? [] })
+    }
+
+    /// The first message `terminal.run` gave claude: the last argument.
+    private func firstMessage(_ sent: [String]) -> String? {
+        (sent.map(FakeLineStream.request).first { $0.method == "terminal.run" }?.params["argv"] as? [String])?.last
+    }
+
+    @Test func aNewAgenteIsCalledAndAskedToGreetBeforeItsTask() async {
+        let spanish = "Saluda en una frase: di tu nombre y que estás listo."
+        let english = "Greet in one sentence: say your name and that you're ready."
+        for (locale, said, greeting, then, task) in [
+            ("es_ES", "contrata un agente", spanish, "", ""),
+            ("es_ES", "contrata un agente para mirar los logs", spanish, " Después: ", "Mirar los logs"),
+            ("en_US", "hire an agent", english, "", ""),
+            ("en_US", "hire an agent to check the logs", english, " Then: ", "Check the logs"),
+        ] {
+            let (plugin, registry, sent) = connectedPlugin(locale: locale)
+            #expect(await plugin.createAgentBySpeech(said))
+            #expect(firstMessage(sent()) == greeting + then + task)
+            #expect(plugin.call?.title == "Lucía")
+            #expect(plugin.call?.waiting == true)
+            #expect(plugin.call?.lines.map(\.text) == (task.isEmpty ? [] : [task]))
+            plugin.hangUp()
+            withExtendedLifetime(registry) {}
+        }
+    }
+
+    @Test func crearInTheSheetClosesItThenCallsTheAgente() async throws {
+        let (plugin, registry, sent) = connectedPlugin()
+        var callOnClose: PluginCall?? = .none
+        try await plugin.hire(on: nil, in: "/Users/me/Projects/vozkey", task: "") { callOnClose = .some(plugin.call) }
+        #expect(callOnClose == .some(nil))
+        #expect(firstMessage(sent()) == "Saluda en una frase: di tu nombre y que estás listo.")
+        #expect(plugin.call?.title == "Lucía")
+        #expect(plugin.call?.waiting == true)
+        #expect(plugin.call?.lines.isEmpty == true)
+        plugin.hangUp()
+        withExtendedLifetime(registry) {}
     }
 
     @Test func creatingRunsClaudeWithTheNameAndCallsIt() async throws {
@@ -159,7 +197,7 @@ struct HcNewAgentTests {
         #expect(Array(argv.prefix(3)) == ["/bin/zsh", "-l", "-c"])
         #expect(argv[3] == #"exec claude --append-system-prompt "$1" "$2""#)
         #expect(argv[5].hasPrefix("Te llamas "))
-        #expect(argv.last == "Revisar el issue")
+        #expect(argv.last == "Saluda en una frase: di tu nombre y que estás listo. Después: Revisar el issue")
         #expect(run.params["cwd"] as? String == folders[0])
         #expect(run.params["on"] == nil)
         #expect(run.params["no_parent"] as? Bool == true)
