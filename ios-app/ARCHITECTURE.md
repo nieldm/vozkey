@@ -11,7 +11,7 @@ App        VozKeyApp, ContentView (the main screen), intents
   ↓
 Features   Dictation, Shortcuts, Pad, Targets, Credentials, Settings: models, stores, runners, views
   ↓
-Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data from desktop clients)
+Board      VozKeyProtocol (bytes), BoardLink (the link features see), VozKeyLink (Bluetooth), ClientState (data from desktop clients)
 Design     Theme and the VK* components
 Plugins    VozKeyPlugin and its capabilities, PluginContext, PluginRegistry, PluginStore
   ↓
@@ -19,7 +19,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 ```
 
 - **Board** knows nothing about features or languages: it exposes cases and ids (`BoardLinkError`, `HIDKey.Group`, `MandoButton`), and `Text/BoardText.swift` gives them their interface words.
-- **Board** knows nothing about features. Features reach the board only through `VozKeyLink` and the message builders in `VozKeyProtocol`.
+- **Board** knows nothing about features. Features reach the board only through `BoardLink` (`any BoardLink`) and the message builders in `VozKeyProtocol`. `VozKeyLink` is the one implementation, over Bluetooth or the Placa simulada; only `Board/` and the composition root (`App/VozKeyApp.swift`, which creates it) name it.
 - **Design** knows nothing about features or the board.
 - **Plugins** knows nothing about features or the board. A plugin reaches the app only through `PluginContext`: `type`, `speak` and `show`, the dictation `locale` and the `lastDictation`, plus its own `SettingsStorage` («plugin.<id>.») and `SecretStore`. A plugin declares the default phrases of its commands; `PluginRegistry.voiceCommands(of:)` gives them with the user's edits, saved in that storage. A plugin that adopts `HoldsCalls` holds a Llamada (`PluginCall`): while `PluginRegistry.activeCall` is set, the main screen shows `CallView` and every dictation goes to the plugin's `say`; a pause sends what was said (`Dictation.pauseSends`, `SendPause`); it answers through `PluginContext.reply`, which speaks, waits for the end and listens again. The Llamada with VozKey is the app's own (`PluginRegistry.appCall`, an `AyudanteCall`): both adopt `TakesCalls`. A plugin that adopts `ClaimsDirectedMessages` may take a «dile a <nombre> …» whose name is no hueco (`PluginRegistry.claimDirected`). Features run plugin actions only through `PluginRegistry.perform`, which catches errors and cuts an action off after 5 s.
 - **Storage** knows nothing above it. Every setting goes through `SettingsStorage`, never `UserDefaults` or `@AppStorage` directly.
@@ -42,7 +42,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 VozKey/
   Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
   App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it)
-  Board/       Protocol, VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
+  Board/       Protocol, BoardLink (BoardSender, BoardLink, BoardLinkState, BoardLinkError), VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                WaitUntil (waits for a condition over `@Observable` state: wakes with its change, its deadline or its Task's cancellation, never polls),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split)
@@ -103,8 +103,9 @@ Each step builds, passes `xcodebuild test` and `scripts/ui-test.sh`, and is its 
 
 `scripts/lint.sh` runs both checks. It fails on a SwiftLint error or a new layer violation, and lists warnings as debt.
 
-- **SwiftLint** (`.swiftlint.yml`). Size limits warn at the sizes in the rules above and fail at about twice that. Two custom rules encode this file:
+- **SwiftLint** (`.swiftlint.yml`). Size limits warn at the sizes in the rules above and fail at about twice that. Three custom rules encode this file:
   - `view_sends_board_message`: a `*View`, `*Sheet`, `*Card` or `*Editor` file calls a `VozKeyProtocol` builder.
   - `swiftui_in_model`: a model file imports SwiftUI.
-  Both are errors.
+  - `feature_names_concrete_link`: a file outside `Board/` and `App/VozKeyApp.swift` names `VozKeyLink`.
+  All are errors.
 - **Layers** (`scripts/arch-check.sh`). `layers.txt` lists the files or folders of each bottom layer. A file there may not use a type declared anywhere else in `VozKey/`. `arch-baseline.txt` holds the known violations. A new one fails, and a fixed one asks to be removed. When files move, update the paths in `layers.txt`.
