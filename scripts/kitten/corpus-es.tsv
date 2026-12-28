@@ -1,0 +1,44 @@
+id	kind	text
+hora-1405	hora	Son las 14:05
+hora-0105	hora	Es la 1:05
+hora-0000	hora	Son las 0:00
+hora-2359	hora	Son las 23:59
+hora-0930	hora	Son las 9:30
+aviso-asi-sueno	aviso	Así sueno.
+aviso-nada-repetir	aviso	No hay nada que repetir
+aviso-mateo-termino	aviso	Mateo terminó
+aviso-alvaro-espera	aviso	Álvaro espera tu respuesta
+aviso-oscar-nada	aviso	Óscar no ha dicho nada
+aviso-ines-error	aviso	Inés dio un error
+aviso-ningun-agente	aviso	No hay ningún Agente
+aviso-ruben-cerro	aviso	Rubén se cerró, la llamada terminó
+aviso-toda-respuesta	aviso	Esa era toda la respuesta
+aviso-varias	aviso	Hay varias terminales «Víctor»: Víctor, Víctor dos
+aviso-que-digo	aviso	¿Qué le digo a «Raúl»?
+aviso-carpeta	aviso	No conozco la carpeta proyectos
+aviso-en-maquina	aviso	En Mac Studio: Lucía, trabajando; Andrés, esperando respuesta; Martín, con error.
+agente-nombres	agente	Lucía, Mateo, Sofía, Hugo, Elena, Bruno, Carmen, Diego, Julia, Martín, Valeria, Tomás, Irene, Nora, Álvaro, Marta, Gonzalo, Inés, Rubén, Clara.
+agente-nombres-2	agente	Sergio, Alba, Óscar, Paula, Andrés, Laura, Víctor, Sara, Jorge, Rosa, Ignacio, Eva, Raúl, Olga, Fernando, Nuria, Emilio, Celia, Ramón, Felipe.
+agente-saludo	agente	Hola, soy Sofía y estoy lista.
+agente-commit	agente	Hice el commit y el push a main; los tests pasan.
+agente-pull-request	agente	Abrí un pull request con el arreglo del build.
+agente-claude	agente	Claude terminó la revisión del código y encontró dos fallos.
+agente-build-falla	agente	El build falla porque falta una dependencia en el Package.swift.
+ayudante-dictado	ayudante	Listo, lo escribí en la nota.
+ayudante-no-entendi	ayudante	No entendí bien; ¿me lo repites, por favor?
+ayudante-enviado	ayudante	Enviado a Elena.
+numeros-cardinales	numeros	1, 21, 100, 1000, 2026.
+numeros-decimales	numeros	El modelo pesa 24,5 megas y tarda 0.8 segundos.
+numeros-porcentaje	numeros	La batería está al 87% y bajó un 3,5 % en una hora.
+numeros-anio	numeros	En 1999 no existía; en 2026 ya habla español.
+pregunta-hora	pregunta	¿Qué hora es?
+exclamacion	pregunta	¡Qué bien, ya funciona!
+ortografia-n-ll-y	ortografia	El niño se cayó en la calle y lloró mañana y tarde.
+ortografia-rr-r	ortografia	El perro de Ramón corre por la carretera; pero el loro no.
+ortografia-czs	ortografia	Cecilia cazó cinco zorros en el zoológico de Zaragoza.
+ortografia-gj	ortografia	El general gitano jugó con la guitarra junto al jardín.
+ortografia-qu-gu	ortografia	Quique quiere que el pingüino siga a la cigüeña por la guerra.
+ortografia-h-x	ortografia	Hoy hace calor en México; el examen de xilófono fue exacto.
+ortografia-diptongo	ortografia	El río y la ciudad: ahí, baúl, aire, causa, huevo, maíz, oído.
+ortografia-parentesis	ortografia	La app (la de VozKey) dicta por voz.
+largo-resumen	largo	Terminé la tarea que me pediste. Primero revisé el código del teclado y encontré que la conexión por Bluetooth se cortaba cuando el teléfono entraba en reposo. Después cambié la forma en que la app guarda el estado del enlace, para que al volver recupere la sesión sin pedirte nada. También añadí pruebas que comprueban la reconexión, y todas pasan en el simulador. Por último, actualicé la documentación del protocolo con los mensajes nuevos. ¿Quieres que lo pruebe ahora en tu iPhone, o prefieres revisarlo antes?
