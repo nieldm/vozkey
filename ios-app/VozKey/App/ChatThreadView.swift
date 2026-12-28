@@ -1,0 +1,186 @@
+import SwiftUI
+
+/// A chat to read without calling, an Agente's or VozKey's: the whole conversation across Llamadas, a field to
+/// write and «Llamar». Open, it stays seen: what arrives meanwhile is no news. The Llamada covers the main
+/// screen as always (`CallView`); hanging up comes back here.
+struct ChatThreadView<Cards: View>: View {
+    @Environment(\.theme) private var theme
+    let title: String
+    let subtitle: String
+    let lines: [CallLine]
+    /// Shown while it has no lines.
+    let empty: LocalizedStringResource
+    /// Beside the list: the name goes in its own header, not in the navigation bar.
+    var embedded = false
+    var canWrite = true
+    var callable = true
+    /// «Retomando…» where «Llamar» goes.
+    var resuming = false
+    let call: () -> Void
+    /// What is written; false gives the text back with «No se pudo enviar».
+    let send: (String) async -> Bool
+    /// Opening it, and every message that arrives while it is open.
+    let seen: () -> Void
+    /// Above the field: the Ayudante's cards.
+    @ViewBuilder let cards: () -> Cards
+
+    @State private var draft = ""
+    @State private var sending = false
+    @State private var failed = false
+    /// The answer open whole in a sheet.
+    @State private var reading: CallLine?
+    @FocusState private var writing: Bool
+
+    var body: some View {
+        Group {
+            if embedded {
+                VStack(spacing: 0) { header; chatBody }
+            } else {
+                // Beside the list, the bar keeps «Llamadas».
+                chatBody
+                    .navigationTitle(title)
+                    .navigationSubtitle(subtitle)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { callButton } }
+            }
+        }
+        .task(id: lines.last?.id) { seen() }
+        .sheet(item: $reading) { line in
+            NavigationStack {
+                ScrollView {
+                    Text(line.detail ?? line.text)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                }
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { reading = nil } }
+                }
+            }
+        }
+        .themedScreen()
+    }
+
+    private var chatBody: some View {
+        VStack(spacing: 0) {
+            conversation
+            cards()
+                .padding(.bottom, 8)
+                .readableColumn()
+            Divider()
+            composer
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(theme.fonts.title)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("chatTitle")
+                Text(subtitle)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.head)
+            }
+            Spacer()
+            callButton
+        }
+        .padding(.vertical, 10)
+        .readableColumn()
+    }
+
+    private var conversation: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    if lines.isEmpty {
+                        Text(empty)
+                            .font(theme.fonts.caption)
+                            .foregroundStyle(theme.palette.secondaryText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 24)
+                    }
+                    ForEach(lines) { line in
+                        // «Más detalle» reads aloud, which is for a Llamada: here «Ver más» opens it whole.
+                        CallLineView(line: line, last: false, plugin: nil) { reading = line }
+                            .id(line.id)
+                    }
+                }
+                .padding(.vertical)
+                .readableColumn()
+            }
+            .defaultScrollAnchor(.bottom)
+            .onChange(of: lines.last?.id) { _, id in
+                if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .accessibilityIdentifier("chatConversation")
+    }
+
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if failed {
+                Text("No se pudo enviar")
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.warning)
+                    .accessibilityIdentifier("chatSendFailed")
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Mensaje", text: $draft, axis: .vertical)
+                    .lineLimit(1...5)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($writing)
+                    .submitLabel(.send)
+                    .onSubmit(submit)
+                    .disabled(!canWrite)
+                    .accessibilityIdentifier("chatInput")
+                Button("Enviar", systemImage: "arrow.up.circle.fill", action: submit)
+                    .labelStyle(.iconOnly)
+                    .font(.title2)
+                    .disabled(sending || !canWrite || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("chatSend")
+            }
+        }
+        .padding(.vertical, 10)
+        .readableColumn()
+    }
+
+    @ViewBuilder private var callButton: some View {
+        if resuming {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Retomando…").font(theme.fonts.caption)
+            }
+            .accessibilityIdentifier("chatResuming")
+        } else {
+            Button("Llamar", systemImage: "phone.fill") {
+                writing = false
+                call()
+            }
+            .disabled(!callable)
+            .accessibilityIdentifier("chatCall")
+        }
+    }
+
+    /// What is written goes out; a failure gives the text back.
+    private func submit() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !sending, canWrite else { return }
+        draft = ""
+        failed = false
+        sending = true
+        Task {
+            if !(await send(text)) {
+                draft = text
+                failed = true
+            }
+            sending = false
+        }
+    }
+}

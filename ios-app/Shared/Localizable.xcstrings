@@ -2859,22 +2859,6 @@
         }
       }
     },
-    "Llamar a VozKey" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Call VozKey"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llamar a VozKey"
-          }
-        }
-      }
-    },
     "Contratar agente" : {
       "localizations" : {
         "en" : {
@@ -11400,22 +11384,6 @@
         }
       }
     },
-    "Aquí aparecen los Agentes de hc y lo que habláis, en una Llamada o por escrito." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The agents of hc show here, with what you say to each other, in a call or in writing."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí aparecen los Agentes de hc y lo que habláis, en una Llamada o por escrito."
-          }
-        }
-      }
-    },
     "Borrar conversaciones" : {
       "localizations" : {
         "en" : {
@@ -11460,22 +11428,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversaciones"
-          }
-        }
-      }
-    },
-    "Elige un Agente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose an agent"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige un Agente"
           }
         }
       }
@@ -11576,22 +11528,6 @@
         }
       }
     },
-    "Lo hablado con los Agentes, solo en este iPhone." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What you said with the agents, only on this iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo hablado con los Agentes, solo en este iPhone."
-          }
-        }
-      }
-    },
     "Los Agentes que siguen vivos se quedan, sin mensajes." : {
       "localizations" : {
         "en" : {
@@ -11656,22 +11592,6 @@
         }
       }
     },
-    "Sin Agentes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No agents"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin Agentes"
-          }
-        }
-      }
-    },
     "Sin llamar" : {
       "localizations" : {
         "en" : {
@@ -11732,6 +11652,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Borrar las conversaciones?"
+          }
+        }
+      }
+    },
+    "Ayudante · en este iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helper · on this iPhone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayudante · en este iPhone"
+          }
+        }
+      }
+    },
+    "Elige una conversación" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a conversation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una conversación"
+          }
+        }
+      }
+    },
+    "Pregúntale o llámalo: lo que habléis queda aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask or call: what you say stays here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregúntale o llámalo: lo que habléis queda aquí."
+          }
+        }
+      }
+    },
+    "Lo hablado con VozKey y con los Agentes, solo en este iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you said with VozKey and the agents, only on this iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo hablado con VozKey y con los Agentes, solo en este iPhone."
           }
         }
       }

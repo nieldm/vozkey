@@ -223,6 +223,12 @@ extension ContentView {
         let call = AyudanteCall.shared
         PluginRegistry.shared.appCall = call
         call.answer = { await ask($0)?.answer }
+        call.answerQuietly = { question in
+            let proposal = await ask(question, aloud: false)
+            status = "VozKey"
+            return proposal?.answer
+        }
+        call.runProposal = confirmAyudante
         call.reply = { answer in
             activity.command(answer, symbol: "sparkles")
             await runner.replyInCall(answer) { if call.call != nil { await listenInCall() } }
@@ -245,8 +251,11 @@ extension ContentView {
 #if DEBUG
 extension ContentView {
     /// Maestro: with `-VozKeyDemoPlugin` and `-VozKeyCallDemo`, the demo plugin is called at launch;
-    /// with `-VozKeyHcDemo`, hc connects to `HcDemoCore`.
+    /// with `-VozKeyHcDemo`, hc connects to `HcDemoCore`; with `-VozKeyAyudanteChatDemo`, VozKey's chat answers with the demo model.
     func callDemo() {
+        if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteChatDemo") {
+            AyudanteCall.shared.ayudante.model = DemoAyudanteModel()
+        }
         if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteCallDemo"), AyudanteCall.shared.call == nil {
             AyudanteCall.shared.ayudante.model = DemoAyudanteModel()
             // The simulator's microphone permission would cover the screen.

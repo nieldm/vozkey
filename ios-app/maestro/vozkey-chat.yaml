@@ -1,0 +1,42 @@
+# VozKey's chat with the Debug-only demo model (`-VozKeyAyudanteChatDemo`): a question written there is answered
+# in the chat, without a word aloud, and the command it proposes shows Ejecutar / Cancelar in the chat. The row of
+# «Llamadas» shows the answer; a swipe clears it and the row stays on top.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyAyudanteChatDemo: "YES"
+- tapOn:
+    id: chatsButton
+- tapOn:
+    id: "chatRow-VozKey"
+- tapOn:
+    id: chatInput
+- inputText: "Como pulso intro"
+- tapOn:
+    id: chatSend
+- assertVisible: "Como pulso intro"
+- extendedWaitUntil:
+    visible: "Di «intro» al final de la frase."
+    timeout: 15000
+- assertVisible:
+    id: ayudanteRun
+- takeScreenshot: vozkey-chat
+- tapOn:
+    id: ayudanteRun
+- assertNotVisible:
+    id: ayudanteCard
+- runFlow: back.yaml
+- assertVisible: "Di «intro» al final de la frase."
+- assertVisible: "ahora"
+- takeScreenshot: vozkey-chat-list
+- swipe:
+    from:
+      id: "chatRow-VozKey"
+    direction: LEFT
+- tapOn: "Borrar"
+- assertNotVisible: "Di «intro» al final de la frase."
+- assertVisible: "Ayudante · en este iPhone"

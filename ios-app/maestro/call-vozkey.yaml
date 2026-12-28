@@ -1,4 +1,5 @@
-# «Llamar a VozKey» on the main screen opens the Llamada with VozKey at once; Colgar ends it.
+# VozKey's chat in «Llamadas» (always on the main screen's toolbar, hc or not): «Llamar» opens the Llamada with
+# VozKey at once, Colgar comes back to the chat, which keeps the Llamada's separator.
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -7,8 +8,17 @@ appId: com.nieldm.vozkey
       -AppleLanguages: "(es)"
       -AppleLocale: es_ES
       -VozKeyAyudanteDemo: "YES"
-- tapOn:
+- assertNotVisible:
     id: callVozKeyButton
+- tapOn:
+    id: chatsButton
+- assertVisible: "Ayudante · en este iPhone"
+- assertNotVisible: "Conversaciones"
+- tapOn:
+    id: "chatRow-VozKey"
+- assertVisible: "Pregúntale o llámalo: lo que habléis queda aquí."
+- tapOn:
+    id: chatCall
 - runFlow:
     when:
       visible: "Permitir"
@@ -23,4 +33,6 @@ appId: com.nieldm.vozkey
 - assertNotVisible:
     id: callTitle
 - assertVisible:
-    id: callVozKeyButton
+    id: chatInput
+- assertVisible:
+    id: callSeparator

@@ -13,6 +13,7 @@ struct StorageView: View {
     @State private var confirmingHistory = false
     @State private var confirmingChats = false
     private let chats = AgentChatStore.shared
+    private let vozkey = AyudanteChatStore.shared
     @State private var deleting: String?
 
     private var speechInUse: SpeechModel { DictationSettings.shared.model }
@@ -79,7 +80,7 @@ struct StorageView: View {
             } header: {
                 Text("Conversaciones")
             } footer: {
-                Text("Lo hablado con los Agentes, solo en este iPhone.")
+                Text("Lo hablado con VozKey y con los Agentes, solo en este iPhone.")
             }
             Section {
                 LabeledContent("La app", value: StorageUsage.text(app))
@@ -104,6 +105,7 @@ struct StorageView: View {
             Button("Borrar conversaciones", role: .destructive) {
                 // A live Agente keeps who it is and goes back to «Sin llamar»; a finished one goes.
                 if let hc = PluginRegistry.shared.plugin("hc") as? HcPlugin { hc.forgetAll() } else { chats.deleteAll() }
+                vozkey.clear()
                 measure()
             }
             .accessibilityIdentifier("storageChatsConfirm")
@@ -144,11 +146,11 @@ struct StorageView: View {
         measure()
     }
 
-    /// The chats with something said.
-    private var conversations: Int { chats.chats.filter { !$0.messages.isEmpty }.count }
+    /// The chats with something said, VozKey's too.
+    private var conversations: Int { chats.chats.filter { !$0.messages.isEmpty }.count + (vozkey.messages.isEmpty ? 0 : 1) }
 
     private func measure() {
-        chatBytes = chats.byteSize
+        chatBytes = chats.byteSize + vozkey.byteSize
         caches = StorageUsage.size(of: StorageUsage.caches) + StorageUsage.size(of: StorageUsage.temporary)
         app = StorageUsage.size(of: StorageUsage.app)
         history = StorageUsage.size(of: .applicationSupportDirectory.appending(path: "History.jsonl"))
