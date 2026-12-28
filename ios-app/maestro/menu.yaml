@@ -30,7 +30,7 @@ appId: com.nieldm.vozkey
     id: menuButton
 - tapOn: "Pegar texto"
 - assertVisible:
-    id: pasteSend
+    id: pasteNoBoard
 - runFlow: back.yaml
 - tapOn:
     id: menuButton
