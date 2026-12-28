@@ -75,6 +75,7 @@ El primer byte es el tipo.
 | 0x0E | HOST_ACTION | destino (1): hueco 0–7, `0xFE` o `0xFF` (los seleccionados), acción (1, no `0`) y argumento UTF-8 (0–64 bytes). La placa lo reenvía por `action`, o por el canal del cliente por USB |
 | 0x0F | MANDO | hueco 0–7 o `0xFE` (1) y el informe del Mando (9) |
 | 0x10 | MEDIA | destino (1): hueco 0–7, `0xFE` o `0xFF` (los seleccionados), y el uso Consumer (2, little-endian, de `0x0001` a `0x03FF`) |
+| 0x11 | SET_MANDO | hueco 0–7 (1), 0/1 (1). `0`: ese equipo ve solo el teclado |
 
 **KEY_COMBO.** Pulsa y suelta cada paso en orden, por ejemplo ⌘A y luego Supr. Un paso sin modificadores es una tecla sola. Los modificadores son la máscara del informe HID: bit 0 Ctrl izq., 1 Shift izq., 2 Alt izq., 3 GUI izq. (Cmd o Super), 4–7 los mismos a la derecha. La tecla es un código de uso HID (`0x14` = Q). Con un hueco concreto solo llega a ese hueco si está conectado, sin despertarlo ni mirar el destino activo; así el iPhone manda a cada destino su variante del atajo. Con `0xFF` sigue el destino activo como TEXT.
 
@@ -97,6 +98,8 @@ El primer byte es el tipo.
 | 14 | Actualizar | — | manda `data` con las apps abiertas | — |
 
 **MANDO.** El estado completo del Mando para un hueco concreto; no admite `0xFF`. El informe: botones (2, bit 0 = botón 1), cruceta (1: los 4 bits bajos, `0` arriba y de 45° en 45° en sentido horario hasta `7`, `8` suelta; los 4 altos a `0`), stick izquierdo X e Y (ejes X, Y), gatillo izquierdo y derecho (Z, Rz; `0` suelto), stick derecho X e Y (Rx, Ry); los sticks con `0x80` en el centro e Y creciendo hacia abajo. Los botones: 1 A, 2 B, 3 X, 4 Y, 5 LB, 6 RB, 7 LT, 8 RT, 9 Back, 10 Start, 11 clic stick izq., 12 clic stick der., 13 Guide. La placa lo reenvía al destino como informe HID 2. El iPhone lo manda sin respuesta y solo el último estado, para no hacer cola. Mientras haya algo pulsado repite el estado cada 200 ms; si pasan 500 ms sin MANDO, o se desconecta el iPhone, la placa suelta todo. Al mandar a otro hueco, el anterior se suelta. Ver [ADR 0001](adr/0001-mando-hid-generico-por-ble.md).
+
+**SET_MANDO.** Con el Mando apagado, el equipo de ese hueco lee un mapa de informes sin el gamepad (solo teclado y teclas multimedia) y la placa no le manda MANDO. Los demás huecos siguen leyendo el mapa completo. Al cambiarlo, la placa manda *Service Changed* del servicio HID solo a ese equipo, que vuelve a leer el mapa y monta otra vez el teclado; si está desconectado, lo recibe al volver. Un equipo que no está suscrito a *Service Changed* se queda con el mapa que tenía hasta que se empareja de nuevo. El ajuste es del hueco: sobrevive a FORGET y PAIR_NEW, como la distribución y el modo chat. Por USB el Mando tiene su propia interfaz y no cambia.
 
 **TEXT.** El byte `seq` lleva el número de trozo en los bits 0–6 (0–127, vuelve a 0) y el bit 7 marca el último trozo. Cada trozo carga como mucho `MTU − 5` bytes de texto (3 de cabecera ATT, 1 de tipo, 1 de `seq`). El emisor nunca parte un carácter UTF-8 entre trozos. El primer trozo de un mensaje tiene `seq` 0. Un trozo con `seq` 0 descarta cualquier mensaje a medias. Un trozo fuera de orden descarta el mensaje y la placa lo cuenta en `status`. El modo chat se aplica una vez por mensaje completo.
 
@@ -122,7 +125,7 @@ Un registro por hueco 0–7 y después USB (252 bytes en total). Una lectura los
 | Bytes | Campo |
 | --- | --- |
 | 0 | Id de destino |
-| 1 | Flags: bit 0 emparejado, bit 1 conectado, bit 2 modo chat, bit 3 solo al despertar |
+| 1 | Flags: bit 0 emparejado, bit 1 conectado, bit 2 modo chat, bit 3 solo al despertar, bit 4 sin Mando |
 | 2 | Distribución |
 | 3–10 | Icono UTF-8, relleno con `0` (8 bytes) |
 | 11–27 | Nombre UTF-8, relleno con `0` (17 bytes) |

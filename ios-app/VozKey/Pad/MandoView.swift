@@ -114,7 +114,11 @@ struct MandoView: View {
     }
 
     private var slotLabel: String {
-        guard let slot else { return String(localized: "Elige un ordenador") }
+        guard let slot else {
+            let active = link.targets.first { $0.id == link.status?.activeTarget }
+            if let active, active.mandoOff { return String(localized: "Mando apagado en \(active.label)") }
+            return String(localized: "Elige un ordenador")
+        }
         return link.targets.first { $0.id == slot }?.label ?? VozKeyProtocol.Target.title(slot)
     }
 

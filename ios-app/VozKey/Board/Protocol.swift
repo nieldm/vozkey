@@ -95,6 +95,8 @@ enum VozKeyProtocol {
         var connected: Bool
         var chat: Bool
         var wakeOnly: Bool
+        /// The computer reads a report map without the Mando: it sees only the keyboard.
+        var mandoOff = false
         var layout: Layout?
         var icon: String
         var name: String
@@ -127,6 +129,7 @@ enum VozKeyProtocol {
             connected = b[1] & 0x02 != 0
             chat = b[1] & 0x04 != 0
             wakeOnly = b[1] & 0x08 != 0
+            mandoOff = b[1] & 0x10 != 0
             layout = Layout(rawValue: b[2])
             icon = Self.text(b[3..<11])
             name = Self.text(b[11..<28])
@@ -163,6 +166,7 @@ enum VozKeyProtocol {
     static func forget(slot: UInt8) -> Data { Data([0x06, slot]) }
     static func setWakeOnly(slot: UInt8, _ on: Bool) -> Data { Data([0x0A, slot, on ? 1 : 0]) }
     static func wake(slot: UInt8) -> Data { Data([0x0B, slot]) }
+    static func setMando(slot: UInt8, _ on: Bool) -> Data { Data([0x11, slot, on ? 1 : 0]) }
     static func openPairing() -> Data { Data([0x0C]) }
     /// `target`: a slot 0-7 (only that slot, never woken) or `broadcastTarget` (the active selection).
     static func keyCombo(target: UInt8, _ steps: [KeyCombo]) -> Data {

@@ -33,6 +33,7 @@ struct slot {
 	uint8_t icon[ICON_LEN]; /* UTF-8, zero-padded */
 	uint8_t name[NAME_LEN]; /* UTF-8, zero-padded */
 	uint8_t wake_only;      /* 1: connects only while VozKey wakes it */
+	uint8_t mando_off;      /* 1: the host reads a report map without the Mando */
 	uint32_t used_at;       /* uptime s when last activated, woken or connected; not persisted */
 };
 

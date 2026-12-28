@@ -132,6 +132,7 @@ struct SimulatedBoard {
     private static let names: [UInt8: String] = [
         0x03: "SET_LAYOUT", 0x04: "SET_CHAT_MODE", 0x05: "PAIR_NEW", 0x06: "FORGET", 0x08: "SET_NAME",
         0x09: "SET_ICON", 0x0A: "SET_WAKE_ONLY", 0x0C: "OPEN_PAIRING",
+        0x11: "SET_MANDO",
     ]
 
     private mutating func note(_ kind: String, _ summary: String, _ writes: [Data], at date: Date) {
