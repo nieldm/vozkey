@@ -58,7 +58,7 @@ struct HcNewAgentTests {
     }
 
     @Test func foldersAreEachMachinesLastOneFirst() {
-        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in FakeLineStream() }
         plugin.terminals = [HcTerminal(address: "t1", state: "live", labels: [:], cwd: folders[0]),
                             HcTerminal(address: "piepi/t1", state: "live", labels: [:], cwd: "/home/me/riftbound"),
                             HcTerminal(address: "piepi/t2", state: "live", labels: [:], cwd: "/home/me/vozkey"),
@@ -101,7 +101,7 @@ struct HcNewAgentTests {
     /// A plugin on a fake core that answers `terminal.run` with t30, or with the error `runError`.
     private func connectedPlugin(runError: String? = nil, locale: String = "es_ES") -> (HcPlugin, PluginRegistry, () -> [String]) {
         var stream: FakeLineStream?
-        let plugin = HcPlugin { _, _ in
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in
             let fake = FakeLineStream()
             fake.reply = { line in
                 let request = FakeLineStream.request(line)
@@ -147,7 +147,7 @@ struct HcNewAgentTests {
             #expect(firstMessage(sent()) == greeting + then + task)
             #expect(plugin.call?.title == "Lucía")
             #expect(plugin.call?.waiting == true)
-            #expect(plugin.call?.lines.map(\.text) == (task.isEmpty ? [] : [task]))
+            #expect(plugin.call?.lines.filter { $0.callStarted == nil }.map(\.text) == (task.isEmpty ? [] : [task]))
             plugin.hangUp()
             withExtendedLifetime(registry) {}
         }
@@ -161,14 +161,14 @@ struct HcNewAgentTests {
         #expect(firstMessage(sent()) == "Saluda en una frase: di tu nombre y que estás listo.")
         #expect(plugin.call?.title == "Lucía")
         #expect(plugin.call?.waiting == true)
-        #expect(plugin.call?.lines.isEmpty == true)
+        #expect(plugin.call?.lines.map { $0.callStarted != nil } == [true])
         plugin.hangUp()
         withExtendedLifetime(registry) {}
     }
 
     @Test func creatingRunsClaudeWithTheNameAndCallsIt() async throws {
         var stream: FakeLineStream?
-        let plugin = HcPlugin { _, _ in
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in
             let fake = FakeLineStream()
             fake.reply = { line in
                 let request = FakeLineStream.request(line)
@@ -203,7 +203,7 @@ struct HcNewAgentTests {
         #expect(run.params["no_parent"] as? Bool == true)
         #expect((run.params["labels"] as? [String: String])?["origen"] == "vozkey")
         #expect(plugin.call?.title == "Lucía")
-        #expect(plugin.call?.lines.first?.text == "Revisar el issue")
+        #expect(plugin.call?.lines.last?.text == "Revisar el issue")
         #expect(plugin.lastFolders == ["": folders[0]])
         plugin.hangUp()
         withExtendedLifetime(registry) {}

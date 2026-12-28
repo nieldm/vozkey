@@ -87,8 +87,12 @@ extension HcPlugin {
         let terminal = try await createAgent(on: machine, in: folder, task: HcNewAgent.greeting(then: task, english: english))
         created()
         await startCall(terminal.address)
-        if !task.isEmpty { call?.lines.append(CallLine(fromUser: true, text: task)) }
+        if !task.isEmpty { keep(CallLine(fromUser: true, text: task)) }
         call?.waiting = true
+        guard let chat = follows[terminal.address]?.chat else { return }
+        expect(terminal.address, chat: chat)
+        // A new screen: whatever it shows is its answer.
+        chats.update(chat) { $0.mark = "" }
         pollWhileWorking(terminal.address)
     }
 

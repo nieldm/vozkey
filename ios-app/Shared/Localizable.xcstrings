@@ -6438,6 +6438,22 @@
         }
       }
     },
+    "Llamada · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamada · %@"
+          }
+        }
+      }
+    },
     "Llamada terminada" : {
       "localizations" : {
         "en" : {

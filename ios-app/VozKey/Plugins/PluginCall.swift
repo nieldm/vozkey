@@ -2,12 +2,14 @@ import Foundation
 
 /// One line of a Llamada: what the user said or what the other side answered.
 struct CallLine: Identifiable, Equatable, Sendable {
-    let id = UUID()
+    var id = UUID()
     let fromUser: Bool
     /// What is read aloud: the answer, or its summary.
     let text: String
     /// The whole answer when `text` is its summary: the screen shows it, «más detalle» reads it.
     var detail: String?
+    /// Set on the separator where a Llamada started, in a conversation kept across them: «Llamada · 28 dic 10:15».
+    var callStarted: Date?
 }
 
 /// A Llamada as the screen shows it: who is on the other side, what it is doing, and the conversation.
@@ -60,7 +62,7 @@ struct PluginCall: Equatable, Sendable {
     }
 
     /// The last answer that was summarized, whole.
-    var lastDetail: String? { lines.last { !$0.fromUser }?.detail }
+    var lastDetail: String? { lines.last { !$0.fromUser && $0.callStarted == nil }?.detail }
 }
 
 /// The other side of a Llamada: while `call` is on, every dictation goes to `say`.

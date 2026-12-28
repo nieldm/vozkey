@@ -136,7 +136,7 @@ struct HcPluginTests {
             return [#"{"jsonrpc":"2.0","id":\#(request.id),"result":\#(result)}"#]
         }
         var streams: [FakeLineStream] = []
-        let plugin = HcPlugin { _, _ in
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in
             let stream = FakeLineStream()
             stream.reply = reply
             streams.append(stream)

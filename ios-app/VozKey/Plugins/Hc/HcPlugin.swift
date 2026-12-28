@@ -74,12 +74,9 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// The Llamada on now (`HcPlugin+Call`), and the terminal it calls.
     var call: PluginCall?
     @ObservationIgnored var callTerminal: String?
-    /// The answers on the called screen already in the Llamada, so each one is said once.
-    @ObservationIgnored var callHeard: Set<String> = []
-    /// Something was said back since the last message.
-    @ObservationIgnored var callAnswered = false
-    /// Reads the called screen while the Agente works, so what it says on the way is heard then.
-    @ObservationIgnored var callPoll: Task<Void, Never>?
+    /// The chats of the Agentes (`AgentChat`), and the ones followed now, by terminal address (`HcPlugin+Chats`).
+    let chats: AgentChatStore
+    @ObservationIgnored var follows: [String: HcFollow] = [:]
 
     @ObservationIgnored private(set) var context: PluginContext?
     @ObservationIgnored private let connector: Connector
@@ -87,7 +84,10 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     @ObservationIgnored private var events: HcClient?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
-    init(connector: @escaping Connector = HcPlugin.ssh) { self.connector = connector }
+    init(chats: AgentChatStore = .shared, connector: @escaping Connector = HcPlugin.ssh) {
+        self.chats = chats
+        self.connector = connector
+    }
 
     func activate(context: PluginContext) {
         self.context = context
@@ -115,6 +115,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
         stopListening()
+        stopFollowing()
         rpc?.close()
         rpc = nil
         context = nil
@@ -176,7 +177,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         let name = terminals.first { $0.address == terminal }?.spokenName ?? terminal
         switch action {
         case Self.send:
-            let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: terminal, text: text))
+            try await write(text, to: terminal)
             context?.show(english ? "Sent to \(name)" : "Enviado a \(name)")
         case Self.interrupt:
             let result: HcInterrupted = try await client().call("terminal.interrupt", HcParams.Terminal(terminal: terminal))
@@ -238,6 +239,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
                 let snapshot: HcSubscribed = try await client.call("events.subscribe", HcParams.Empty())
                 terminals = snapshot.terminals
                 phase = .connected(at: Date())
+                // What the Agentes with a chat said meanwhile; the events wait in the stream.
+                await catchUp()
                 for await (method, params) in client.notifications where method == "event" {
                     guard let event = try? JSONDecoder().decode(HcEvent.self, from: params) else { continue }
                     await apply(event)
@@ -267,6 +270,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         case "finished", "lost", "removed":
             terminals[index].state = "finished"
             if event.terminal == callTerminal { await callEnded() }
+            unfollow(event.terminal)
         default: break
         }
     }
@@ -276,6 +280,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         let old = terminals[index].status?.state
         terminals[index].status = event.data?.status
         if event.terminal == callTerminal { return await callStatusChanged(from: old) }
+        await chatStatusChanged(event.terminal, from: old)
         guard let status = event.data?.status, status.state != old,
               let notice = HcSpeech.notice(status, of: terminals[index].spokenName, english: english) else { return }
         guard shouldSpeak(event.terminal, state: status.state) else { return context?.show(notice) ?? () }
@@ -301,17 +306,5 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         guard let list: HcList = try? await client().call("terminal.list", HcParams.Empty()) else { return }
         terminals = list.terminals
         machines = list.machines ?? machines
-    }
-
-    /// SSH with this iPhone's key; the Mac's host key is trusted the first time and pinned.
-    static func ssh(_ endpoint: HcEndpoint, _ secrets: any SecretStore) async throws -> any HcLineStream {
-        let pins = HostKeyPins(secrets: secrets)
-        let key = try HcKey.load(from: secrets)
-        let (stream, hostKey) = try await SSHLineStream.open(endpoint, key: key, pinned: pins.pinned(host: endpoint.host, port: endpoint.port))
-        guard try pins.check(hostKey, host: endpoint.host, port: endpoint.port) != .changed else {
-            stream.close()
-            throw HcError.hostKeyChanged
-        }
-        return stream
     }
 }

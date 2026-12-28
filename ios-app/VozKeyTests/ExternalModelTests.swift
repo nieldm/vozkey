@@ -88,7 +88,7 @@ struct HcBriefTests {
     }
 
     @Test func thePluginPreparesWithItsPrompt() async {
-        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in FakeLineStream() }
         let storage = InMemoryStorage()
         let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
                                       secrets: { _ in InMemorySecretStore() })
