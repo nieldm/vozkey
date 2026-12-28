@@ -5,7 +5,7 @@ enum Screen: Hashable { case settings, paste, history, targets, pad, boardLog, l
 struct ContentView: View {
     @Environment(\.theme) var theme
     @Environment(\.scenePhase) private var scenePhase
-    let link: VozKeyLink
+    let link: any BoardLink
     let dictation: Dictation
     @State var status = ""
     @State var runner: CommandRunner
@@ -21,7 +21,7 @@ struct ContentView: View {
     /// «Parar» in a Llamada: the mic stays off, also after an answer, until «Hablar».
     @State var callMicPaused = false
 
-    init(link: VozKeyLink, dictation: Dictation) {
+    init(link: any BoardLink, dictation: Dictation) {
         self.link = link
         self.dictation = dictation
         _runner = State(initialValue: CommandRunner(link: link, dictation: dictation))

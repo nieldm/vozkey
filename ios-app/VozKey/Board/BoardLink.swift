@@ -21,6 +21,54 @@ extension BoardSender {
     func sendTyped(text: String) async throws { try await send(text: text) }
 }
 
+/// The link to the board as features see it, whatever stands behind it: the board over
+/// Bluetooth or the Placa simulada (`VozKeyLink`). Only the composition root names the concrete link.
+/// Implementations are `@Observable`, so views that read these members redraw when they change.
+protocol BoardLink: BoardSender {
+    // The connection.
+    var state: BoardLinkState { get }
+    var lastError: BoardLinkError? { get }
+    /// A write is on its way.
+    var sending: Bool { get }
+
+    // What the board notifies. Never edited locally.
+    var status: VozKeyProtocol.Status? { get }
+    var targets: [VozKeyProtocol.Target] { get }
+    /// Raw `status` value on every notification (push-to-talk prototype).
+    var onStatus: ((Data) -> Void)? { get set }
+
+    // What each target's desktop client reports, by slot.
+    var clients: [UInt8: ClientState] { get }
+    var focus: [UInt8: String] { get }
+    /// When each target's latest complete app list arrived, and its latest broken one.
+    var appsReceived: [UInt8: Date] { get }
+    var appsBroken: [UInt8: Date] { get }
+
+    // The Placa simulada.
+    /// Switches between the real board and the Placa simulada, and remembers the choice.
+    var simulated: Bool { get set }
+    /// The Placa simulada while it stands in for the board; nil otherwise.
+    var simulator: SimulatedBoard? { get }
+    func clearSimulatorLog()
+}
+
+extension BoardLink {
+    /// The app in front on a target: its client's focus, which stays current; the app list
+    /// only comes when asked for, so it is the fallback.
+    func appInFront(slot: UInt8) -> String? {
+        focus[slot] ?? clients[slot]?.apps.first(where: \.active)?.name
+    }
+
+    /// The app in front on the active target (the first known one when it is every target).
+    var activeFocus: String? {
+        guard let active = status?.activeTarget else { return nil }
+        if active == VozKeyProtocol.broadcastTarget {
+            return targets.lazy.compactMap { self.appInFront(slot: $0.id) }.first
+        }
+        return appInFront(slot: active)
+    }
+}
+
 /// Where the link to the board stands.
 enum BoardLinkState: Equatable {
     case bluetoothOff

@@ -5,7 +5,7 @@ import SwiftUI
 struct WriteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
-    let link: VozKeyLink
+    let link: any BoardLink
     let phase: Dictation.Phase
     let status: String
     let toggle: () -> Void

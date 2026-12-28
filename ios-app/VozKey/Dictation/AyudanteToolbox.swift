@@ -267,7 +267,7 @@ enum AyudanteFailure: LocalizedError {
 }
 
 extension AyudanteToolbox.Computers {
-    init(link: VozKeyLink) {
+    init(link: any BoardLink) {
         self.init(targets: { link.targets }, active: { link.status?.activeTarget }, focus: { link.appInFront(slot: $0) }, apps: { id in
             let asked = Date()
             try await PadRunner.host(HostAction(kind: .refresh), target: id, link: link)

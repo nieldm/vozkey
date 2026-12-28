@@ -4,7 +4,7 @@ import SwiftUI
 /// It opens on the first page of buttons; swiping right from there shows the apps and windows
 /// open on the target, as its client reports them.
 struct PadView: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     @Bindable var store: PadStore
     let runner: CommandRunner
     @Environment(\.theme) private var theme
@@ -18,7 +18,7 @@ struct PadView: View {
 
     static let appsPage = "apps"
 
-    init(link: VozKeyLink, store: PadStore, runner: CommandRunner) {
+    init(link: any BoardLink, store: PadStore, runner: CommandRunner) {
         self.link = link
         self.store = store
         self.runner = runner
@@ -115,7 +115,7 @@ struct PadView: View {
 
 /// One page of buttons.
 private struct PadGrid: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     let runner: CommandRunner
     @Binding var page: PadPage
     let editing: Bool

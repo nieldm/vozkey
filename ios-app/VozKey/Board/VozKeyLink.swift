@@ -19,20 +19,6 @@ final class VozKeyLink: NSObject {
     private(set) var appsReceived: [UInt8: Date] = [:]
     private(set) var appsBroken: [UInt8: Date] = [:]
 
-    /// The app in front on a target: its client's focus, which stays current; the app list
-    /// only comes when asked for, so it is the fallback.
-    func appInFront(slot: UInt8) -> String? {
-        focus[slot] ?? clients[slot]?.apps.first(where: \.active)?.name
-    }
-    /// The app in front on the active target (the first known one when it is every target).
-    var activeFocus: String? {
-        guard let active = status?.activeTarget else { return nil }
-        if active == VozKeyProtocol.broadcastTarget {
-            return targets.lazy.compactMap { self.appInFront(slot: $0.id) }.first
-        }
-        return appInFront(slot: active)
-    }
-
     /// Raw `status` value on every notification (push-to-talk prototype).
     var onStatus: ((Data) -> Void)?
 
@@ -261,7 +247,7 @@ final class VozKeyLink: NSObject {
     }
 }
 
-extension VozKeyLink: BoardSender {}
+extension VozKeyLink: BoardLink {}
 
 extension VozKeyLink: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {

@@ -5,7 +5,7 @@ import SwiftUI
 /// heard and keeps listening.
 struct MicPadView: View {
     let phase: Dictation.Phase
-    let link: VozKeyLink
+    let link: any BoardLink
     var processing = false
     let run: (PadButton) -> Void
     let toggle: () -> Void

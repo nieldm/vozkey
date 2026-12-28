@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Past dictations and Comandos de voz, three lines each; a tap opens the entry with all its actions.
 struct HistoryView: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     let store: HistoryStore
     /// Runs a Comando de voz again, to the «dile a» target it had.
     let rerun: (VoiceCommand, UInt8?) async throws -> Void
@@ -59,7 +59,7 @@ struct HistoryView: View {
         .contentShape(Rectangle())
     }
 
-    static func targetTitle(_ id: UInt8, _ link: VozKeyLink) -> String {
+    static func targetTitle(_ id: UInt8, _ link: any BoardLink) -> String {
         link.targets.first { $0.id == id }?.title ?? VozKeyProtocol.Target.title(id)
     }
 

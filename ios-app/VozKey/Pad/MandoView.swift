@@ -4,7 +4,7 @@ import SwiftUI
 /// `MandoRunner` while touched. On an iPhone the app stays portrait, so the content is turned
 /// sideways rather than the window; where it fits upright (iPad, an open iPhone Duo) it is not.
 struct MandoView: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @State private var sweep: Task<Void, Never>?
@@ -148,7 +148,7 @@ private struct MandoKey: View {
     let button: MandoButton
     var label: String?
     var symbol: String?
-    let link: VozKeyLink
+    let link: any BoardLink
     let slot: UInt8?
     var width: CGFloat
     var round = false
@@ -186,7 +186,7 @@ private struct MandoKey: View {
 /// LT or RT: how far down the finger sits sets the pull, from the top (released) to the bottom.
 private struct MandoTrigger: View {
     let button: MandoButton
-    let link: VozKeyLink
+    let link: any BoardLink
     let slot: UInt8?
     @State private var pull: Double = 0
     @Environment(\.theme) private var theme
@@ -225,7 +225,7 @@ private struct MandoStick: View {
     enum Side { case left, right }
 
     let side: Side
-    let link: VozKeyLink
+    let link: any BoardLink
     let slot: UInt8?
     @State private var offset: CGSize = .zero
     @Environment(\.theme) private var theme

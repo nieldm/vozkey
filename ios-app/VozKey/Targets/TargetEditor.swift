@@ -3,7 +3,7 @@ import SwiftUI
 /// One target's settings: name and icon, how it types, and its connection. Shows the board's
 /// current values; every change is a command.
 struct TargetEditor: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     let id: UInt8
     @State private var error: String?
     @State private var confirmingForget = false

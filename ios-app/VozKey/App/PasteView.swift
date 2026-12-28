@@ -3,7 +3,7 @@ import SwiftUI
 /// Paste or type a text and send it to the active target as it is (no commands, no abbreviations). It is kept in the Historial like a dictation.
 struct PasteView: View {
     @Environment(\.theme) private var theme
-    let link: VozKeyLink
+    let link: any BoardLink
     /// The cursor is in the text from the start.
     var focusOnAppear = false
     var title: LocalizedStringKey = "Pegar texto"

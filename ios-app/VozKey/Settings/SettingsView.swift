@@ -7,7 +7,7 @@ struct SettingsView: View {
     @Bindable var postProcessor: PostProcessor
     let targets: [VozKeyProtocol.Target]
     /// For the Placa simulada switch; nil hides it.
-    var link: VozKeyLink?
+    var link: (any BoardLink)?
     @Bindable var profiles = FocusProfiles.shared
     @Bindable var ptt = PushToTalk.shared
     @Bindable var dictationSettings = DictationSettings.shared
