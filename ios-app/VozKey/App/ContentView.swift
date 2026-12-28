@@ -1,6 +1,9 @@
 import SwiftUI
 
-enum Screen: Hashable { case settings, paste, history, targets, pad, boardLog, llavero }
+enum Screen: Hashable {
+    case settings, paste, history, targets, pad, boardLog, llavero, chats
+    case chat(AgentChatRef)
+}
 
 struct ContentView: View {
     @Environment(\.theme) var theme
@@ -29,7 +32,8 @@ struct ContentView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let panel = ScreenLayout.showsPanel(width: geo.size.width)
+            // «Llamadas» takes the whole width, for its chat beside the list.
+            let panel = ScreenLayout.showsPanel(width: geo.size.width) && !path.contains(.chats)
             // Always the same stack, so folding an iPhone Duo or resizing a window keeps the open screen.
             HStack(spacing: 0) {
                 dictationStack(panel: panel)
@@ -62,6 +66,7 @@ struct ContentView: View {
                     case .pad: PadView(link: link, store: PadStore.shared, runner: runner)
                     case .boardLog: SimulatedBoardView(link: link)
                     case .llavero: LlaveroView(store: CredentialStore.shared, runner: CredentialRunner(runner: runner))
+                    case .chats, .chat: chatsScreen(screen)
                     }
                 }
                 .toolbar {
@@ -102,6 +107,9 @@ struct ContentView: View {
                     .accessibilityIdentifier("hireButton")
             }
         }
+        if showsChats, let hc {
+            ToolbarItem(placement: .topBarTrailing) { ChatsButton(hc: hc) { path.append(.chats) } }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Button("Escribir", systemImage: "square.and.pencil") { writing = true }
                 .accessibilityIdentifier("writeButton")
@@ -119,6 +127,17 @@ struct ContentView: View {
     private var canHire: Bool {
         guard let hc, PluginRegistry.shared.isActive(hc.id), case .connected = hc.connection else { return false }
         return true
+    }
+
+    /// «Llamadas» and one chat, pushed from it.
+    @ViewBuilder private func chatsScreen(_ screen: Screen) -> some View {
+        if let hc, case .chat(let ref) = screen { AgentChatView(hc: hc, ref: ref) } else if let hc { AgentChatsView(hc: hc, path: $path) }
+    }
+
+    /// «Llamadas»: like «Contratar agente», or with saved chats while hc is on.
+    private var showsChats: Bool {
+        guard let hc, PluginRegistry.shared.isActive(hc.id) else { return false }
+        return canHire || !hc.chats.chats.isEmpty
     }
 
     private var main: some View {

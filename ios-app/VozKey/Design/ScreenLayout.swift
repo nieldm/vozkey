@@ -20,4 +20,11 @@ enum ScreenLayout {
 
     /// The Llamada puts its controls beside the conversation.
     static func splitsCall(_ size: CGSize) -> Bool { size.width >= 700 && size.width > size.height }
+
+    /// «Llamadas» shows the chat beside the list; narrower, the chat pushes over it. 669 on an open
+    /// iPhone Duo upright. It takes the whole width: the panel steps aside meanwhile.
+    static func splitsChats(width: CGFloat) -> Bool { width >= 660 }
+
+    /// The list of «Llamadas» beside the chat.
+    static func chatListWidth(in width: CGFloat) -> CGFloat { min(max(width * 0.4, 280), 380) }
 }
