@@ -6,14 +6,15 @@ import Foundation
 ///
 /// A new board starts restoring from the board used before it. Pairing a computer clears its
 /// hueco on the board, so a hueco is restored once it is paired and still has no name or icon:
-/// it gets the name, icon, layout, chat mode and "solo al despertar" that the same hueco had
-/// on the old board. Each hueco is restored once.
+/// it gets the name, icon, layout, chat mode, "solo al despertar" and Mando that the same hueco
+/// had on the old board. Each hueco is restored once.
 final class SlotCache {
     private struct Slot: Codable, Equatable {
         var id: UInt8
         var paired: Bool
         var chat: Bool
         var wakeOnly: Bool
+        var mandoOff: Bool? // nil in copies saved before the Mando switch
         var layout: UInt8?
         var icon: String
         var name: String
@@ -44,6 +45,7 @@ final class SlotCache {
                                                icon: slot.icon, name: slot.name)
             target.paired = slot.paired
             target.chat = slot.chat
+            target.mandoOff = slot.mandoOff ?? false
             target.layout = slot.layout.flatMap(VozKeyProtocol.Layout.init(rawValue:))
             return target
         }
@@ -57,7 +59,7 @@ final class SlotCache {
             saved.restoring[board] = Restore(from: previous)
         }
         let slots = targets.map {
-            Slot(id: $0.id, paired: $0.paired, chat: $0.chat, wakeOnly: $0.wakeOnly,
+            Slot(id: $0.id, paired: $0.paired, chat: $0.chat, wakeOnly: $0.wakeOnly, mandoOff: $0.mandoOff,
                  layout: $0.layout?.rawValue, icon: $0.icon, name: $0.name)
         }
         saved.boards[board] = slots
@@ -84,6 +86,8 @@ final class SlotCache {
             writes.append(VozKeyProtocol.setLayout(slot: slot.id, layout))
         }
         if slot.id < VozKeyProtocol.slotCount { writes.append(VozKeyProtocol.setWakeOnly(slot: slot.id, slot.wakeOnly)) }
+        // A new board starts with the Mando on everywhere.
+        if slot.mandoOff == true { writes.append(VozKeyProtocol.setMando(slot: slot.id, false)) }
         return writes
     }
 }

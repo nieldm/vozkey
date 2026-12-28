@@ -1,17 +1,29 @@
 import Foundation
 
-extension VozKeyLink {
-    /// The target a Botón de mando goes to: the active one when it is a single computer, else nil.
-    var mandoSlot: UInt8? {
-        guard let active = status?.activeTarget, VozKeyProtocol.isSingleTarget(active) else { return nil }
+extension VozKeyProtocol {
+    /// Where a Botón de mando goes: `active`, when it is one computer with the Mando on.
+    static func mandoSlot(active: UInt8?, targets: [Target]) throws -> UInt8 {
+        guard let active, isSingleTarget(active) else { throw MandoError.noComputer }
+        if targets.first(where: { $0.id == active })?.mandoOff == true { throw MandoError.mandoOff }
         return active
     }
 }
 
+extension VozKeyLink {
+    /// The target a Botón de mando goes to, or nil: see `VozKeyProtocol.mandoSlot`.
+    var mandoSlot: UInt8? { try? VozKeyProtocol.mandoSlot(active: status?.activeTarget, targets: targets) }
+}
+
 enum MandoError: LocalizedError, Equatable {
     case noComputer
+    case mandoOff
 
-    var errorDescription: String? { String(localized: "Elige un ordenador para el mando") }
+    var errorDescription: String? {
+        switch self {
+        case .noComputer: String(localized: "Elige un ordenador para el mando")
+        case .mandoOff: String(localized: "El Mando está apagado en este ordenador")
+        }
+    }
 }
 
 /// Drives the Mando on one slot: buttons held under fingers, sticks and triggers. Every change

@@ -3,6 +3,19 @@ import Testing
 @testable import VozKey
 
 struct MandoTests {
+    @Test func mandoGoesToOneComputerWithTheMandoOn() throws {
+        var deck = VozKeyProtocol.Target(id: 1, connected: true, icon: "🎮", name: "Deck")
+        let mac = VozKeyProtocol.Target(id: 0, connected: true, icon: "🍎", name: "Mac")
+        #expect(try VozKeyProtocol.mandoSlot(active: 1, targets: [mac, deck]) == 1)
+        deck.mandoOff = true
+        #expect(throws: MandoError.mandoOff) { try VozKeyProtocol.mandoSlot(active: 1, targets: [mac, deck]) }
+        #expect(try VozKeyProtocol.mandoSlot(active: 0, targets: [mac, deck]) == 0)
+        #expect(throws: MandoError.noComputer) {
+            try VozKeyProtocol.mandoSlot(active: VozKeyProtocol.broadcastTarget, targets: [mac, deck])
+        }
+        #expect(throws: MandoError.noComputer) { try VozKeyProtocol.mandoSlot(active: nil, targets: []) }
+    }
+
     @Test func nothingHeldIsTheNeutralReport() {
         #expect([UInt8](VozKeyProtocol.mando(slot: 2, held: [])) == [0x0F, 2, 0, 0, 8, 0x80, 0x80, 0, 0, 0x80, 0x80])
     }

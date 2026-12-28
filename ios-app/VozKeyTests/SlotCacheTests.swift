@@ -33,6 +33,7 @@ struct SlotCacheTests {
         let storage = InMemoryStorage()
         var deck = target(1, icon: "🎮", name: "Deck")
         deck.wakeOnly = true
+        deck.mandoOff = true
         _ = SlotCache(storage: storage).save([target(0, icon: "🍎", name: "Mac"), deck], of: old)
 
         let cache = SlotCache(storage: storage)
@@ -40,7 +41,8 @@ struct SlotCacheTests {
 
         let writes = cache.save([target(0, paired: false), target(1)], of: new)
         #expect(writes == [VozKeyProtocol.setName(slot: 1, "Deck"), VozKeyProtocol.setIcon(slot: 1, "🎮"),
-                           VozKeyProtocol.setChatMode(slot: 1, false), VozKeyProtocol.setWakeOnly(slot: 1, true)])
+                           VozKeyProtocol.setChatMode(slot: 1, false), VozKeyProtocol.setWakeOnly(slot: 1, true),
+                           VozKeyProtocol.setMando(slot: 1, false)])
 
         // Cleared by the user afterwards: not restored again.
         #expect(cache.save([target(0, paired: false), target(1)], of: new).isEmpty)

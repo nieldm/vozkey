@@ -73,8 +73,8 @@ extension CommandRunner {
             if !fixed.isEmpty { try await link.send(text: fixed) }
             return nil
         case .pad(.mando(let button)):
-            guard VozKeyProtocol.isSingleTarget(active) else { throw MandoError.noComputer }
-            await MandoRunner.shared.tap(button, slot: active, link: link)
+            let slot = try VozKeyProtocol.mandoSlot(active: active, targets: current().targets)
+            await MandoRunner.shared.tap(button, slot: slot, link: link)
             return nil
         case .pad(let action):
             return try await PadRunner.perform(action, link: link, runner: self)
@@ -111,9 +111,9 @@ extension CommandRunner {
 
     /// An Atajo de mando: the text heard before it, then a tap of its button on one computer.
     private func tap(_ mando: MandoButton, on active: UInt8, text: String) async throws {
-        guard VozKeyProtocol.isSingleTarget(active) else { throw MandoError.noComputer }
+        let slot = try VozKeyProtocol.mandoSlot(active: active, targets: current().targets)
         if !text.isEmpty { try await sendDictated(text) }
         needsSpace = false
-        await MandoRunner.shared.tap(mando, slot: active, link: link)
+        await MandoRunner.shared.tap(mando, slot: slot, link: link)
     }
 }
