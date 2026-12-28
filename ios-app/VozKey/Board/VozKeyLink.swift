@@ -175,21 +175,21 @@ final class VozKeyLink: NSObject {
 
     /// Until the board types nothing, so a message typed before this one cannot count as this one's.
     private func waitIdle() async throws {
-        let deadline = ContinuousClock.now + .seconds(120)
-        while status?.typing == true {
-            guard state == .ready else { throw LinkError.notConnected }
-            guard ContinuousClock.now < deadline else { throw LinkError.typingTimeout }
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        try await waitBoard { status?.typing != true }
     }
 
     private func waitTyped(after count: Int) async throws {
-        let deadline = ContinuousClock.now + .seconds(120)
-        while typedCount <= count {
+        try await waitBoard { typedCount > count }
+    }
+
+    /// Wakes with each `status` notification; ends with the board's disconnection or after 120 s.
+    private func waitBoard(until done: () -> Bool) async throws {
+        let came = try await waitUntil(deadline: .now + .seconds(120)) {
+            if done() { return true }
             guard state == .ready else { throw LinkError.notConnected }
-            guard ContinuousClock.now < deadline else { throw LinkError.typingTimeout }
-            try await Task.sleep(for: .milliseconds(50))
+            return false
         }
+        guard came else { throw LinkError.typingTimeout }
     }
 
     func send(key: VozKeyProtocol.SpecialKey) async throws {
