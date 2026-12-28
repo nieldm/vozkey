@@ -63,15 +63,22 @@ struct ChatThreadView<Cards: View>: View {
         .themedScreen()
     }
 
+    /// The cards and the field sit in the conversation's bottom inset, so its scroll always ends above them and
+    /// above the keyboard; tapping or dragging the conversation puts the keyboard away.
     private var chatBody: some View {
-        VStack(spacing: 0) {
-            conversation
-            cards()
-                .padding(.bottom, 8)
-                .readableColumn()
-            Divider()
-            composer
-        }
+        conversation
+            .scrollDismissesKeyboard(.interactively)
+            .simultaneousGesture(TapGesture().onEnded { writing = false })
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    cards()
+                        .padding(.bottom, 8)
+                        .readableColumn()
+                    Divider()
+                    composer
+                }
+                .background(.bar)
+            }
     }
 
     private var header: some View {
@@ -116,6 +123,8 @@ struct ChatThreadView<Cards: View>: View {
                 .readableColumn()
             }
             .defaultScrollAnchor(.bottom)
+            // The keyboard or the field growing keeps the last line in view.
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .onChange(of: lines.last?.id) { _, id in
                 if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
             }
