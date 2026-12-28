@@ -43,6 +43,7 @@ VozKey/
   Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
   App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it)
   Board/       Protocol, VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
+               WaitUntil (waits for a condition over `@Observable` state: wakes with its change, its deadline or its Task's cancellation, never polls),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
   Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split)
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
