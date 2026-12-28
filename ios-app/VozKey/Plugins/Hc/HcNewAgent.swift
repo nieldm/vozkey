@@ -56,6 +56,14 @@ enum HcNewAgent {
         text.replacingOccurrences(of: "{nombre}", with: name).replacingOccurrences(of: "{idioma}", with: language)
     }
 
+    /// A new Agente's first message: a greeting, so the Llamada hears it soon, then the task if there is one.
+    /// Not in the instructions, so it holds with the user's own too.
+    static func greeting(then task: String, english: Bool) -> String {
+        let greet = english ? "Greet in one sentence: say your name and that you're ready." : "Saluda en una frase: di tu nombre y que estás listo."
+        guard !task.isEmpty else { return greet }
+        return greet + (english ? " Then: " : " Después: ") + task
+    }
+
     /// The language's name in itself: «español», «English».
     static func languageName(_ locale: Locale) -> String {
         let code = locale.language.languageCode?.identifier ?? "es"

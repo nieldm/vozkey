@@ -8,6 +8,7 @@ extension HcPlugin {
         guard let terminal = terminals.first(where: { $0.address == address }) else { return }
         callTerminal = address
         callHeard = []
+        callAnswered = false
         call = PluginCall(title: terminal.spokenName, status: HcSpeech.stateWord(terminal.status?.state ?? "", english: english))
         await context?.listen()
     }

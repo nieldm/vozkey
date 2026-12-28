@@ -39,7 +39,7 @@ struct HcNewAgentSheet: View {
                 } header: {
                     Text("Primera tarea")
                 } footer: {
-                    Text("VozKey le pone un nombre de persona y se lo dice al arrancar. También: «contratar agente en vozkey para …».")
+                    Text("VozKey le pone un nombre de persona. Al crearlo empieza la Llamada y te saluda. También: «contratar agente en vozkey para …».")
                 }
                 if case .failed(let problem) = plugin.createState {
                     Section { Text(problem.reason).foregroundStyle(.red) }
@@ -51,10 +51,7 @@ struct HcNewAgentSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Crear") {
-                        Task {
-                            let task = await plugin.firstMessage(for: task)
-                            if (try? await plugin.createAgent(on: machine, in: folder.isEmpty ? nil : folder, task: task)) != nil { dismiss() }
-                        }
+                        Task { try? await plugin.hire(on: machine, in: folder.isEmpty ? nil : folder, task: task) { dismiss() } }
                     }
                     .disabled(plugin.createState.isRunning)
                     .accessibilityIdentifier("hcNewAgentCreate")

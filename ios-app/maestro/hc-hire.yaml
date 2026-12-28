@@ -1,0 +1,34 @@
+# «Contratar agente» on the main screen, with hc on the Debug-only demo core (`-VozKeyHcDemo`): it shows
+# once hc is connected, opens «Nuevo agente», and «Crear» starts the Llamada, where the new Agente greets.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyHcDemo: "YES"
+- extendedWaitUntil:
+    visible:
+      id: hireButton
+    timeout: 10000
+- tapOn:
+    id: hireButton
+- assertVisible: "Nuevo agente"
+- assertVisible:
+    id: hcNewAgentTask
+- tapOn:
+    id: hcNewAgentCreate
+- extendedWaitUntil:
+    visible:
+      id: callTitle
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Hola, soy .* y estoy listo."
+    timeout: 15000
+- tapOn:
+    id: callHangUp
+- assertNotVisible:
+    id: callTitle
+- assertVisible:
+    id: hireButton

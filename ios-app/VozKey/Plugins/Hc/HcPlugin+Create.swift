@@ -80,6 +80,18 @@ extension HcPlugin {
          "sh", prompt] + (task.isEmpty ? [] : [task])
     }
 
+    /// «Crear» in «Nuevo agente» and «contratar agente …»: starts the Agente, calls it and waits for its greeting,
+    /// and the task's answers after it. `created` runs once it started, before the Llamada: the sheet closes then.
+    func hire(on machine: String?, in folder: String?, task: String, created: () -> Void = {}) async throws {
+        let task = await firstMessage(for: task)
+        let terminal = try await createAgent(on: machine, in: folder, task: HcNewAgent.greeting(then: task, english: english))
+        created()
+        await startCall(terminal.address)
+        if !task.isEmpty { call?.lines.append(CallLine(fromUser: true, text: task)) }
+        call?.waiting = true
+        pollWhileWorking(terminal.address)
+    }
+
     /// «contratar agente en vozkey para revisar el issue 67»: makes it and calls it. False when the text asks for no Agente.
     func createAgentBySpeech(_ text: String) async -> Bool {
         let machines = [HcNewAgent.Machine(name: nil, folders: folders(on: nil))]
@@ -90,13 +102,7 @@ extension HcPlugin {
             await answer(english ? "I don't know the folder \(said)" : "No conozco la carpeta \(said)")
         case .create(let machine, let folder, let task):
             do {
-                let task = await firstMessage(for: task)
-                let terminal = try await createAgent(on: machine, in: folder ?? folders(on: machine).first, task: task)
-                await startCall(terminal.address)
-                guard !task.isEmpty else { return true }
-                call?.lines.append(CallLine(fromUser: true, text: task))
-                call?.waiting = true
-                pollWhileWorking(terminal.address)
+                try await hire(on: machine, in: folder ?? folders(on: machine).first, task: task)
             } catch {
                 await answer(error.localizedDescription)
             }

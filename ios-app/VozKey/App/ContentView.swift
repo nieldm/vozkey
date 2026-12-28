@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var path: [Screen] = []
     @State private var showingMando = false
     @State private var writing = false
+    @State private var hiring = false
     @State var ayudante = Ayudante.shared
     @State var clearUndo = ClearUndo()
     /// «Parar» in a Llamada: the mic stays off, also after an answer, until «Hablar».
@@ -84,18 +85,35 @@ struct ContentView: View {
                         .accessibilityLabel("Menú")
                         .accessibilityIdentifier("menuButton")
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Escribir", systemImage: "square.and.pencil") { writing = true }
-                            .accessibilityIdentifier("writeButton")
-                    }
-                    if !panel {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
-                                .accessibilityIdentifier("padButton")
-                        }
-                    }
+                    trailingItems(panel: panel)
                 }
         }
+    }
+
+    @ToolbarContentBuilder private func trailingItems(panel: Bool) -> some ToolbarContent {
+        if canHire {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Contratar agente", systemImage: "person.badge.plus") { hiring = true }
+                    .accessibilityIdentifier("hireButton")
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Escribir", systemImage: "square.and.pencil") { writing = true }
+                .accessibilityIdentifier("writeButton")
+        }
+        if !panel {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Panel", systemImage: "square.grid.2x2") { path.append(.pad) }
+                    .accessibilityIdentifier("padButton")
+            }
+        }
+    }
+
+    /// «Contratar agente» opens hc's «Nuevo agente», shown while hc is on and connected.
+    private var hc: HcPlugin? { PluginRegistry.shared.plugin("hc") as? HcPlugin }
+    private var canHire: Bool {
+        guard let hc, PluginRegistry.shared.isActive(hc.id), case .connected = hc.connection else { return false }
+        return true
     }
 
     private var main: some View {
@@ -212,6 +230,7 @@ struct ContentView: View {
             if phase != .active { MandoRunner.shared.releaseAll(link: link) }
         }
         .sheet(isPresented: $correcting) { CorrectionSheet(text: runner.lastSent) }
+        .sheet(isPresented: $hiring) { if let hc { HcNewAgentSheet(plugin: hc) } }
         .sheet(isPresented: $writing) {
             WriteSheet(link: link, phase: dictation.phase, status: status, toggle: toggle)
         }

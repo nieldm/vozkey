@@ -36,7 +36,11 @@ final class PluginRegistry {
 
     /// Every plugin compiled into the app.
     static var compiledIn: [any VozKeyPlugin] {
-        let shipped: [any VozKeyPlugin] = [SpokenReplyPlugin(), SpotifyPlugin(), HcPlugin()]
+        var hc = HcPlugin()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-VozKeyHcDemo") { hc = HcPlugin(connector: HcDemoCore.connect) }
+        #endif
+        let shipped: [any VozKeyPlugin] = [SpokenReplyPlugin(), SpotifyPlugin(), hc]
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-VozKeyDemoPlugin") { return [DemoPlugin()] + shipped }
         #endif

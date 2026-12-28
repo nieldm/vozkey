@@ -2891,6 +2891,22 @@
         }
       }
     },
+    "Contratar agente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hire an agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contratar agente"
+          }
+        }
+      }
+    },
     "Contratar un agente: %@" : {
       "localizations" : {
         "en" : {
@@ -11008,18 +11024,18 @@
         }
       }
     },
-    "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «contratar agente en vozkey para …»." : {
+    "VozKey le pone un nombre de persona. Al crearlo empieza la Llamada y te saluda. También: «contratar agente en vozkey para …»." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VozKey gives it a person's name and tells it at start. Also: “hire an agent in vozkey to …”."
+            "value" : "VozKey gives it a person's name. Once created, the call starts and it greets you. Also: “hire an agent in vozkey to …”."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VozKey le pone un nombre de persona y se lo dice al arrancar. También: «contratar agente en vozkey para …»."
+            "value" : "VozKey le pone un nombre de persona. Al crearlo empieza la Llamada y te saluda. También: «contratar agente en vozkey para …»."
           }
         }
       }

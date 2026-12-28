@@ -51,7 +51,13 @@ appId: com.nieldm.vozkey
 - assertNotVisible: "Sin configurar"
 - assertVisible:
     id: hcConnectionRow
+- scrollUntilVisible:
+    element: "Frases de voz"
 - assertVisible: "Frases de voz"
+- scrollUntilVisible:
+    element:
+      id: hcConnect
+    direction: UP
 # Nothing tried yet: «Conectar»; mac.local does not answer, so it ends in an error with a reason.
 - tapOn:
     id: hcConnect
