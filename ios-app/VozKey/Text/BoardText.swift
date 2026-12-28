@@ -20,7 +20,7 @@ extension VozKeyProtocol.Target {
     }
 }
 
-extension VozKeyLink.LinkError: LocalizedError {
+extension BoardLinkError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConnected: String(localized: "Sin placa: esto necesita la placa VozKey")

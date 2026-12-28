@@ -4,7 +4,7 @@ import SwiftUI
 struct PadButtonStyle: ButtonStyle {
     /// Nil while editing: a press then only opens the editor.
     let button: PadButton?
-    let link: VozKeyLink
+    let link: any BoardLink
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

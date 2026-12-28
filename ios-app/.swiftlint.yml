@@ -29,3 +29,10 @@ custom_rules:
     included: '^.*/VozKey/(?!.*(View|Sheet|Card|Editor|App|Theme)\.swift$).*\.swift$'
     message: "Model files hold no UI. Move the view into <Feature>View.swift."
     severity: error
+  feature_names_concrete_link:
+    name: "Feature names the concrete link"
+    regex: '\bVozKeyLink\b'
+    included: '.*/VozKey/.*\.swift$'
+    excluded: '.*/VozKey/(Board/.*|App/VozKeyApp\.swift)$'
+    message: "Features take `any BoardLink`; only Board/ and the composition root (App/VozKeyApp.swift) name VozKeyLink."
+    severity: error

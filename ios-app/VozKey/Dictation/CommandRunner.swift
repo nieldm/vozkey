@@ -57,7 +57,7 @@ final class CommandRunner {
         self.copy = copy
     }
 
-    convenience init(link: VozKeyLink, dictation: Dictation) {
+    convenience init(link: any BoardLink, dictation: Dictation) {
         self.init(link: link, board: { (link.status?.activeTarget, link.targets) }, stopDictation: { await dictation.stop() },
                   // Talking before the first phrase is transcribed counts as heard, so an answer does not cut it.
                   heard: { dictation.phase == .listening ? dictation.transcript + (dictation.speaking ? " …" : "") : nil })

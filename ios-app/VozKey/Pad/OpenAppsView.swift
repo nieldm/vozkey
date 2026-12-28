@@ -4,7 +4,7 @@ import SwiftUI
 /// its windows; the rest are alphabetical with their windows folded. Swipe an app or a window to
 /// save it as a pad button.
 struct OpenAppsView: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     let pages: [PadPage]
     @Binding var status: String
     let add: (PadButton, PadPage.ID) -> Void

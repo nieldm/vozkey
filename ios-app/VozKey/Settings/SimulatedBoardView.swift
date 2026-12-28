@@ -3,7 +3,7 @@ import SwiftUI
 /// The Registro: every write the Placa simulada received, newest first, with its time, the gap
 /// since the one before, where it landed and what it said. Tapping a row shows its bytes.
 struct SimulatedBoardView: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     @State private var expanded: Set<Int> = []
     @Environment(\.theme) private var theme
 

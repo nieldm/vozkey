@@ -21,7 +21,7 @@ struct CredentialsTests {
         var sent: [FakeBoard.Sent] = []
         func send(text: String) async throws {
             sent.append(.text(text))
-            throw VozKeyLink.LinkError.typingTimeout
+            throw BoardLinkError.typingTimeout
         }
         func send(key: VozKeyProtocol.SpecialKey) async throws { sent.append(.key(key)) }
         func send(command data: Data) async throws { sent.append(.command(data)) }
@@ -92,7 +92,7 @@ struct CredentialsTests {
 
     @Test func chatModeComesBackOnEvenWhenTheSendFails() async throws {
         let board = FailingTextBoard()
-        await #expect(throws: VozKeyLink.LinkError.typingTimeout) {
+        await #expect(throws: BoardLinkError.typingTimeout) {
             try await runner(board, active: 2, [try CommandRunnerTests.target(2, chat: true)], store: try store())
                 .send(netflix, .username)
         }

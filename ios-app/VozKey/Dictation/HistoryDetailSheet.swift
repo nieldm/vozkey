@@ -5,7 +5,7 @@ import UIKit
 /// target), copy, correct, repeat the command, share and delete.
 struct HistoryDetailSheet: View {
     let id: UUID
-    let link: VozKeyLink
+    let link: any BoardLink
     let store: HistoryStore
     let rerun: (VoiceCommand, UInt8?) async throws -> Void
     @Environment(\.dismiss) private var dismiss

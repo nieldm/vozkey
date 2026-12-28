@@ -2,40 +2,12 @@ import CoreBluetooth
 import Foundation
 import Observation
 
-/// The writes a runner makes to the board. `VozKeyLink` sends them over Bluetooth; tests pass
-/// a fake that records them.
-protocol BoardSender: AnyObject {
-    /// A board, real or the Placa simulada, takes writes now. Without one, dictation is copied instead.
-    var hasBoard: Bool { get }
-    func send(text: String) async throws
-    /// Like `send(text:)`, but returns only once the board has typed all of it: for a write that
-    /// must not reach the board before the text is typed (chat mode back on after a Credencial).
-    func sendTyped(text: String) async throws
-    func send(key: VozKeyProtocol.SpecialKey) async throws
-    func send(command data: Data) async throws
-    /// A write that only matters as the latest of its kind (MANDO): sent without response,
-    /// and a newer one replaces any still waiting. Dropped when not connected.
-    func sendLatest(command data: Data)
-}
-
-extension BoardSender {
-    var hasBoard: Bool { true }
-    func sendTyped(text: String) async throws { try await send(text: text) }
-}
-
 /// The Bluetooth link to the board: find it, stay connected, send writes one at a time.
 @Observable
 final class VozKeyLink: NSObject {
-    enum State: Equatable {
-        case bluetoothOff
-        case searching
-        case connecting
-        case ready
-    }
-
-    private(set) var state: State = .bluetoothOff
+    private(set) var state: BoardLinkState = .bluetoothOff
     var hasBoard: Bool { state == .ready }
-    private(set) var lastError: LinkError?
+    private(set) var lastError: BoardLinkError?
     private(set) var sending = false
     /// Last values the board notified. Never edited locally.
     private(set) var status: VozKeyProtocol.Status?
@@ -46,20 +18,6 @@ final class VozKeyLink: NSObject {
     /// When each target's latest complete app list arrived, and its latest broken one.
     private(set) var appsReceived: [UInt8: Date] = [:]
     private(set) var appsBroken: [UInt8: Date] = [:]
-
-    /// The app in front on a target: its client's focus, which stays current; the app list
-    /// only comes when asked for, so it is the fallback.
-    func appInFront(slot: UInt8) -> String? {
-        focus[slot] ?? clients[slot]?.apps.first(where: \.active)?.name
-    }
-    /// The app in front on the active target (the first known one when it is every target).
-    var activeFocus: String? {
-        guard let active = status?.activeTarget else { return nil }
-        if active == VozKeyProtocol.broadcastTarget {
-            return targets.lazy.compactMap { self.appInFront(slot: $0.id) }.first
-        }
-        return appInFront(slot: active)
-    }
 
     /// Raw `status` value on every notification (push-to-talk prototype).
     var onStatus: ((Data) -> Void)?
@@ -103,7 +61,7 @@ final class VozKeyLink: NSObject {
         if let peripheral { central.cancelPeripheralConnection(peripheral) }
         peripheral = nil
         command = nil
-        finishSend(LinkError.notConnected)
+        finishSend(BoardLinkError.notConnected)
         clearBoardState()
         clients = [:]
         simulator = SimulatedBoard()
@@ -156,7 +114,7 @@ final class VozKeyLink: NSObject {
             try simulator?.receive(text: text, chatMaxChars: chatBound ? VozKeyProtocol.chatMaxChars : nil)
             return
         }
-        guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
+        guard let peripheral, let command, state == .ready else { throw BoardLinkError.notConnected }
         // .withResponse reports 512 (a long write), which the board refuses with
         // "request not supported"; .withoutResponse is the real ATT MTU - 3.
         let maxWrite = peripheral.maximumWriteValueLength(for: .withoutResponse)
@@ -190,10 +148,10 @@ final class VozKeyLink: NSObject {
     private func waitBoard(until done: () -> Bool) async throws {
         let came = try await waitUntil(deadline: .now + .seconds(120)) {
             if done() { return true }
-            guard state == .ready else { throw LinkError.notConnected }
+            guard state == .ready else { throw BoardLinkError.notConnected }
             return false
         }
-        guard came else { throw LinkError.typingTimeout }
+        guard came else { throw BoardLinkError.typingTimeout }
     }
 
     func send(key: VozKeyProtocol.SpecialKey) async throws {
@@ -203,7 +161,7 @@ final class VozKeyLink: NSObject {
     /// Sends one prebuilt command write (SET_TARGET, SET_LAYOUT, ...).
     func send(command data: Data) async throws {
         if simulator != nil { return simulate(data) }
-        guard let peripheral, let command, state == .ready else { throw LinkError.notConnected }
+        guard let peripheral, let command, state == .ready else { throw BoardLinkError.notConnected }
         try await write([data], to: command, on: peripheral)
     }
 
@@ -221,7 +179,7 @@ final class VozKeyLink: NSObject {
     }
 
     private func write(_ chunks: [Data], to characteristic: CBCharacteristic, on peripheral: CBPeripheral) async throws {
-        guard !sending else { throw LinkError.busy }
+        guard !sending else { throw BoardLinkError.busy }
         sending = true
         defer { sending = false }
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
@@ -234,7 +192,7 @@ final class VozKeyLink: NSObject {
     }
 
     private func writeNext() {
-        guard let peripheral, let command else { return finishSend(LinkError.notConnected) }
+        guard let peripheral, let command else { return finishSend(BoardLinkError.notConnected) }
         guard !pending.isEmpty else { return finishSend(nil) }
         peripheral.writeValue(pending.removeFirst(), for: command, type: .withResponse)
     }
@@ -287,16 +245,9 @@ final class VozKeyLink: NSObject {
             for write in writes { try? await send(command: write) }
         }
     }
-
-    /// What went wrong; the interface words it (Features).
-    enum LinkError: Error, Equatable {
-        case notConnected, busy, typingTimeout, noService, noCommand, invalidResponse
-        /// An error from Core Bluetooth, already in the system's language.
-        case system(String)
-    }
 }
 
-extension VozKeyLink: BoardSender {}
+extension VozKeyLink: BoardLink {}
 
 extension VozKeyLink: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
@@ -332,7 +283,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         command = nil
         clearBoardState()
-        finishSend(LinkError.notConnected)
+        finishSend(BoardLinkError.notConnected)
         // Pending connect: iOS reconnects as soon as the board is back in range.
         state = .connecting
         central.connect(peripheral)

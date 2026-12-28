@@ -9,7 +9,7 @@ extension VozKeyProtocol {
     }
 }
 
-extension VozKeyLink {
+extension BoardLink {
     /// The target a Botón de mando goes to, or nil: see `VozKeyProtocol.mandoSlot`.
     var mandoSlot: UInt8? { try? VozKeyProtocol.mandoSlot(active: status?.activeTarget, targets: targets) }
 }

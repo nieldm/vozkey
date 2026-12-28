@@ -66,7 +66,7 @@ extension AppsRefresh {
     }
 }
 
-extension VozKeyLink {
+extension BoardLink {
     var appsArrivals: AppsRefresh.Arrivals {
         AppsRefresh.Arrivals(received: appsReceived.values.max(), broken: appsBroken.values.max())
     }

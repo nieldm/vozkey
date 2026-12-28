@@ -3,7 +3,7 @@ import SwiftUI
 /// Where dictation goes: every computer in one list, the chosen one marked. Tapping a row
 /// chooses it; its editor holds the name, icon, typing and connection settings.
 struct TargetsView: View {
-    let link: VozKeyLink
+    let link: any BoardLink
     @State private var error: String?
     @State private var editing: UInt8?
     @State private var switcher = TargetSwitch()

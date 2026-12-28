@@ -4,7 +4,7 @@ import SwiftUI
 struct DPadView: View {
     let controls: QuickControls
     let pages: [PadPage]
-    let link: VozKeyLink
+    let link: any BoardLink
     let run: (PadButton) -> Void
     @Environment(\.theme) private var theme
 
@@ -74,7 +74,7 @@ struct FaceButton: View {
     let slot: QuickSlot
     let controls: QuickControls
     let pages: [PadPage]
-    let link: VozKeyLink
+    let link: any BoardLink
     let run: (PadButton) -> Void
     @Environment(\.theme) private var theme
 
@@ -111,7 +111,7 @@ struct SquaresView: View {
     let slots: [QuickSlot]
     let controls: QuickControls
     let pages: [PadPage]
-    let link: VozKeyLink
+    let link: any BoardLink
     let run: (PadButton) -> Void
 
     var body: some View {
@@ -132,7 +132,7 @@ struct SquareButton: View {
     let slot: QuickSlot
     let controls: QuickControls
     let pages: [PadPage]
-    let link: VozKeyLink
+    let link: any BoardLink
     let run: (PadButton) -> Void
     @Environment(\.theme) private var theme
 
