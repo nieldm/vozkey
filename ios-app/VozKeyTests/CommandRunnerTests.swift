@@ -9,6 +9,8 @@ final class FakeBoard: BoardSender {
     }
 
     var sent: [Sent] = []
+    /// False: no board, as when it is off or out of range.
+    var hasBoard = true
 
     func send(text: String) async throws { sent.append(.text(text)) }
     func send(key: VozKeyProtocol.SpecialKey) async throws { sent.append(.key(key)) }
@@ -139,5 +141,75 @@ struct CommandRunnerTests {
         #expect(history.items.first?.text == "cambiar a nadie")
         #expect(history.items.first?.state == .failed)
         #expect(history.items.first?.error == "Sin destino")
+    }
+
+    // MARK: Without a board
+
+    /// What the clipboard got, so the tests never touch the real one.
+    final class Clipboard { var texts: [String] = [] }
+
+    func boardless(_ history: HistoryStore, _ clipboard: Clipboard) throws -> CommandRunner {
+        board.hasBoard = false
+        return CommandRunner(link: board, board: { (0, [try! Self.target(0, connected: false, name: "mac")]) }, stopDictation: { "" },
+                             history: history, polish: { $0.capitalized }, copy: { clipboard.texts.append($0) })
+    }
+
+    func freshHistory() -> HistoryStore {
+        HistoryStore(file: .temporaryDirectory.appending(path: "CommandRunnerTests-\(UUID()).jsonl"))
+    }
+
+    @Test func withoutABoardTheDictationIsCopiedPolishedAndMarkedCopied() async throws {
+        let history = freshHistory()
+        let clipboard = Clipboard()
+        let r = try boardless(history, clipboard)
+        try await r.perform([], text: "hola")
+        try await r.perform([.send], text: "qué tal")
+        #expect(clipboard.texts == ["Hola", "Qué Tal"])
+        #expect(board.sent.isEmpty)
+        #expect(r.lastSent == "Qué Tal")
+        #expect(r.copies == 2)
+        #expect(history.items.filter { $0.command == nil }.map(\.state) == [.copied, .copied])
+    }
+
+    @Test func withABoardNothingIsCopied() async throws {
+        let clipboard = Clipboard()
+        let r = CommandRunner(link: board, board: { (0, [try! Self.target(0)]) }, stopDictation: { "" },
+                              history: freshHistory(), polish: { $0 }, copy: { clipboard.texts.append($0) })
+        try await r.perform([], text: "hola")
+        #expect(board.sent == [.text("hola")])
+        #expect(clipboard.texts.isEmpty)
+    }
+
+    @Test func withoutABoardCommandsOnTheOrdenadorDoNotRunAndSayWhy() async throws {
+        let history = freshHistory()
+        let clipboard = Clipboard()
+        let r = try boardless(history, clipboard)
+        let close = Shortcut(phrase: "cerrar app", steps: [.keys([cmdQ])])
+        var reported: [Bool] = []
+        try await r.perform([.key(.enter), .switchTo("mac"), .shortcut(close)], text: "hola") { reported.append($1) }
+        #expect(board.sent.isEmpty)
+        #expect(clipboard.texts == ["Hola"])
+        #expect(reported == [false, false, false])
+        let commands = history.items.filter { $0.command != nil }
+        #expect(commands.map(\.state) == [.failed, .failed, .failed])
+        #expect(commands.last?.error == CommandRunner.boardMissing(.key(.enter)))
+        #expect(CommandRunner.boardMissing(.key(.enter)).contains("intro"))
+    }
+
+    @Test func withoutABoardTheTextBeforeAShortcutIsStillCopied() async throws {
+        let clipboard = Clipboard()
+        let r = try boardless(freshHistory(), clipboard)
+        let say = Shortcut(phrase: "decir", steps: [.dictated, .keys([enter])])
+        try await r.perform([.shortcut(say)], text: "hola")
+        #expect(clipboard.texts == ["Hola"])
+        #expect(board.sent.isEmpty)
+    }
+
+    @Test func withoutABoardADileAIsCopiedWithoutChoosingATarget() async throws {
+        let clipboard = Clipboard()
+        let r = try boardless(freshHistory(), clipboard)
+        try await r.perform([], text: "hola", to: 0)
+        #expect(clipboard.texts == ["Hola"])
+        #expect(board.sent.isEmpty)
     }
 }

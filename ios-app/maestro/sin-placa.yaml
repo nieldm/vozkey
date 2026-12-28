@@ -1,0 +1,40 @@
+# Without a board, neither real nor simulated (clearState turns the Placa simulada off): the app opens
+# without errors, says that dictation is copied, and the screens that need the board say why.
+# Dictation itself cannot run in the simulator; CommandRunnerTests covers the copy.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+- assertVisible:
+    id: micButton
+- assertVisible:
+    id: linkState
+    text: ".*Sin placa · lo dictado se copia.*"
+- assertNotVisible: ".*no está conectado.*"
+- takeScreenshot: sin-placa-principal
+- tapOn:
+    id: targetsButton
+- assertVisible:
+    id: targetsNoBoard
+- assertNotVisible:
+    id: openPairing
+- runFlow: back.yaml
+- tapOn:
+    id: writeButton
+- assertVisible:
+    id: pasteNoBoard
+- assertNotVisible:
+    id: pasteSend
+- tapOn:
+    id: writeClose
+- assertVisible:
+    id: micButton
+# Last: a swipe on the Pad turns its page instead of going back.
+- tapOn:
+    id: padButton
+- assertVisible:
+    id: padNoBoard
+- takeScreenshot: sin-placa-pad

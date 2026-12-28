@@ -1,4 +1,4 @@
-# The ☰ menu opens the Mando sideways; without a board it asks for a computer.
+# The ☰ menu opens the Mando: without a board it says why; with the Placa simulada it opens sideways.
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -9,7 +9,25 @@ appId: com.nieldm.vozkey
 - tapOn:
     id: menuButton
 - tapOn: "Mando"
-- assertVisible: "Elige un ordenador"
+- assertVisible:
+    id: mandoNoBoard
+- assertNotVisible:
+    id: mando.a
+- tapOn:
+    id: mandoClose
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: simulatedBoardToggle
+- tapOn:
+    id: simulatedBoardToggle
+    point: "90%,50%"
+- runFlow: back.yaml
+- tapOn:
+    id: menuButton
+- tapOn: "Mando"
 - assertVisible:
     id: mando.a
 - assertVisible:

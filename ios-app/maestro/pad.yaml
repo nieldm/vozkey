@@ -7,7 +7,9 @@ appId: com.nieldm.vozkey
       -AppleLocale: es_ES
 - tapOn:
     id: padButton
-- assertVisible: "Cambiar app"
+# No board: the buttons that act on a computer are hidden and the page says why.
+- assertVisible:
+    id: padNoBoard
 - takeScreenshot: pad
 - swipe:
     start: 10%, 50%

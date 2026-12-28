@@ -41,13 +41,22 @@ struct PasteView: View {
                     .labelStyle(.iconOnly)
                     .disabled(text.isEmpty)
             }
-            Button { send() } label: {
-                Label("Publicar", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
+            if link.hasBoard {
+                Button { send() } label: {
+                    Label("Publicar", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(text.isEmpty || link.sending)
+                .accessibilityIdentifier("pasteSend")
+            } else {
+                Label("Sin placa: publicar teclea el texto en un Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola.",
+                      systemImage: "cable.connector.slash")
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("pasteNoBoard")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(text.isEmpty || link.state != .ready || link.sending)
-            .accessibilityIdentifier("pasteSend")
         }
         .padding(.vertical)
         .readableColumn()

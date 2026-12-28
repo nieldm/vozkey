@@ -10,6 +10,23 @@ struct MandoView: View {
     @State private var sweep: Task<Void, Never>?
 
     var body: some View {
+        if link.hasBoard { mando } else { noBoard }
+    }
+
+    private var noBoard: some View {
+        ContentUnavailableView {
+            Label("Sin placa", systemImage: "cable.connector.slash")
+        } description: {
+            Text("El Mando llega al Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola.")
+                .accessibilityIdentifier("mandoNoBoard")
+        } actions: {
+            Button("Cerrar", systemImage: "xmark") { dismiss() }
+                .accessibilityIdentifier("mandoClose")
+        }
+        .background(theme.palette.background.ignoresSafeArea())
+    }
+
+    private var mando: some View {
         GeometryReader { geo in
             let turned = ScreenLayout.turnsMando(geo.size)
             pad

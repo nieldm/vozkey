@@ -1169,22 +1169,6 @@
         }
       }
     },
-    "Activa el Bluetooth para conectar con VozKey." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on Bluetooth to connect to VozKey."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa el Bluetooth para conectar con VozKey."
-          }
-        }
-      }
-    },
     "Activado" : {
       "localizations" : {
         "en" : {
@@ -1825,22 +1809,6 @@
         }
       }
     },
-    "Bluetooth apagado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bluetooth is off"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bluetooth apagado"
-          }
-        }
-      }
-    },
     "Borra las cachés y los modelos que no usas. El historial y los modelos elegidos se quedan." : {
       "localizations" : {
         "en" : {
@@ -2069,22 +2037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "botón del Panel"
-          }
-        }
-      }
-    },
-    "Buscando VozKey…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looking for VozKey…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscando VozKey…"
           }
         }
       }
@@ -4728,22 +4680,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En uso: habrá que descargarlo otra vez"
-          }
-        }
-      }
-    },
-    "Enciende la placa VozKey. La app se conecta sola." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on the VozKey board. The app connects automatically."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enciende la placa VozKey. La app se conecta sola."
           }
         }
       }
@@ -11100,6 +11036,230 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ya se está enviando un mensaje"
+          }
+        }
+      }
+    },
+    "Sin placa · lo dictado se copia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No board · dictation is copied"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa · lo dictado se copia"
+          }
+        }
+      }
+    },
+    "Copiado, sigo escuchando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied; still listening…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado, sigo escuchando…"
+          }
+        }
+      }
+    },
+    "«%@» necesita la placa VozKey" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” needs the VozKey board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» necesita la placa VozKey"
+          }
+        }
+      }
+    },
+    "Sin placa: esto necesita la placa VozKey" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No board: this needs the VozKey board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa: esto necesita la placa VozKey"
+          }
+        }
+      }
+    },
+    "Sin placa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa"
+          }
+        }
+      }
+    },
+    "Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Targets are the computers paired with the VozKey board. Turn it on and the app connects by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola."
+          }
+        }
+      }
+    },
+    "Sin placa: solo se muestran los botones de plugins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No board: only plugin buttons are shown."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa: solo se muestran los botones de plugins."
+          }
+        }
+      }
+    },
+    "Estos botones actúan en un Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola; mientras, puedes editarlos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These buttons act on a computer through the VozKey board. Turn it on and the app connects by itself; meanwhile you can edit them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estos botones actúan en un Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola; mientras, puedes editarlos."
+          }
+        }
+      }
+    },
+    "Sin placa: las apps del Mac llegan a través de la placa VozKey. Enciéndela y la app se conecta sola." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No board: the Mac's apps arrive through the VozKey board. Turn it on and the app connects by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa: las apps del Mac llegan a través de la placa VozKey. Enciéndela y la app se conecta sola."
+          }
+        }
+      }
+    },
+    "Sin placa: publicar teclea el texto en un Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No board: Send types the text on a computer through the VozKey board. Turn it on and the app connects by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa: publicar teclea el texto en un Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola."
+          }
+        }
+      }
+    },
+    "El Mando llega al Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The gamepad reaches the computer through the VozKey board. Turn it on and the app connects by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mando llega al Ordenador a través de la placa VozKey. Enciéndela y la app se conecta sola."
+          }
+        }
+      }
+    },
+    "Sin placa: las Credenciales se guardan aquí, pero teclearlas en un Ordenador necesita la placa VozKey." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No board: Credentials are kept here, but typing them on a computer needs the VozKey board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa: las Credenciales se guardan aquí, pero teclearlas en un Ordenador necesita la placa VozKey."
+          }
+        }
+      }
+    },
+    "Toca el micrófono y habla: lo dictado se copia. Para teclearlo en un Ordenador, activa el Bluetooth y enciende la placa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the mic and speak: dictation is copied. To type it on a computer, turn on Bluetooth and the board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el micrófono y habla: lo dictado se copia. Para teclearlo en un Ordenador, activa el Bluetooth y enciende la placa."
+          }
+        }
+      }
+    },
+    "Toca el micrófono y habla: lo dictado se copia. Para teclearlo en un Ordenador, enciende la placa; la app se conecta sola." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the mic and speak: dictation is copied. To type it on a computer, turn on the board; the app connects by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el micrófono y habla: lo dictado se copia. Para teclearlo en un Ordenador, enciende la placa; la app se conecta sola."
           }
         }
       }

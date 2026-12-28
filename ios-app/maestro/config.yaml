@@ -4,6 +4,7 @@ flows:
   - chat-apps.yaml
   - pad.yaml
   - mando.yaml
+  - sin-placa.yaml
   - simulated-board.yaml
   - plugins.yaml
   - spoken-reply.yaml

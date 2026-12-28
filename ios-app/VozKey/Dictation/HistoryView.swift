@@ -68,6 +68,7 @@ struct HistoryView: View {
         case .pending: "clock"
         case .sent: "checkmark.circle.fill"
         case .failed: "exclamationmark.triangle.fill"
+        case .copied: "doc.on.clipboard.fill"
         }
     }
 
@@ -76,6 +77,7 @@ struct HistoryView: View {
         case .pending: .secondary
         case .sent: .green
         case .failed: .orange
+        case .copied: .blue
         }
     }
 }

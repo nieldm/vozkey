@@ -15,7 +15,8 @@ struct OpenAppsView: View {
 
     /// Targets with a desktop client: it reports its focus, and its app list when asked.
     private var reporting: [VozKeyProtocol.Target] {
-        link.targets.filter { link.clients[$0.id] != nil || link.focus[$0.id] != nil }
+        guard link.hasBoard else { return [] }
+        return link.targets.filter { link.clients[$0.id] != nil || link.focus[$0.id] != nil }
     }
 
     /// What the buttons on every page do, to mark apps and windows already saved.
@@ -25,7 +26,7 @@ struct OpenAppsView: View {
 
     var body: some View {
         List {
-            refreshRow.themedRow()
+            if link.hasBoard { refreshRow.themedRow() }
             ForEach(reporting, id: \.id) { target in
                 let apps = link.clients[target.id]?.apps ?? []
                 let front = apps.filter(\.active)
@@ -59,7 +60,8 @@ struct OpenAppsView: View {
         .overlay {
             if reporting.isEmpty {
                 ContentUnavailableView("Sin apps", systemImage: "macwindow",
-                                       description: Text("Abre la app de VozKey en el Mac para ver aquí sus apps y ventanas"))
+                                       description: link.hasBoard ? Text("Abre la app de VozKey en el Mac para ver aquí sus apps y ventanas")
+                                           : Text("Sin placa: las apps del Mac llegan a través de la placa VozKey. Enciéndela y la app se conecta sola."))
             }
         }
         .confirmationDialog("Guardar en", isPresented: Binding { saving != nil } set: { if !$0 { saving = nil } },

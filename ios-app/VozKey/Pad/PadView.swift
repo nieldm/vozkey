@@ -128,6 +128,13 @@ private struct PadGrid: View {
     /// Read live: the panel stays open while the app in front changes.
     private var focus: String? { link.activeFocus }
 
+    /// Without a board only a plugin's buttons work, so only they show; editing shows them all.
+    private var shown: [PadButton] {
+        if editing { return page.buttons }
+        let visible = PadStore.visible(page.buttons, focus: focus)
+        return link.hasBoard ? visible : visible.filter { $0.plugin != nil }
+    }
+
     var body: some View {
         ScrollView {
             if let focus {
@@ -136,8 +143,14 @@ private struct PadGrid: View {
                     .foregroundStyle(theme.palette.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if !editing, !link.hasBoard, !shown.isEmpty {
+                Label("Sin placa: solo se muestran los botones de plugins.", systemImage: "cable.connector.slash")
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(editing ? page.buttons : PadStore.visible(page.buttons, focus: focus)) { button in
+                ForEach(shown) { button in
                     let noSlot = button.isMando && link.mandoSlot == nil
                     let pluginOff = button.pluginIsOff()
                     Button {
@@ -147,8 +160,7 @@ private struct PadGrid: View {
                                 subtitle: !editing && noSlot ? "Elige un ordenador" : button.isAppSpecific ? button.app : nil)
                     }
                     .buttonStyle(PadButtonStyle(button: editing ? nil : button, link: link))
-                    // A plugin's button does not need the board.
-                    .disabled(!editing && ((link.state != .ready && button.plugin == nil) || noSlot))
+                    .disabled(!editing && noSlot)
                     .opacity(!editing && pluginOff ? 0.4 : 1)
                     .modifier(Reorderable(editing: editing, id: button.id) { moved in
                         guard let from = page.buttons.firstIndex(where: { $0.id == moved }),
@@ -179,6 +191,13 @@ private struct PadGrid: View {
             if page.buttons.isEmpty && !editing {
                 ContentUnavailableView("Página vacía", systemImage: "square.grid.2x2",
                                        description: Text("Pulsa Editar para añadir botones, o guarda apps desde Apps abiertas."))
+            } else if shown.isEmpty && !editing && !link.hasBoard {
+                ContentUnavailableView("Sin placa", systemImage: "cable.connector.slash",
+                                       description: Text("""
+                                           Estos botones actúan en un Ordenador a través de la placa VozKey. \
+                                           Enciéndela y la app se conecta sola; mientras, puedes editarlos.
+                                           """))
+                    .accessibilityIdentifier("padNoBoard")
             }
         }
     }

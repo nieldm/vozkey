@@ -15,7 +15,8 @@ struct LlaveroView: View {
         List {
             Section {
                 ForEach(store.items) { credential in
-                    Button { chosen = credential } label: { row(credential) }
+                    // Without a board there is nothing to type on, so a tap edits it.
+                    Button { if runner.hasBoard { chosen = credential } else { editing = credential } } label: { row(credential) }
                         .accessibilityIdentifier("credential-\(credential.name)")
                         .swipeActions {
                             Button("Borrar", role: .destructive) { delete(credential) }
@@ -23,7 +24,12 @@ struct LlaveroView: View {
                         }
                 }
             } footer: {
-                Text("Toca una Credencial para teclearla en el Ordenador activo. Siempre se pide Face ID, y no queda en el Historial.")
+                if runner.hasBoard {
+                    Text("Toca una Credencial para teclearla en el Ordenador activo. Siempre se pide Face ID, y no queda en el Historial.")
+                } else {
+                    Text("Sin placa: las Credenciales se guardan aquí, pero teclearlas en un Ordenador necesita la placa VozKey.")
+                        .accessibilityIdentifier("llaveroNoBoard")
+                }
             }
             .themedRow()
             if let status {

@@ -23,7 +23,7 @@ extension VozKeyProtocol.Target {
 extension VozKeyLink.LinkError: LocalizedError {
     var errorDescription: String? {
         switch self {
-        case .notConnected: String(localized: "VozKey no está conectado")
+        case .notConnected: String(localized: "Sin placa: esto necesita la placa VozKey")
         case .busy: String(localized: "Ya se está enviando un mensaje")
         case .typingTimeout: String(localized: "La placa no terminó de escribir")
         case .noService: String(localized: "La placa no expone el servicio VozKey")
