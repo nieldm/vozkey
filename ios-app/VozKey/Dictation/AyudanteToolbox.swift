@@ -187,10 +187,8 @@ struct AyudanteToolbox {
                 step: { String(localized: "Abrir \($0["app"] ?? "")") + place($0) }, run: { arguments in
             let target = try target(arguments), app = arguments["app"] ?? ""
             try await host(.openApp, app, on: target)
-            let deadline = ContinuousClock.now + patience
-            while ContinuousClock.now < deadline {
-                if FocusProfiles.matches(computers.focus(target.id), app) { return "\(app) is in front." }
-                try await Task.sleep(for: .milliseconds(100))
+            if try await waitUntil(deadline: .now + patience, { FocusProfiles.matches(computers.focus(target.id), app) }) {
+                return "\(app) is in front."
             }
             return "Asked for, but \(app) was not seen in front (now: \(computers.focus(target.id) ?? "unknown"))."
         })
@@ -272,11 +270,8 @@ extension AyudanteToolbox.Computers {
         self.init(targets: { link.targets }, active: { link.status?.activeTarget }, focus: { link.appInFront(slot: $0) }, apps: { id in
             let asked = Date()
             try await PadRunner.host(HostAction(kind: .refresh), target: id, link: link)
-            for _ in 0..<40 {
-                if let received = link.appsReceived[id], received >= asked { return link.clients[id]?.apps ?? [] }
-                try await Task.sleep(for: .milliseconds(100))
-            }
-            return nil
+            guard try await waitUntil(deadline: .now + .seconds(4), { link.appsReceived[id].map { $0 >= asked } ?? false }) else { return nil }
+            return link.clients[id]?.apps ?? []
         })
     }
 }

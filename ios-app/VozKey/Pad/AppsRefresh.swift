@@ -22,11 +22,9 @@ final class AppsRefresh {
 
     private(set) var phase: Phase = .idle
     private let timeout: Duration
-    private let poll: Duration
 
-    init(timeout: Duration = .seconds(5), poll: Duration = .milliseconds(100)) {
+    init(timeout: Duration = .seconds(5)) {
         self.timeout = timeout
-        self.poll = poll
     }
 
     /// Sends the request and waits for a list newer than it, until `timeout`.
@@ -44,18 +42,13 @@ final class AppsRefresh {
             phase = .failed(error.localizedDescription)
             return
         }
-        let deadline = ContinuousClock.now + timeout
         var sawBroken = false
-        while ContinuousClock.now < deadline {
+        let updated = (try? await waitUntil(deadline: .now + timeout) {
             let seen = arrivals()
-            if let received = seen.received, received >= asked {
-                phase = .updated
-                return
-            }
             if let broken = seen.broken, broken >= asked { sawBroken = true }
-            try? await Task.sleep(for: poll)
-        }
-        phase = sawBroken ? .incomplete : .noAnswer
+            return seen.received.map { $0 >= asked } ?? false
+        }) ?? false
+        phase = updated ? .updated : sawBroken ? .incomplete : .noAnswer
     }
 }
 

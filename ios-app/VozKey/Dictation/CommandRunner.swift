@@ -186,10 +186,7 @@ final class CommandRunner {
     /// A Llamada's answer never cuts the user off: it waits while something is being heard (up to
     /// `patience`), and what the mic still held when it stopped goes to the Llamada instead of being lost.
     func replyInCall(_ text: String, listen: () async -> Void, patience: Duration = .seconds(60)) async {
-        let clock = ContinuousClock(), deadline = clock.now + patience
-        while heard()?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, clock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(300))
-        }
+        _ = try? await waitUntil(deadline: .now + patience) { heard()?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false }
         // With the mic off, stopping gives back the last dictation, already sent: only a live mic's text is new.
         let listening = heard() != nil
         let left = await stopDictation().trimmingCharacters(in: .whitespacesAndNewlines)
