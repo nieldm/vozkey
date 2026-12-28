@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Screen: Hashable { case settings, paste, history, targets, pad, boardLog }
+enum Screen: Hashable { case settings, paste, history, targets, pad, boardLog, llavero }
 
 struct ContentView: View {
     @Environment(\.theme) var theme
@@ -60,6 +60,7 @@ struct ContentView: View {
                     case .targets: TargetsView(link: link)
                     case .pad: PadView(link: link, store: PadStore.shared, runner: runner)
                     case .boardLog: SimulatedBoardView(link: link)
+                    case .llavero: LlaveroView(store: CredentialStore.shared, runner: CredentialRunner(runner: runner))
                     }
                 }
                 .toolbar {
@@ -72,6 +73,7 @@ struct ContentView: View {
                             Button("Mando", systemImage: "gamecontroller") { showingMando = true }
                             Button("Pegar texto", systemImage: "doc.on.clipboard") { path.append(.paste) }
                             Button("Historial", systemImage: "clock.arrow.circlepath") { path.append(.history) }
+                            Button("Llavero", systemImage: "key") { path.append(.llavero) }
                             if link.simulated {
                                 Button("Registro", systemImage: "list.bullet.rectangle") { path.append(.boardLog) }
                             }

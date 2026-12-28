@@ -6,11 +6,18 @@ import Observation
 /// a fake that records them.
 protocol BoardSender: AnyObject {
     func send(text: String) async throws
+    /// Like `send(text:)`, but returns only once the board has typed all of it: for a write that
+    /// must not reach the board before the text is typed (chat mode back on after a Credencial).
+    func sendTyped(text: String) async throws
     func send(key: VozKeyProtocol.SpecialKey) async throws
     func send(command data: Data) async throws
     /// A write that only matters as the latest of its kind (MANDO): sent without response,
     /// and a newer one replaces any still waiting. Dropped when not connected.
     func sendLatest(command data: Data)
+}
+
+extension BoardSender {
+    func sendTyped(text: String) async throws { try await send(text: text) }
 }
 
 /// The Bluetooth link to the board: find it, stay connected, send writes one at a time.
@@ -133,7 +140,14 @@ final class VozKeyLink: NSObject {
     /// Sends text as TEXT chunks; completes after the last write is acknowledged.
     /// Text longer than the board's buffer goes as several messages, each sent
     /// once the board has typed the previous one (its queue holds only two).
-    func send(text: String) async throws {
+    func send(text: String) async throws { try await send(text: text, waitLast: false) }
+
+    func sendTyped(text: String) async throws {
+        if simulator == nil { try await waitIdle() }
+        try await send(text: text, waitLast: true)
+    }
+
+    private func send(text: String, waitLast: Bool) async throws {
         if simulator != nil {
             try simulator?.receive(text: text, chatMaxChars: chatBound ? VozKeyProtocol.chatMaxChars : nil)
             return
@@ -147,7 +161,7 @@ final class VozKeyLink: NSObject {
             let chunks = try VozKeyProtocol.textChunks(part, maxWrite: maxWrite)
             let typed = typedCount
             try await write(chunks, to: command, on: peripheral)
-            if i < parts.count - 1 { try await waitTyped(after: typed) }
+            if i < parts.count - 1 || waitLast { try await waitTyped(after: typed) }
         }
     }
 
@@ -157,6 +171,16 @@ final class VozKeyLink: NSObject {
         guard let active = status?.activeTarget else { return false }
         if active == VozKeyProtocol.broadcastTarget { return targets.contains { $0.connected && $0.chat } }
         return targets.first { $0.id == active }?.chat ?? false
+    }
+
+    /// Until the board types nothing, so a message typed before this one cannot count as this one's.
+    private func waitIdle() async throws {
+        let deadline = ContinuousClock.now + .seconds(120)
+        while status?.typing == true {
+            guard state == .ready else { throw LinkError.notConnected }
+            guard ContinuousClock.now < deadline else { throw LinkError.typingTimeout }
+            try await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     private func waitTyped(after count: Int) async throws {

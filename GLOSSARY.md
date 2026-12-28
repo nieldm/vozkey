@@ -120,3 +120,11 @@ _Avoid_: sesión, pestaña, pane
 **Botón físico**:
 Uno de los dos pulsadores de la propia placa: el de push to talk y el de siguiente destino. No confundir con los botones del pad del iPhone.
 _Avoid_: tecla, botón de la placa
+
+**Credencial**:
+Un usuario y una contraseña guardados con un nombre, como «Netflix». Se teclea en el Ordenador activo con el teclado de la placa: usuario, Tab y contraseña, o solo uno de los dos. Nunca la dicta ni la manda un Comando de voz o un Agente.
+_Avoid_: password, cuenta, login
+
+**Llavero**:
+El conjunto de Credenciales guardadas en el iPhone y la pantalla donde se crean, se editan y se mandan.
+_Avoid_: password manager, gestor de contraseñas, bóveda
