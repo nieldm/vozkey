@@ -9,7 +9,7 @@ Dependencies point down only.
 ```
 App        VozKeyApp, ContentView (the main screen), intents
   ↓
-Features   Dictation, Shortcuts, Pad, Targets, Settings: models, stores, runners, views
+Features   Dictation, Shortcuts, Pad, Targets, Credentials, Settings: models, stores, runners, views
   ↓
 Board      VozKeyProtocol (bytes), VozKeyLink (Bluetooth), ClientState (data from desktop clients)
 Design     Theme and the VK* components
@@ -66,6 +66,8 @@ VozKey/
                Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llamar a …»), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
                HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers), HcBrief (a new Agente's first message, ordered by the Pulir model through `PluginContext.prepare`))
+  Credentials/ Credentials (Credential, CredentialPart: what each send types, CredentialStore: the Llavero, all in the Keychain),
+               CredentialRunner (Face ID, then types on the active Ordenador with chat mode off; never the Historial), LlaveroView, CredentialEditor
   Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; BackupView (export and import `.vozkey`); PluginsView;
                PluginPhrasesView (a plugin's «Frases de voz»), PhrasesEditor (the phrases of a built-in or plugin command)
