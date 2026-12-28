@@ -122,9 +122,11 @@ enum HcSpeech {
     private static func blocks(_ screen: String, limit: Int) -> [(text: String, followed: Bool)] {
         let lines = withoutPromptBox(screen)
         // A running tool's «⏺» blinks: «  Bash(…)» and its «  ⎿» output end a block as well.
+        // A collapsed tool line, «Searching for 1 pattern… (ctrl+o to expand)», ends one too.
         let blockEnds: (String) -> Bool = { line in
             ["✻", "※", "⏺", "⎿", "❯", "───"].contains { line.hasPrefix($0) }
                 || line.range(of: #"^\s{1,2}([A-Z][A-Za-z]+\(|⎿)"#, options: .regularExpression) != nil
+                || line.range(of: #"\(ctrl\+[a-z] to [a-z]+\)\s*$"#, options: .regularExpression) != nil
         }
         return lines.indices.compactMap { start in
             let line = lines[start]

@@ -130,7 +130,10 @@ extension HcPlugin {
 
     /// Two reads of one message: equal, or one starts with the other and that one is long enough to tell.
     /// A message read twice may differ at its end (the screen redraws).
+    /// The lines may break elsewhere from one read to the next: the spaces between words do not count.
     static func sameMessage(_ a: String, _ b: String) -> Bool {
+        let flat = { (text: String) in text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let (a, b) = (flat(a), flat(b))
         let (short, long) = a.count <= b.count ? (a, b) : (b, a)
         return short == long || (short.count >= 20 && long.hasPrefix(short))
     }

@@ -202,5 +202,14 @@ struct HcPluginTests {
         #expect(HcSpeech.answers("⏺ Background command \"Run flows\" completed (exit code 0)\n\n⏺ Listo.") == ["Listo."])
         // The running tool's «⏺» blinked off: its line still ends the message.
         #expect(HcSpeech.answers("⏺ Miro el código.\n\n  Bash(ls)\n  ⎿  Running…\n") == ["Miro el código."])
+        // A collapsed tool line ends it too.
+        #expect(HcSpeech.answers("⏺ Miro el código.\n\n  Searching for 1 pattern… (ctrl+o to expand)\n") == ["Miro el código."])
+    }
+
+    @Test func aMessageReadAgainWithItsLinesBrokenElsewhereIsTheSame() {
+        #expect(HcPlugin.sameMessage("Con el teclado abierto, el último\nmensaje queda cortado.",
+                                     "Con el teclado abierto, el último mensaje\nqueda cortado."))
+        #expect(HcPlugin.sameMessage("Con el teclado abierto, el último mensaje", "Con el teclado abierto,\nel último mensaje queda cortado."))
+        #expect(!HcPlugin.sameMessage("Con el teclado abierto, el último mensaje", "Con el teclado cerrado, el último mensaje"))
     }
 }
