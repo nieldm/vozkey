@@ -1,0 +1,79 @@
+# The chat's scroll ends above the field, with the keyboard open or closed: long messages to Lucía on the demo
+# core (`-VozKeyHcDemo`), then the keyboard, the bottom of the scroll and a tap that puts the keyboard away.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyHcDemo: "YES"
+- extendedWaitUntil:
+    visible:
+      id: chatsButton
+    timeout: 10000
+- tapOn:
+    id: chatsButton
+- tapOn:
+    id: "chatRow-Lucía"
+- tapOn:
+    id: chatInput
+- inputText: "Mensaje uno: es un mensaje largo para probar el scroll del chat con varias líneas de texto que ocupan bastante espacio en la pantalla del iPhone y obligan a bajar hasta el final para leerlo entero sin que nada quede cortado. Fin del uno."
+- tapOn:
+    id: chatSend
+- extendedWaitUntil:
+    visible: "Entendido: «Mensaje uno.*"
+    timeout: 15000
+- tapOn:
+    id: chatInput
+- inputText: "Mensaje dos: es un mensaje largo para probar el scroll del chat con varias líneas de texto que ocupan bastante espacio en la pantalla del iPhone y obligan a bajar hasta el final para leerlo entero sin que nada quede cortado. Fin del dos."
+- tapOn:
+    id: chatSend
+- extendedWaitUntil:
+    visible: "Entendido: «Mensaje dos.*"
+    timeout: 15000
+- tapOn:
+    id: chatInput
+- inputText: "Mensaje tres: es un mensaje largo para probar el scroll del chat con varias líneas de texto que ocupan bastante espacio en la pantalla del iPhone y obligan a bajar hasta el final para leerlo entero sin que nada quede cortado. Fin del tres."
+- tapOn:
+    id: chatSend
+- extendedWaitUntil:
+    visible: "Entendido: «Mensaje tres.*"
+    timeout: 15000
+- tapOn:
+    id: chatInput
+- inputText: "Mensaje cuatro: es un mensaje largo para probar el scroll del chat con varias líneas de texto que ocupan bastante espacio en la pantalla del iPhone y obligan a bajar hasta el final para leerlo entero sin que nada quede cortado. Fin del cuatro."
+- tapOn:
+    id: chatSend
+- extendedWaitUntil:
+    visible: "Entendido: «Mensaje cuatro.*"
+    timeout: 15000
+- takeScreenshot: chat-scroll-1-closed
+- tapOn:
+    id: chatInput
+- takeScreenshot: chat-scroll-2-keyboard
+- swipe:
+    from:
+      id: chatConversation
+    direction: UP
+- swipe:
+    from:
+      id: chatConversation
+    direction: UP
+- takeScreenshot: chat-scroll-3-keyboard-bottom
+- tapOn:
+    id: chatConversation
+- takeScreenshot: chat-scroll-4-after-tap
+- swipe:
+    from:
+      id: chatConversation
+    direction: UP
+- swipe:
+    from:
+      id: chatConversation
+    direction: UP
+- swipe:
+    from:
+      id: chatConversation
+    direction: UP
+- takeScreenshot: chat-scroll-5-closed-bottom

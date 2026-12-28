@@ -30,6 +30,8 @@ struct ChatThreadView<Cards: View>: View {
     /// The answer open whole in a sheet.
     @State private var reading: CallLine?
     @FocusState private var writing: Bool
+    /// Below the last line: scrolling to it shows the end whole.
+    private static var end: String { "chatEnd" }
 
     var body: some View {
         Group {
@@ -120,14 +122,17 @@ struct ChatThreadView<Cards: View>: View {
                     }
                 }
                 .padding(.vertical)
-                .readableColumn()
+                // Not `readableColumn()`: inside a scroll, the system margins it asks for replace the scroll's own
+                // and the bottom inset is lost, so the last line ends under the field.
+                .frame(maxWidth: ScreenLayout.readableWidth)
+                .padding(.horizontal)
+                .frame(maxWidth: .infinity)
+                Color.clear.frame(height: 1).id(Self.end)
             }
-            .defaultScrollAnchor(.bottom)
-            // The keyboard or the field growing keeps the last line in view.
-            .defaultScrollAnchor(.bottom, for: .sizeChanges)
-            .onChange(of: lines.last?.id) { _, id in
-                if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
-            }
+            // Not `defaultScrollAnchor(.bottom)`: with it the scroll stops short of the end and the last line is cut.
+            .onAppear { proxy.scrollTo(Self.end, anchor: .bottom) }
+            .onChange(of: lines.last?.id) { withAnimation { proxy.scrollTo(Self.end, anchor: .bottom) } }
+            .onChange(of: writing) { if writing { withAnimation { proxy.scrollTo(Self.end, anchor: .bottom) } } }
         }
         .frame(maxHeight: .infinity)
         .accessibilityIdentifier("chatConversation")

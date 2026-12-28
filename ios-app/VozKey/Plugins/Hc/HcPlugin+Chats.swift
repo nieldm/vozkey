@@ -56,9 +56,13 @@ extension HcPlugin {
             return
         }
         let chat = chats.findOrCreate(for: terminal)
+        // What is on its screen was said before: the last message's reads stop and the screen is marked before
+        // this one is kept, so no read in between takes an old answer for a new one.
+        follows[address]?.poll?.cancel()
+        follows[address, default: HcFollow(chat: chat.id)].chat = chat.id
+        await markScreen(address)
         chats.append(AgentChatMessage(kind: .user, text: text), to: chat.id)
         expect(address, chat: chat.id)
-        await markScreen(address)
         do {
             let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: address, text: text))
             pollWhileWorking(address)
