@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// «Nuevo agente»: the folder, from those where Agentes run, and an optional first task. The name is
-/// picked by VozKey and told to the Agente.
+/// «Nuevo agente»: the machine, when the core groups others, the folder, from those where Agentes run
+/// there, and an optional first task. The name is picked by VozKey and told to the Agente.
 struct HcNewAgentSheet: View {
     let plugin: HcPlugin
     @Environment(\.dismiss) private var dismiss
+    /// nil: the core.
+    @State private var machine: String?
     @State private var folder = ""
     @State private var task = ""
 
@@ -12,12 +14,23 @@ struct HcNewAgentSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    if !plugin.remotes.isEmpty {
+                        Picker("Máquina", selection: $machine) {
+                            Text(plugin.core.isEmpty ? "Mac" : plugin.core).tag(String?.none)
+                            ForEach(plugin.remotes, id: \.self) { Text($0).tag(String?.some($0)) }
+                        }
+                        .accessibilityIdentifier("hcNewAgentMachine")
+                    }
                     Picker("Carpeta", selection: $folder) {
-                        ForEach(plugin.folders, id: \.self) { Text(($0 as NSString).lastPathComponent).tag($0) }
+                        ForEach(plugin.folders(on: machine), id: \.self) { Text(($0 as NSString).lastPathComponent).tag($0) }
                     }
                     .accessibilityIdentifier("hcNewAgentFolder")
                 } footer: {
-                    Text(folder)
+                    if folder.isEmpty, let machine {
+                        Text("La carpeta de inicio de \(machine)")
+                    } else {
+                        Text(folder)
+                    }
                 }
                 Section {
                     TextField("Opcional", text: $task, axis: .vertical)
@@ -40,7 +53,7 @@ struct HcNewAgentSheet: View {
                     Button("Crear") {
                         Task {
                             let task = await plugin.firstMessage(for: task)
-                            if (try? await plugin.createAgent(in: folder.isEmpty ? nil : folder, task: task)) != nil { dismiss() }
+                            if (try? await plugin.createAgent(on: machine, in: folder.isEmpty ? nil : folder, task: task)) != nil { dismiss() }
                         }
                     }
                     .disabled(plugin.createState.isRunning)
@@ -48,9 +61,14 @@ struct HcNewAgentSheet: View {
                 }
             }
             .onAppear {
-                folder = plugin.folders.first ?? ""
+                folder = plugin.folders(on: nil).first ?? ""
                 plugin.createState = .idle
             }
+            .task {
+                await plugin.refresh()
+                if folder.isEmpty { folder = plugin.folders(on: machine).first ?? "" }
+            }
+            .onChange(of: machine) { folder = plugin.folders(on: machine).first ?? "" }
         }
     }
 }
