@@ -4,7 +4,7 @@ import Observation
 /// Waits for a condition over `@Observable` state without polling: checks `condition`, and checks
 /// it again each time a property it read changes, until it holds or `deadline` passes.
 /// - Returns: true once `condition` holds; false when the deadline comes first.
-/// - Throws: what `condition` throws (`LinkError.notConnected`, say), or `CancellationError` when
+/// - Throws: what `condition` throws (`BoardLinkError.notConnected`, say), or `CancellationError` when
 ///   its task is cancelled.
 func waitUntil(deadline: ContinuousClock.Instant, _ condition: () throws -> Bool) async throws -> Bool {
     let wake = Wake()
