@@ -79,8 +79,13 @@ int main(void)
 	t.active = 1;
 	assert(!targets_slot_gets_keys(&t, USB_SLOT));
 
+	t.s[1].mando_off = 1;
+	t.s[USB_SLOT].mando_off = 1; /* USB has its own interface; the flag is Bluetooth only */
+	targets_encode(&t, 0x102, v);
+	assert(v[29] == (0x07 | 0x10) && v[225] == 0x07);
 	targets_clear_slot(&t, 1);
 	assert(t.s[1].name[0] == 0 && t.s[1].icon[0] == 0 && !t.s[1].used && t.s[1].chat == 1);
+	assert(t.s[1].mando_off == 1);
 
 	/* reconnect: waking first; auto slots take turns, none while sleeping; wake_only never */
 	{

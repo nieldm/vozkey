@@ -165,10 +165,20 @@ struct ActiveTargetDisplayTests {
         #expect(try !P.Target(record).wakeOnly)
     }
 
+    @Test func parsesMandoOffFlag() throws {
+        var record = Data(repeating: 0, count: P.Target.recordLength)
+        record[1] = 0b1_0011
+        #expect(try P.Target(record).mandoOff)
+        record[1] = 0b0_1111
+        #expect(try !P.Target(record).mandoOff)
+    }
+
     @Test func wakeAndPairingCommands() {
         #expect(P.setWakeOnly(slot: 2, true) == Data([0x0A, 2, 1]))
         #expect(P.setWakeOnly(slot: 0, false) == Data([0x0A, 0, 0]))
         #expect(P.wake(slot: 3) == Data([0x0B, 3]))
+        #expect(P.setMando(slot: 1, false) == Data([0x11, 1, 0]))
+        #expect(P.setMando(slot: 1, true) == Data([0x11, 1, 1]))
         #expect(P.openPairing() == Data([0x0C]))
     }
 }

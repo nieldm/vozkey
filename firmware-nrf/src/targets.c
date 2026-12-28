@@ -85,7 +85,7 @@ void targets_encode(const struct targets *t, uint16_t connected, uint8_t out[TAR
 
 		/* USB needs no pairing: plugged in counts as paired. */
 		r[1] = (uint8_t)(((usb ? up : t->s[i].used) ? 1 : 0) | up << 1 | (t->s[i].chat & 1) << 2 |
-				 (usb ? 0 : (t->s[i].wake_only & 1) << 3));
+				 (usb ? 0 : (t->s[i].wake_only & 1) << 3 | (t->s[i].mando_off & 1) << 4));
 		r[2] = t->s[i].layout;
 		memcpy(&r[3], t->s[i].icon, ICON_LEN);
 		memcpy(&r[3 + ICON_LEN], t->s[i].name, NAME_LEN);
@@ -94,12 +94,14 @@ void targets_encode(const struct targets *t, uint16_t connected, uint8_t out[TAR
 
 void targets_clear_slot(struct targets *t, int slot)
 {
-	uint8_t layout = t->s[slot].layout, chat = t->s[slot].chat;
+	uint8_t layout = t->s[slot].layout, chat = t->s[slot].chat, mando_off = t->s[slot].mando_off;
 
-	/* Layout and chat mode describe the slot's use and survive a re-pair; the host's identity does not. */
+	/* Layout, chat mode and Mando describe the slot's use and survive a re-pair; the host's
+	 * identity does not. */
 	memset(&t->s[slot], 0, sizeof(t->s[slot]));
 	t->s[slot].layout = layout;
 	t->s[slot].chat = chat;
+	t->s[slot].mando_off = mando_off;
 }
 
 static int live_count(uint16_t connected)

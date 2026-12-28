@@ -85,6 +85,16 @@ struct TargetEditor: View {
         }
         .themedRow()
         Section {
+            Toggle("Mando", isOn: Binding(
+                get: { !t.mandoOff },
+                set: { send(P.setMando(slot: t.id, $0)) }
+            ))
+            .accessibilityIdentifier("mando-\(t.id)")
+        } footer: {
+            Text("Apagado, el equipo solo ve el teclado de VozKey. Al cambiarlo, el teclado se reconecta un momento.")
+        }
+        .themedRow()
+        Section {
             Button("Emparejar de nuevo en este hueco") { send(P.pairNew(slot: t.id)) }
             Button("Olvidar", role: .destructive) { confirmingForget = true }
                 .accessibilityIdentifier("forget-\(t.id)")

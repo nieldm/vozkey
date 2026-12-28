@@ -15,6 +15,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/settings/settings.h>
+#include <zephyr/sys/byteorder.h>
 #include <zephyr/usb/class/hid.h>
 #include <zephyr/drivers/uart.h>
 
@@ -54,6 +55,7 @@ enum cmd_type {
 	CMD_HOST_ACTION = 0x0E,
 	CMD_MANDO = 0x0F,
 	CMD_MEDIA = 0x10,
+	CMD_SET_MANDO = 0x11,
 };
 
 enum special_key {
@@ -67,8 +69,9 @@ enum special_key {
 #define ATT_ERR_BAD_VALUE 0x81
 
 /* Keyboard (report 1) and the Mando gamepad (report 2, docs/adr/0001). Bluetooth carries both
- * in one map; USB gives each its own interface, because macOS names an interface by its first
- * collection and would never see the Mando behind the keyboard.
+ * in one map, or only the keyboard for a host with the Mando off; USB gives each its own
+ * interface, because macOS names an interface by its first collection and would never see the
+ * Mando behind the keyboard.
  */
 #define KBD_MAP \
 	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, /* Generic Desktop, Keyboard, Application */ \
@@ -102,7 +105,7 @@ enum special_key {
 	0x75, 0x10, 0x95, 0x01, 0x81, 0x00, \
 	0xC0
 static const uint8_t report_map[] = {KBD_MAP, MANDO_MAP, MEDIA_MAP};
-static const uint8_t usb_kbd_map[] = {KBD_MAP, MEDIA_MAP};
+static const uint8_t kbd_map[] = {KBD_MAP, MEDIA_MAP};
 static const uint8_t usb_mando_map[] = {MANDO_MAP};
 
 
@@ -166,6 +169,7 @@ struct field {
 static const struct field slot_fields[] = {
 	SLOT_FIELD(used), SLOT_FIELD(addr), SLOT_FIELD(layout),
 	SLOT_FIELD(chat), SLOT_FIELD(name), SLOT_FIELD(icon), SLOT_FIELD(wake_only),
+	SLOT_FIELD(mando_off),
 };
 
 static void save_fn(struct k_work *w)
@@ -541,7 +545,8 @@ static void mando_send(uint8_t slot, const uint8_t report[MANDO_REPORT_LEN])
 		return;
 	}
 	k_mutex_lock(&tg_lock, K_FOREVER);
-	struct bt_conn *conn = slot_conn[slot] ? bt_conn_ref(slot_conn[slot]) : NULL;
+	struct bt_conn *conn = slot_conn[slot] && !tg.s[slot].mando_off ? bt_conn_ref(slot_conn[slot])
+									 : NULL;
 	k_mutex_unlock(&tg_lock);
 	if (!conn) {
 		return;
@@ -595,6 +600,140 @@ static void mando_set(uint8_t slot, const uint8_t report[MANDO_REPORT_LEN])
 	}
 	k_work_submit(&mando_work);
 	k_work_reschedule(&mando_release, K_MSEC(MANDO_HOLD_MS));
+}
+
+/* ---- Per-host report map: a host with the Mando off reads the map without it. ----
+ *
+ * Hosts keep the map they read (BlueZ caches it with the GATT database), so after a change the
+ * host gets Service Changed for the HID service and reads it again. A slot changed while it is
+ * away gets it when it reconnects.
+ */
+
+static const struct bt_gatt_attr *sc_attr;
+static atomic_t map_dirty; /* bit i: slot i holds a stale map */
+static atomic_t sc_busy;   /* bit i: slot i has an indication in flight */
+static struct bt_gatt_indicate_params sc_params[SLOT_COUNT];
+static uint8_t sc_range[SLOT_COUNT][4];
+
+static ssize_t read_report_map(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
+			       uint16_t len, uint16_t offset)
+{
+	bool off = false;
+
+	k_mutex_lock(&tg_lock, K_FOREVER);
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		if (slot_conn[i] == conn) {
+			off = tg.s[i].mando_off;
+		}
+	}
+	k_mutex_unlock(&tg_lock);
+	if (offset == 0) {
+		LOG_INF("%s reads the report map %s the Mando", bt_conn_dst_str(conn),
+			off ? "without" : "with");
+	}
+	return off ? bt_gatt_attr_read(conn, attr, buf, len, offset, kbd_map, sizeof(kbd_map))
+		   : bt_gatt_attr_read(conn, attr, buf, len, offset, report_map, sizeof(report_map));
+}
+
+struct hids_range {
+	uint16_t start, end;
+};
+
+static uint8_t find_hids_range(const struct bt_gatt_attr *attr, uint16_t handle, void *user_data)
+{
+	struct hids_range *r = user_data;
+
+	if (bt_uuid_cmp(attr->uuid, BT_UUID_GATT_PRIMARY) != 0 &&
+	    bt_uuid_cmp(attr->uuid, BT_UUID_GATT_SECONDARY) != 0) {
+		return BT_GATT_ITER_CONTINUE;
+	}
+	if (r->start != 0) {
+		r->end = handle - 1;
+		return BT_GATT_ITER_STOP;
+	}
+	if (bt_uuid_cmp(attr->user_data, BT_UUID_HIDS) == 0) {
+		r->start = handle;
+	}
+	return BT_GATT_ITER_CONTINUE;
+}
+
+static struct k_work map_work;
+
+static void sc_done(struct bt_conn *conn, struct bt_gatt_indicate_params *params, uint8_t err)
+{
+	int slot = params - sc_params;
+
+	if (err != 0) {
+		LOG_WRN("slot %d did not confirm Service Changed (0x%02x)", slot, err);
+		atomic_or(&map_dirty, BIT(slot));
+	} else {
+		LOG_INF("slot %d confirmed Service Changed", slot);
+	}
+}
+
+static void sc_destroy(struct bt_gatt_indicate_params *params)
+{
+	atomic_and(&sc_busy, ~BIT(params - sc_params));
+	k_work_submit(&map_work); /* a change that came while this one was in flight */
+}
+
+static void map_fn(struct k_work *w)
+{
+	struct hids_range r = {0, 0xFFFF};
+
+	bt_gatt_foreach_attr(0x0001, 0xFFFF, find_hids_range, &r);
+	for (int i = 0; i < SLOT_COUNT; i++) {
+		if (!(atomic_get(&map_dirty) & BIT(i)) || (atomic_get(&sc_busy) & BIT(i))) {
+			continue;
+		}
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		struct bt_conn *conn = slot_conn[i] ? bt_conn_ref(slot_conn[i]) : NULL;
+		k_mutex_unlock(&tg_lock);
+		if (!conn) {
+			continue; /* stays dirty until the host reconnects */
+		}
+		atomic_and(&map_dirty, ~BIT(i));
+		if (!bt_gatt_is_subscribed(conn, sc_attr, BT_GATT_CCC_INDICATE)) {
+			LOG_WRN("slot %d is not subscribed to Service Changed: it keeps its report map "
+				"until it pairs again",
+				i);
+			bt_conn_unref(conn);
+			continue;
+		}
+		sys_put_le16(r.start, &sc_range[i][0]);
+		sys_put_le16(r.end, &sc_range[i][2]);
+		sc_params[i] = (struct bt_gatt_indicate_params){
+			.attr = sc_attr,
+			.func = sc_done,
+			.destroy = sc_destroy,
+			.data = sc_range[i],
+			.len = sizeof(sc_range[i]),
+		};
+		atomic_or(&sc_busy, BIT(i));
+		int err = bt_gatt_indicate(conn, &sc_params[i]);
+		if (err != 0) {
+			LOG_WRN("Service Changed to slot %d failed (%d)", i, err);
+			atomic_and(&sc_busy, ~BIT(i));
+			atomic_or(&map_dirty, BIT(i));
+		} else {
+			LOG_INF("Service Changed 0x%04x-0x%04x to slot %d", r.start, r.end, i);
+		}
+		bt_conn_unref(conn);
+	}
+}
+
+/* Serves the report map per host. Call after bt_hids_register(). */
+static int report_map_per_host_init(void)
+{
+	struct bt_gatt_attr *map = bt_gatt_find_by_uuid(NULL, 0, BT_UUID_HIDS_REPORT_MAP);
+
+	sc_attr = bt_gatt_find_by_uuid(NULL, 0, BT_UUID_GATT_SC);
+	if (!map || !sc_attr) {
+		return -ENOENT;
+	}
+	map->read = read_report_map; /* the HID service's handler serves one map to every host */
+	k_work_init(&map_work, map_fn);
+	return 0;
 }
 
 /* ---- Typing queue: GATT callbacks enqueue, one worker types to each chosen target. ---- */
@@ -969,6 +1108,23 @@ static ssize_t write_cmd(struct bt_conn *conn, const struct bt_gatt_attr *attr, 
 		k_mutex_unlock(&tg_lock);
 		k_work_submit(&save_work);
 		notify_state();
+		return len;
+	}
+	case CMD_SET_MANDO: {
+		if (len != 3 || !valid_slot(p[1]) || p[2] > 1) {
+			return BT_GATT_ERR(ATT_ERR_BAD_VALUE);
+		}
+		k_mutex_lock(&tg_lock, K_FOREVER);
+		bool changed = tg.s[p[1]].mando_off != !p[2];
+		tg.s[p[1]].mando_off = !p[2];
+		k_mutex_unlock(&tg_lock);
+		if (changed) {
+			LOG_INF("slot %u Mando %s", p[1], p[2] ? "on" : "off");
+			atomic_or(&map_dirty, BIT(p[1]));
+			k_work_submit(&map_work);
+			k_work_submit(&save_work);
+			notify_state();
+		}
 		return len;
 	}
 	case CMD_SET_WAKE_ONLY:
@@ -1547,6 +1703,9 @@ static void security_changed(struct bt_conn *conn, bt_security_t level, enum bt_
 		if (slot != before) {
 			k_work_submit(&save_work);
 		}
+		if (slot != NO_SLOT && (atomic_get(&map_dirty) & BIT(slot))) {
+			k_work_submit(&map_work);
+		}
 		notify_state();
 	} else {
 		LOG_ERR("security %s failed: %s (%d)", bt_conn_dst_str(conn),
@@ -1657,7 +1816,7 @@ int main(void)
 
 	k_work_init(&data_work, data_fn);
 	mando_neutral(mando.report);
-	err = vk_usb_init(usb_kbd_map, sizeof(usb_kbd_map), usb_mando_map, sizeof(usb_mando_map),
+	err = vk_usb_init(kbd_map, sizeof(kbd_map), usb_mando_map, sizeof(usb_mando_map),
 			  &usb_cb);
 	if (err != 0) {
 		LOG_ERR("USB init failed (%d)", err); /* no console either: the log stays empty */
@@ -1686,6 +1845,10 @@ int main(void)
 	err = bt_hids_register(&hids_param);
 	if (err != 0) {
 		fatal("bt_hids_register", err);
+	}
+	err = report_map_per_host_init();
+	if (err != 0) {
+		fatal("report map per host", err);
 	}
 	err = bt_enable(NULL);
 	if (err != 0) {
