@@ -20,3 +20,12 @@ Decided with the user on 2026-12-28 (grilling, by voice). Every Llamada with an 
 ## Identity of a chat
 
 A chat is keyed by its own id, not by the terminal address: a resumed Agente gets a new address. It records the current address, the machine (nil for the core), the folder, the spoken name and the session id when VozKey made it. A live terminal maps to the chat whose address it has; a resumed one takes over the chat it resumed.
+
+## The chat with VozKey (added 2026-12-28)
+
+Decision 1 left the Ayudante out; the user then asked to bring it in:
+
+13. **VozKey is a chat too**, pinned at the top of «Llamadas» above «Conversaciones», always there even with no messages. The main screen's «Llamar a VozKey» button goes away. Since VozKey needs no hc, the «Llamadas» button is always shown. «VozKey, …» still opens its Llamada, and everything said there is kept in its chat, with a separator per Llamada.
+14. **Memory stays short.** The chat is kept and shown whole, but the Ayudante answers with only the last minutes, as `AyudanteMemory` does today: the phone's model has little context, and each Llamada starts clean.
+15. **Writing to VozKey without calling**: it answers in the chat without voice and does what is asked with its Herramientas; when it asks to confirm, the Ejecutar / Cancelar card shows in the chat.
+16. Its row reads «Ayudante · en este iPhone». Swiping it clears its messages (it stays on top); «Borrar conversaciones» clears it too.
