@@ -6,9 +6,12 @@ struct CredentialsTests {
     final class FakeAuthenticator: Authenticator {
         var allow: Bool
         var reasons: [String] = []
+        /// Runs while Face ID is on screen: the person may switch Ordenador meanwhile.
+        var during: () -> Void = {}
         init(allow: Bool = true) { self.allow = allow }
         func authenticate(reason: String) async -> Bool {
             reasons.append(reason)
+            during()
             return allow
         }
     }
@@ -95,6 +98,19 @@ struct CredentialsTests {
         }
         #expect(board.sent == [.command(VozKeyProtocol.setChatMode(slot: 2, false)), .text("ana@mail.com"),
                                .command(VozKeyProtocol.setChatMode(slot: 2, true))])
+    }
+
+    @Test func switchingOrdenadorDuringFaceIDSendsNothing() async throws {
+        let board = FakeBoard()
+        var active: UInt8? = 2
+        let auth = FakeAuthenticator()
+        auth.during = { active = 3 }
+        let targets = [try CommandRunnerTests.target(2), try CommandRunnerTests.target(3)]
+        let commands = CommandRunner(link: board, board: { (active, targets) }, stopDictation: { "" }, history: history, polish: { $0 })
+        await #expect(throws: CredentialRunner.Failure.moved) {
+            try await CredentialRunner(runner: commands, store: try store(), authenticator: auth).send(netflix, .login)
+        }
+        #expect(board.sent.isEmpty)
     }
 
     @Test func allOrdenadoresAtOnceIsRefusedBeforeFaceID() async throws {

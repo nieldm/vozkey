@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "El Ordenador activo cambió: no se mandó nada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The active computer changed: nothing was sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Ordenador activo cambió: no se mandó nada"
+          }
+        }
+      }
+    },
     "Elige un solo Ordenador: una Credencial no se manda a todos" : {
       "localizations" : {
         "en" : {
