@@ -129,8 +129,14 @@ struct ChatThreadView<Cards: View>: View {
                 .frame(maxWidth: .infinity)
                 Color.clear.frame(height: 1).id(Self.end)
             }
-            // Not `defaultScrollAnchor(.bottom)`: with it the scroll stops short of the end and the last line is cut.
-            .onAppear { proxy.scrollTo(Self.end, anchor: .bottom) }
+            // Opens at the most recent message. Only for the first offset: anchored to the bottom on size changes too,
+            // the scroll stops short of the end and the last line is cut.
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            // `onAppear` comes before the field below is measured: a scroll then stops above the end.
+            .task {
+                await Task.yield()
+                proxy.scrollTo(Self.end, anchor: .bottom)
+            }
             .onChange(of: lines.last?.id) { withAnimation { proxy.scrollTo(Self.end, anchor: .bottom) } }
             .onChange(of: writing) { if writing { withAnimation { proxy.scrollTo(Self.end, anchor: .bottom) } } }
         }

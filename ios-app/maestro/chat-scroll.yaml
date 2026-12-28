@@ -1,5 +1,6 @@
 # The chat's scroll ends above the field, with the keyboard open or closed: long messages to Lucía on the demo
-# core (`-VozKeyHcDemo`), then the keyboard, the bottom of the scroll and a tap that puts the keyboard away.
+# core (`-VozKeyHcDemo`), then the keyboard, the bottom of the scroll, a tap that puts the keyboard away, and
+# the chat opened again at its last message.
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -77,3 +78,11 @@ appId: com.nieldm.vozkey
       id: chatConversation
     direction: UP
 - takeScreenshot: chat-scroll-5-closed-bottom
+# Opening the chat again starts at its most recent message, with no swipe.
+- runFlow: back.yaml
+- tapOn:
+    id: "chatRow-Lucía"
+- extendedWaitUntil:
+    visible: "Entendido: «Mensaje cuatro.*"
+    timeout: 5000
+- takeScreenshot: chat-scroll-6-reopened
