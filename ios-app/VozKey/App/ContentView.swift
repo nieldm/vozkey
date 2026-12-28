@@ -225,16 +225,17 @@ struct ContentView: View {
     private var placeholder: String {
         switch link.state {
         case .ready: String(localized: "Toca el micrófono y habla. Haz una pausa y di «publicar», «intro» o un atajo; «VozKey descartar» vale sin pausa.")
-        case .bluetoothOff: String(localized: "Activa el Bluetooth para conectar con VozKey.")
-        case .searching, .connecting: String(localized: "Enciende la placa VozKey. La app se conecta sola.")
+        case .bluetoothOff:
+            String(localized: "Toca el micrófono y habla: lo dictado se copia. Para teclearlo en un Ordenador, activa el Bluetooth y enciende la placa.")
+        case .searching, .connecting:
+            String(localized: "Toca el micrófono y habla: lo dictado se copia. Para teclearlo en un Ordenador, enciende la placa; la app se conecta sola.")
         }
     }
 
     private var linkLabel: String {
         switch link.state {
-        case .bluetoothOff: String(localized: "Bluetooth apagado")
-        case .searching: String(localized: "Buscando VozKey…")
-        case .connecting: String(localized: "Conectando…")
+        // Connecting to a known board waits for it as long as it is off, so it says the same as no board at all.
+        case .bluetoothOff, .searching, .connecting: String(localized: "Sin placa · lo dictado se copia")
         case .ready where runner.polishing: String(localized: "Procesando…")
         case .ready where link.sending: String(localized: "Enviando…")
         case .ready where link.simulated: String(localized: "Placa simulada")
@@ -327,9 +328,12 @@ struct ContentView: View {
             showKeyboard()
         case .undo:
             status = command.doneMessage
+        case _ where !done && command.needsBoard && !runner.link.hasBoard:
+            status = CommandRunner.boardMissing(command)
         case .send, .clear:
-            status = String(localized: "Enviado, sigo escuchando…")
-            activity.command(String(localized: "Enviado"), symbol: "paperplane.fill")
+            let sent = runner.link.hasBoard
+            status = sent ? String(localized: "Enviado, sigo escuchando…") : String(localized: "Copiado, sigo escuchando…")
+            activity.command(sent ? String(localized: "Enviado") : String(localized: "Copiado"), symbol: sent ? "paperplane.fill" : "doc.on.clipboard")
         case .key(let key):
             status = key == .enter ? String(localized: "Intro") : String(localized: "Escape")
             activity.command(status, symbol: key == .enter ? "return" : "escape")
@@ -445,8 +449,9 @@ extension ContentView {
                     return
                 }
                 activity.sending(text)
+                let copies = runner.copies
                 if await dispatch([], text) {
-                    status = String(localized: "Enviado")
+                    status = runner.copies > copies ? String(localized: "Copiado") : String(localized: "Enviado")
                     activity.end(success: true, message: status)
                 } else {
                     activity.end(success: false, message: status)

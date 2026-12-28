@@ -16,9 +16,21 @@ struct TargetsView: View {
     private var active: UInt8 { link.status?.activeTarget ?? P.broadcastTarget }
 
     var body: some View {
+        if link.hasBoard {
+            list
+        } else {
+            ContentUnavailableView("Sin placa", systemImage: "cable.connector.slash",
+                                   description: Text("Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola."))
+                .accessibilityIdentifier("targetsNoBoard")
+                .themedScreen()
+                .navigationTitle("Destinos")
+        }
+    }
+
+    private var list: some View {
         List {
             if link.targets.isEmpty {
-                Text(link.state == .ready ? "Esperando a la placa…" : "VozKey no está conectado")
+                Text("Esperando a la placa…")
                     .foregroundStyle(theme.palette.secondaryText)
                     .themedRow()
             } else {
@@ -57,7 +69,7 @@ struct TargetsView: View {
                         .accessibilityIdentifier("pairingCountdown")
                 } else {
                     Button("Emparejar equipo nuevo", systemImage: "plus") { send(P.openPairing()) }
-                        .disabled(link.state != .ready || (!link.targets.isEmpty && freeSlots == 0))
+                        .disabled(!link.targets.isEmpty && freeSlots == 0)
                         .accessibilityIdentifier("openPairing")
                 }
             } footer: {

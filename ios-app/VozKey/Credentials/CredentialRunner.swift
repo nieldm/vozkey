@@ -39,6 +39,9 @@ final class CredentialRunner {
         self.authenticator = authenticator
     }
 
+    /// A board to type on: without one, the Llavero only keeps the Credenciales.
+    var hasBoard: Bool { runner.link.hasBoard }
+
     /// The active Ordenador's name, nil when there is none to type on.
     var destination: String? {
         let (active, targets) = runner.current()
