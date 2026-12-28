@@ -8,8 +8,11 @@ struct StorageView: View {
     @State private var caches: Int64 = 0
     @State private var app: Int64 = 0
     @State private var history: Int64 = 0
+    @State private var chatBytes: Int64 = 0
     @State private var confirmingFree = false
     @State private var confirmingHistory = false
+    @State private var confirmingChats = false
+    private let chats = AgentChatStore.shared
     @State private var deleting: String?
 
     private var speechInUse: SpeechModel { DictationSettings.shared.model }
@@ -28,7 +31,7 @@ struct StorageView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Total", value: StorageUsage.text(app + models + caches + history))
+                LabeledContent("Total", value: StorageUsage.text(app + models + caches + history + chatBytes))
                     .accessibilityIdentifier("storageTotal")
                 Button("Liberar \(StorageUsage.text(freeable))", systemImage: "sparkles") { confirmingFree = true }
                     .disabled(freeable == 0)
@@ -68,6 +71,17 @@ struct StorageView: View {
                     .accessibilityIdentifier("storageHistory")
             }
             Section {
+                LabeledContent("\(conversations) conversaciones", value: StorageUsage.text(chatBytes))
+                    .accessibilityIdentifier("storageChatsSize")
+                Button("Borrar conversaciones", systemImage: "trash", role: .destructive) { confirmingChats = true }
+                    .disabled(conversations == 0)
+                    .accessibilityIdentifier("storageChats")
+            } header: {
+                Text("Conversaciones")
+            } footer: {
+                Text("Lo hablado con los Agentes, solo en este iPhone.")
+            }
+            Section {
                 LabeledContent("La app", value: StorageUsage.text(app))
             } footer: {
                 Text("iOS puede contar más que este total: archivos temporales del sistema que la app no ve ni puede borrar.")
@@ -85,6 +99,16 @@ struct StorageView: View {
                 HistoryStore.shared.clear()
                 measure()
             }
+        }
+        .confirmationDialog("¿Borrar las conversaciones?", isPresented: $confirmingChats, titleVisibility: .visible) {
+            Button("Borrar conversaciones", role: .destructive) {
+                // A live Agente keeps who it is and goes back to «Sin llamar»; a finished one goes.
+                if let hc = PluginRegistry.shared.plugin("hc") as? HcPlugin { hc.forgetAll() } else { chats.deleteAll() }
+                measure()
+            }
+            .accessibilityIdentifier("storageChatsConfirm")
+        } message: {
+            Text("Los Agentes que siguen vivos se quedan, sin mensajes.")
         }
     }
 
@@ -120,7 +144,11 @@ struct StorageView: View {
         measure()
     }
 
+    /// The chats with something said.
+    private var conversations: Int { chats.chats.filter { !$0.messages.isEmpty }.count }
+
     private func measure() {
+        chatBytes = chats.byteSize
         caches = StorageUsage.size(of: StorageUsage.caches) + StorageUsage.size(of: StorageUsage.temporary)
         app = StorageUsage.size(of: StorageUsage.app)
         history = StorageUsage.size(of: .applicationSupportDirectory.appending(path: "History.jsonl"))

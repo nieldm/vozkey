@@ -41,11 +41,12 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 ```
 VozKey/
   Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
-  App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it), CallLineView (one line of it, or the separator where a Llamada started)
+  App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it), CallLineView (one line of it, or the separator where a Llamada started),
+               AgentChatsView («Llamadas»: the chats of the Agentes, the chat beside the list when there is room; its toolbar button and the dot of news), AgentChatView (one chat: to read, write to the Agente and call it)
   Board/       Protocol, VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                WaitUntil (waits for a condition over `@Observable` state: wakes with its change, its deadline or its Task's cancellation, never polls),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
-  Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split)
+  Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split, the chat beside «Llamadas»)
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, SendPause (the pause that sends in a Llamada), DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor, ExternalModel (a server with the OpenAI chat API, as a Pulir model),
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),
@@ -64,7 +65,7 @@ VozKey/
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
-               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llamar a …»), AgentChat (each Agente's chat across Llamadas: AgentChatStore, one file of JSON lines per chat in Application Support, outside the `.vozkey` backup), HcPlugin+Chats (its answers go to the chat outside a Llamada: after a message, when it stops working, and when the app comes back), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
+               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llamar a …»), AgentChat (each Agente's chat across Llamadas: AgentChatStore, one file of JSON lines per chat in Application Support, outside the `.vozkey` backup), AgentChatList (the «Llamadas» list: «Conversaciones» and «Sin llamar», where each runs, the time since), HcPlugin+Chats (its answers go to the chat outside a Llamada: after a message, when it stops working, and when the app comes back), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
                HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers), HcBrief (a new Agente's first message, ordered by the Pulir model through `PluginContext.prepare`), HcDemoCore (Debug only: a fake core for the Maestro flow, `-VozKeyHcDemo`))
   Credentials/ Credentials (Credential, CredentialPart: what each send types, CredentialStore: the Llavero, all in the Keychain),
