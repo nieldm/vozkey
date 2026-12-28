@@ -11295,6 +11295,22 @@
           }
         }
       }
+    },
+    "No se pudo retomar a %@: su terminal se cerró" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not resume %@: its terminal closed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo retomar a %@: su terminal se cerró"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

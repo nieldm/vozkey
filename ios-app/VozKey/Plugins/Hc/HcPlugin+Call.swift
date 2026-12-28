@@ -20,11 +20,19 @@ extension HcPlugin {
         await context?.listen()
     }
 
-    /// «llamar a Pedro»: the one live Agente (or terminal) that the whole name names.
-    func canCall(named name: String) -> Bool { HcSpeech.matches(name, in: terminals).count == 1 }
+    /// «llamar a Pedro»: the one live Agente (or terminal) that the whole name names; when none does,
+    /// the finished Agente made by VozKey with that name, resumed.
+    func canCall(named name: String) -> Bool {
+        let found = HcSpeech.matches(name, in: terminals)
+        return found.count == 1 || (found.isEmpty && resumable(named: name) != nil)
+    }
 
     func startCall(named name: String) async -> Bool {
         let found = HcSpeech.matches(name, in: terminals)
+        if found.isEmpty, let chat = resumable(named: name) {
+            await call(chat)
+            return true
+        }
         guard found.count == 1 else { return false }
         await startCall(found[0].address)
         return true

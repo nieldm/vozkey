@@ -7,19 +7,28 @@ import Testing
 final class FakeHcCore {
     var screens: [String: String] = [:]
     var terminals = [#"{"address":"t12","state":"live","cwd":"/Users/me/vozkey","labels":{"where":"vozkey / tab 2"},"status":{"state":"idle"}}"#]
+    /// What `terminal.run` gives: the new terminal, or the error of kind `runError`.
+    var run = #"{"address":"t40","state":"live","name":"lucia","cwd":"/Users/me/vozkey","labels":{"voz":"Lucía"}}"#
+    var runError: String?
     private(set) var streams: [FakeLineStream] = []
     var sent: [String] { streams.flatMap(\.sent) }
     /// The texts `terminal.send` got, in order.
     var texts: [String] {
         sent.map(FakeLineStream.request).filter { $0.method == "terminal.send" }.compactMap { $0.params["text"] as? String }
     }
+    /// The params of each `terminal.run`.
+    var runs: [[String: Any]] { sent.map(FakeLineStream.request).filter { $0.method == "terminal.run" }.map(\.params) }
 
     func connect() -> FakeLineStream {
         let stream = FakeLineStream()
         stream.reply = { [unowned self] line in
             let request = FakeLineStream.request(line)
+            if request.method == "terminal.run", let runError {
+                return [#"{"jsonrpc":"2.0","id":\#(request.id),"error":{"code":-32000,"message":"x","data":{"kind":"\#(runError)"}}}"#]
+            }
             let result = switch request.method {
             case "hello": #"{"generation":1,"version":"0.1.23","core":{"id":"x","name":"occulus"}}"#
+            case "terminal.run": run
             case "events.subscribe": #"{"seq":1,"terminals":[\#(terminals.joined(separator: ","))]}"#
             case "terminal.list": #"{"terminals":[\#(terminals.joined(separator: ","))],"machines":[]}"#
             case "terminal.send": #"{"turn":4,"status":"working"}"#
@@ -36,8 +45,12 @@ final class FakeHcCore {
 
     /// A status event on the events connection.
     func status(_ terminal: String, _ state: String) {
-        let data = #"{"status":{"state":"\#(state)"}}"#
-        streams.first?.push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":2,"terminal":"\#(terminal)","type":"status","data":\#(data)}}"#)
+        event(terminal, "status", data: #"{"status":{"state":"\#(state)"}}"#)
+    }
+
+    /// An event of `type` on the events connection: finished, labels…
+    func event(_ terminal: String, _ type: String, data: String = "{}") {
+        streams.first?.push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":2,"terminal":"\#(terminal)","type":"\#(type)","data":\#(data)}}"#)
     }
 }
 
