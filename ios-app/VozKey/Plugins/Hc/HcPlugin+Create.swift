@@ -1,7 +1,7 @@
 import Foundation
 
-/// «Nuevo agente» and «contratar agente en vozkey para …»: `claude` in a new terminal of the Mac, with a
-/// person's name, the instructions that tell it so, and the task as its first message.
+/// «Nuevo agente» and «contratar agente en vozkey para …»: `claude` in a new terminal of the Mac or of a
+/// machine it groups, with a person's name, the instructions that tell it so, and the task as its first message.
 extension HcPlugin {
     /// The instructions new Agentes get: the saved ones, else the default in the app's language.
     var instructionsText: String {
@@ -22,16 +22,20 @@ extension HcPlugin {
         return HcBrief.message(await context?.prepare(task, instructions: prompt), task: task, english: english)
     }
 
-    /// The Mac's folders where Agentes run, the last one used first.
-    var folders: [String] {
+    /// The connected machines besides the core, by name, where an Agente can start too.
+    var remotes: [String] { machines.filter { $0.state == "connected" }.map(\.name) }
+
+    /// The folders of `machine` (nil: the core) where Agentes run there, the last one used first.
+    func folders(on machine: String?) -> [String] {
         var seen: Set<String> = []
-        let all = [lastFolder] + terminals.filter { $0.state == "live" && $0.machine == nil }.compactMap(\.cwd)
-        return all.filter { !$0.isEmpty && seen.insert($0).inserted }
+        let live = terminals.filter { $0.state == "live" && $0.machine == machine }.compactMap(\.cwd)
+        return ([lastFolders[machine ?? "", default: ""]] + live).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    /// Starts the Agente in `folder` and returns its terminal. A name taken meanwhile is tried with another.
+    /// Starts the Agente on `machine` (nil: the core) in `folder` (nil: the core's own folder, or the
+    /// machine's home) and returns its terminal. A name taken meanwhile is tried with another.
     @discardableResult
-    func createAgent(in folder: String?, task: String) async throws -> HcTerminal {
+    func createAgent(on machine: String? = nil, in folder: String?, task: String) async throws -> HcTerminal {
         createState = .running
         do {
             let taken = Set(terminals.filter { $0.state == "live" }.flatMap { HcSpeech.names(of: $0) })
@@ -42,11 +46,12 @@ extension HcPlugin {
                 let prompt = HcNewAgent.instructions(instructionsText, name: name,
                                                      language: HcNewAgent.languageName(context?.locale ?? .current))
                 let task = task.trimmingCharacters(in: .whitespacesAndNewlines)
-                let params = HcParams.Run(argv: Self.claudeArgv(prompt: prompt, task: task),
-                                          cwd: folder, name: HcNewAgent.slug(name), labels: ["voz": name, "origen": "vozkey"])
+                let argv = machine == nil ? Self.claudeArgv(prompt: prompt, task: task) : Self.remoteClaudeArgv(prompt: prompt, task: task)
+                let params = HcParams.Run(argv: argv, on: machine, cwd: folder, name: HcNewAgent.slug(name),
+                                          labels: ["voz": name, "origen": "vozkey"])
                 do {
                     let terminal: HcTerminal = try await client().call("terminal.run", params)
-                    if let folder { lastFolder = folder }
+                    if let folder { lastFolders[machine ?? ""] = folder }
                     if !terminals.contains(where: { $0.address == terminal.address }) { terminals.append(terminal) }
                     createState = .done
                     return terminal
@@ -67,16 +72,26 @@ extension HcPlugin {
             + (task.isEmpty ? [] : [task])
     }
 
+    /// `claude` on another machine, through the user's own shell there (bash, zsh…), login and
+    /// interactive: that is where its PATH gets `claude` (`~/.local/bin` from `.zshrc`, `.bashrc`). Oh My Zsh
+    /// would otherwise ask about updating first. The prompt and the task go as arguments all the way down.
+    static func remoteClaudeArgv(prompt: String, task: String) -> [String] {
+        ["/bin/sh", "-c", #"DISABLE_AUTO_UPDATE=true exec "${SHELL:-/bin/sh}" -l -i -c 'exec claude --append-system-prompt "$@"' sh "$@""#,
+         "sh", prompt] + (task.isEmpty ? [] : [task])
+    }
+
     /// «contratar agente en vozkey para revisar el issue 67»: makes it and calls it. False when the text asks for no Agente.
     func createAgentBySpeech(_ text: String) async -> Bool {
-        switch HcNewAgent.request(text, folders: folders) {
+        let machines = [HcNewAgent.Machine(name: nil, folders: folders(on: nil))]
+            + remotes.map { HcNewAgent.Machine(name: $0, folders: folders(on: $0)) }
+        switch HcNewAgent.request(text, machines: machines) {
         case nil: return false
         case .unknownFolder(let said):
             await answer(english ? "I don't know the folder \(said)" : "No conozco la carpeta \(said)")
-        case .create(let folder, let task):
+        case .create(let machine, let folder, let task):
             do {
                 let task = await firstMessage(for: task)
-                let terminal = try await createAgent(in: folder ?? folders.first, task: task)
+                let terminal = try await createAgent(on: machine, in: folder ?? folders(on: machine).first, task: task)
                 await startCall(terminal.address)
                 guard !task.isEmpty else { return true }
                 call?.lines.append(CallLine(fromUser: true, text: task))

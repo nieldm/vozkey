@@ -14,10 +14,11 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     static let noticesKey = StorageKey("notices", default: HcNotices.attention)
     /// «Instrucciones para agentes nuevos»; empty: the default text in the app's language.
     static let instructionsKey = StorageKey("newAgentInstructions", default: "")
-    /// The folder the last new Agente started in.
     static let preparesKey = StorageKey("newAgentPrepares", default: true)
     static let briefPromptKey = StorageKey("newAgentBriefPrompt", default: "")
-    static let lastFolderKey = StorageKey("newAgentFolder", default: "")
+    /// The folder the last new Agente started in on each machine, by its name; "" for the core.
+    static let lastFoldersKey = StorageKey("newAgentFolders", default: [String: String]())
+        .migrating(from: "newAgentFolder", as: String.self) { $0.isEmpty ? nil : ["": $0] }
     /// A notice repeated by the same Agente within this time is only shown.
     static let repeatWindow: Duration = .seconds(60)
     static let send: PluginActionID = "send"
@@ -49,6 +50,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     @ObservationIgnored private var spokenAt: [String: ContinuousClock.Instant] = [:]
     /// The Terminales de hc, kept current by the events while the app is active.
     var terminals: [HcTerminal] = []
+    /// The machines the core groups, as the last `terminal.list` or `machine.list` gave them.
+    var machines: [HcMachine] = []
     /// The core's name: the Mac's hostname.
     private(set) var core = ""
     /// The connection as the settings screen shows it; `connection` adds «not configured».
@@ -65,7 +68,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     var prepares = true { didSet { context?.settings[Self.preparesKey] = prepares } }
     /// What the model is told for it; empty uses the default.
     var briefPrompt = "" { didSet { context?.settings[Self.briefPromptKey] = briefPrompt } }
-    var lastFolder = "" { didSet { context?.settings[Self.lastFolderKey] = lastFolder } }
+    var lastFolders: [String: String] = [:] { didSet { context?.settings[Self.lastFoldersKey] = lastFolders } }
     /// The terminal last spoken to, for «para el agente» and «lee la respuesta».
     private(set) var lastTerminal: String?
     /// The Llamada on now (`HcPlugin+Call`), and the terminal it calls.
@@ -93,7 +96,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         port = context.settings[Self.portKey]
         notices = context.settings[Self.noticesKey]
         instructions = context.settings[Self.instructionsKey]
-        lastFolder = context.settings[Self.lastFolderKey]
+        lastFolders = context.settings[Self.lastFoldersKey]
         prepares = context.settings[Self.preparesKey]
         briefPrompt = context.settings[Self.briefPromptKey]
         let center = NotificationCenter.default
@@ -230,6 +233,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
             do {
                 let client = try await open()
                 events = client
+                // Before subscribing: then the connection carries only events.
+                machines = (try? await client.call("machine.list", HcParams.Empty()) as HcMachines)?.machines ?? []
                 let snapshot: HcSubscribed = try await client.call("events.subscribe", HcParams.Empty())
                 terminals = snapshot.terminals
                 phase = .connected(at: Date())
@@ -293,7 +298,9 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     }
 
     func refresh() async {
-        if let list: HcList = try? await client().call("terminal.list", HcParams.Empty()) { terminals = list.terminals }
+        guard let list: HcList = try? await client().call("terminal.list", HcParams.Empty()) else { return }
+        terminals = list.terminals
+        machines = list.machines ?? machines
     }
 
     /// SSH with this iPhone's key; the Mac's host key is trusted the first time and pinned.

@@ -39,6 +39,7 @@ enum HcError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
+        case .rpc(kind: "machine_unknown", _): String(localized: "Esa máquina ya no está conectada a hc")
         case .rpc(let kind, let message): String(localized: "hc respondió: \(kind.isEmpty ? message : kind)")
         case .closed: String(localized: "Se cortó la conexión con hc")
         case .notConfigured: String(localized: "Falta el Mac de hc en Ajustes > Plugins")

@@ -62,9 +62,22 @@ struct HcTerminal: Decodable, Equatable {
     }
 }
 
-/// `terminal.list`.
+/// A machine the core groups: `name` is what the core calls it, the `piepi` in `piepi/t3`.
+/// `state`: connecting, connected, needs_login or unreachable.
+struct HcMachine: Decodable, Equatable {
+    var name: String
+    var state: String
+}
+
+/// `terminal.list`. `machines` is missing from cores older than 0.1.23.
 struct HcList: Decodable, Equatable {
     var terminals: [HcTerminal]
+    var machines: [HcMachine]?
+}
+
+/// `machine.list`.
+struct HcMachines: Decodable, Equatable {
+    var machines: [HcMachine]
 }
 
 /// `terminal.read`: the screen plus history, as text.
@@ -127,9 +140,11 @@ enum HcParams {
         var terminal: String
         var lines = 200
     }
-    /// `terminal.run`: a new terminal that belongs to no one and outlives everyone.
+    /// `terminal.run`: a new terminal that belongs to no one and outlives everyone. `on`: the
+    /// machine it runs on, nil for the core; `cwd` nil there is that machine's home.
     struct Run: Encodable {
         var argv: [String]
+        var on: String?
         var cwd: String?
         var name: String
         var labels: [String: String]
@@ -137,7 +152,7 @@ enum HcParams {
         var outliveParent = true
 
         enum CodingKeys: String, CodingKey {
-            case argv, cwd, name, labels
+            case argv, on, cwd, name, labels
             case noParent = "no_parent"
             case outliveParent = "outlive_parent"
         }

@@ -62,40 +62,55 @@ enum HcNewAgent {
         return Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
     }
 
-    /// What «contratar agente [en <carpeta>] [para <tarea>]» asks for. `folder` is one of `folders`,
-    /// nil when none was said; `unknownFolder` when the words after «en» name none. nil when it is not that phrase.
+    /// A machine where Agentes can start, with its folders: `name` nil for the core.
+    struct Machine: Equatable {
+        var name: String?
+        var folders: [String]
+    }
+
+    /// What «contratar agente [en <carpeta o máquina>] [para <tarea>]» asks for. `folder` is one of the
+    /// machine's, nil when none was said; `machine` nil is the core. `unknownFolder` when the words after
+    /// «en» name neither. nil when it is not that phrase.
     enum Request: Equatable {
-        case create(folder: String?, task: String)
+        case create(machine: String?, folder: String?, task: String)
         case unknownFolder(String)
     }
 
-    static func request(_ text: String, folders: [String]) -> Request? {
+    /// `machines` the core first: a folder there wins over one of the same name elsewhere, and a
+    /// folder over a machine of the same name.
+    static func request(_ text: String, machines: [Machine]) -> Request? {
         let folded = HcSpeech.fold(text)
         guard let phrase = phrases.first(where: { folded == $0 || folded.hasPrefix($0 + " ") }) else { return nil }
         var words = folded.dropFirst(phrase.count).split(separator: " ").map(String.init)
-        var folder: String?
+        var place: (machine: String?, folder: String?) = (nil, nil)
         if let first = words.first, folderWords.contains(first) {
             words.removeFirst()
-            guard let (found, count) = longestFolder(words, folders) else { return .unknownFolder(words.joined(separator: " ")) }
-            folder = found
+            guard let (found, count) = longestPlace(words, machines) else { return .unknownFolder(words.joined(separator: " ")) }
+            place = found
             words.removeFirst(count)
         }
         if let first = words.first, taskWords.contains(first) { words.removeFirst() }
         let task = taskText(text, keeping: words.count)
-        return .create(folder: folder, task: task)
+        return .create(machine: place.machine, folder: place.folder, task: task)
     }
 
-    /// The folder whose last part the most leading words spell, spaces and dashes aside: «voz key» → «…/vozkey».
-    private static func longestFolder(_ words: [String], _ folders: [String]) -> (String, Int)? {
+    /// The folder whose last part, or else the machine whose name, the most leading words spell, spaces
+    /// and dashes aside: «voz key» → «…/vozkey», «pie pi» → piepi. With the number of words it took.
+    private static func longestPlace(_ words: [String], _ machines: [Machine]) -> ((machine: String?, folder: String?), Int)? {
         for count in stride(from: min(words.count, 5), through: 1, by: -1) {
             let said = words.prefix(count).joined()
-            if let folder = folders.first(where: { key(of: $0) == said }) { return (folder, count) }
+            for machine in machines {
+                if let folder = machine.folders.first(where: { key(of: ($0 as NSString).lastPathComponent) == said }) {
+                    return ((machine.name, folder), count)
+                }
+            }
+            if let name = machines.compactMap(\.name).first(where: { key(of: $0) == said }) { return ((name, nil), count) }
         }
         return nil
     }
 
-    private static func key(of folder: String) -> String {
-        HcSpeech.fold((folder as NSString).lastPathComponent).replacingOccurrences(of: " ", with: "")
+    private static func key(of name: String) -> String {
+        HcSpeech.fold(name).replacingOccurrences(of: " ", with: "")
     }
 
     /// The last `count` words of what was said, as said: the task keeps its case and punctuation.
