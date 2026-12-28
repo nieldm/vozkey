@@ -269,7 +269,8 @@ extension ContentView {
 
 #if DEBUG
 extension ContentView {
-    /// Maestro: with `-VozKeyDemoPlugin` and `-VozKeyCallDemo`, the demo plugin is called at launch.
+    /// Maestro: with `-VozKeyDemoPlugin` and `-VozKeyCallDemo`, the demo plugin is called at launch;
+    /// with `-VozKeyHcDemo`, hc connects to `HcDemoCore`.
     func callDemo() {
         if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteCallDemo"), AyudanteCall.shared.call == nil {
             AyudanteCall.shared.ayudante.model = DemoAyudanteModel()
@@ -277,6 +278,16 @@ extension ContentView {
             callMicPaused = true
             AyudanteCall.shared.start()
             Task { await AyudanteCall.shared.say("¿Cómo pulso intro?") }
+            return
+        }
+        if ProcessInfo.processInfo.arguments.contains("-VozKeyHcDemo"), let hc = PluginRegistry.shared.plugin("hc") as? HcPlugin,
+           hc.endpoint == nil {
+            // hc on its demo core, connected, so «Contratar agente» shows; the simulator's mic permission would cover the call.
+            callMicPaused = true
+            PluginRegistry.shared.setActive(hc.id, true)
+            hc.host = "demo"
+            hc.user = "demo"
+            Task { await hc.testConnection() }
             return
         }
         guard ProcessInfo.processInfo.arguments.contains("-VozKeyCallDemo"),
