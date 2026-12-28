@@ -167,6 +167,14 @@ enum VoiceCommand: Codable, Hashable, Sendable {
         if case .shortcut = self { true } else { false }
     }
 
+    /// Keys, a change of target and an Atajo act on an Ordenador, so only through the board.
+    var needsBoard: Bool {
+        switch self {
+        case .key, .switchTo, .shortcut: true
+        case .send, .clear, .undo, .stop, .plugin: false
+        }
+    }
+
     /// What the status line says once the command ran.
     var doneMessage: String {
         switch self {

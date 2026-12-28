@@ -95,4 +95,22 @@ struct HistoryTests {
         legacy[HistoryStore.legacyKey] = [HistoryEntry(text: "otro")]
         #expect(HistoryStore(file: file, migratingFrom: legacy).items.map(\.text) == ["nuevo", "viejo", "más viejo"])
     }
+
+    @Test func aCopiedDictationSurvivesRelaunch() throws {
+        let (store, file) = freshStore()
+        store.mark(store.record("sin placa"), .copied)
+        #expect(HistoryStore(file: file).items.first?.state == .copied)
+    }
+
+    /// A file written before the copied state, with every state it knew, loads unchanged.
+    @Test func aFileFromBeforeTheCopiedStateStillLoads() throws {
+        let file = freshFile()
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let lines = ["sent", "failed", "pending"].enumerated().map { i, state in
+            #"{"put":{"_0":{"id":"9C1F3C1E-6E0B-4E43-9C0B-1D2C3B4A5F6\#(i)","date":\#(i),"text":"t\#(i)","state":"\#(state)"}}}"#
+        }
+        try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: file)
+        let store = HistoryStore(file: file)
+        #expect(store.items.map(\.state) == [.pending, .failed, .sent])
+    }
 }

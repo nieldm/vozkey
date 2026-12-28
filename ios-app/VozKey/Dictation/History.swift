@@ -3,7 +3,8 @@ import Observation
 
 /// Every dictation, saved before it is sent, so an error never loses it, and every Comando de voz once it ran.
 struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
-    enum State: String, Codable, Sendable { case pending, sent, failed }
+    /// `copied`: there was no board, so the text went to the clipboard.
+    enum State: String, Codable, Sendable { case pending, sent, failed, copied }
     var id = UUID()
     var date = Date()
     /// The dictated text, or the words that said the command.
@@ -76,8 +77,12 @@ final class HistoryStore {
     }
 
     func mark(_ id: UUID?, sent: Bool, error: String? = nil) {
+        mark(id, sent ? .sent : .failed, error: error)
+    }
+
+    func mark(_ id: UUID?, _ state: HistoryEntry.State, error: String? = nil) {
         guard var entry = items.first(where: { $0.id == id }) else { return }
-        entry.state = sent ? .sent : .failed
+        entry.state = state
         entry.error = error
         save(.put(entry))
     }

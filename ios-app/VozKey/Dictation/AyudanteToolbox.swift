@@ -45,6 +45,7 @@ struct AyudanteToolbox {
 
     /// The connected computer the model named, or the active one.
     private func target(_ arguments: AppTool.Arguments) throws -> VozKeyProtocol.Target {
+        guard link.hasBoard else { throw AppToolMistake("the VozKey board is not connected, so nothing can reach a computer. Tell the user to turn it on") }
         let known = computers.targets().filter { $0.paired || $0.isUSB }
         let names = known.filter(\.connected).map(name).joined(separator: ", ")
         let id: UInt8? = if let said = arguments["computer"] { VoiceCommand.resolve(said, in: known) } else { computers.active() }

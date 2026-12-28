@@ -105,6 +105,15 @@ struct AyudanteToolsTests {
         #expect(proposal?.answer == "Listo")
     }
 
+    @Test func withoutABoardToolsOnAComputerSayTheBoardIsMissing() async throws {
+        board.hasBoard = false
+        let script = [("type_text", ["text": "hola", "computer": "Mac"]), ("press_keys", ["keys": "enter"])]
+        let (proposal, model, _, _) = await act(script, in: try toolbox())
+        #expect(board.sent.isEmpty)
+        #expect(model.results.allSatisfy { $0.hasPrefix("Error: the VozKey board is not connected") })
+        #expect(proposal?.answer == "Listo")
+    }
+
     @Test func itStopsAfterEightCalls() async throws {
         let (proposal, _, _, _) = await act(Array(repeating: ("press_keys", ["keys": "tab"]), count: 12), in: try toolbox())
         #expect(board.sent.count == 8)

@@ -5,6 +5,8 @@ import Observation
 /// The writes a runner makes to the board. `VozKeyLink` sends them over Bluetooth; tests pass
 /// a fake that records them.
 protocol BoardSender: AnyObject {
+    /// A board, real or the Placa simulada, takes writes now. Without one, dictation is copied instead.
+    var hasBoard: Bool { get }
     func send(text: String) async throws
     /// Like `send(text:)`, but returns only once the board has typed all of it: for a write that
     /// must not reach the board before the text is typed (chat mode back on after a Credencial).
@@ -17,6 +19,7 @@ protocol BoardSender: AnyObject {
 }
 
 extension BoardSender {
+    var hasBoard: Bool { true }
     func sendTyped(text: String) async throws { try await send(text: text) }
 }
 
@@ -31,6 +34,7 @@ final class VozKeyLink: NSObject {
     }
 
     private(set) var state: State = .bluetoothOff
+    var hasBoard: Bool { state == .ready }
     private(set) var lastError: LinkError?
     private(set) var sending = false
     /// Last values the board notified. Never edited locally.

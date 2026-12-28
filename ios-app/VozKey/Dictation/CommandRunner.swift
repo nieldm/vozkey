@@ -1,14 +1,17 @@
-import Foundation
 import Observation
+import UIKit
 
 /// Sends dictated text and spoken commands to the board. Holds no UI: the main screen shows
-/// `lastSent` and turns each command into its status text.
+/// `lastSent` and turns each command into its status text. Without a board, dictated text goes to
+/// the clipboard and the commands that act on an Ordenador do nothing and say why.
 @Observable
 final class CommandRunner {
     /// The dictated text as last sent, after cleanup and abbreviations.
     private(set) var lastSent = ""
     /// The last thing typed was dictated text, so the next text needs a space before it.
     var needsSpace = false
+    /// Texts copied for lack of a board, so the screen can say «Copiado» for the one that just was.
+    private(set) var copies = 0
     /// A text is waiting for the polish model.
     private(set) var polishing = false
     /// The last queued job; each new one waits for it.
@@ -28,6 +31,8 @@ final class CommandRunner {
     private let answer: (String) async -> String?
     private let plugins: PluginRegistry
     private let speaker: any Speaker
+    /// Where dictated text goes when there is no board.
+    private let copy: (String) -> Void
 
     init(link: any BoardSender,
          board: @escaping () -> (active: UInt8?, targets: [VozKeyProtocol.Target]),
@@ -38,7 +43,8 @@ final class CommandRunner {
              await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
          },
          answer: @escaping (String) async -> String? = { await PostProcessor.shared.answer($0) },
-         plugins: PluginRegistry = .shared, speaker: any Speaker = SystemSpeaker.shared) {
+         plugins: PluginRegistry = .shared, speaker: any Speaker = SystemSpeaker.shared,
+         copy: @escaping (String) -> Void = { UIPasteboard.general.string = $0 }) {
         self.link = link
         self.board = board
         self.stopDictation = stopDictation
@@ -48,6 +54,7 @@ final class CommandRunner {
         self.answer = answer
         self.plugins = plugins
         self.speaker = speaker
+        self.copy = copy
     }
 
     convenience init(link: VozKeyLink, dictation: Dictation) {
@@ -88,6 +95,11 @@ final class CommandRunner {
                 if case .shortcut(let shortcut) = command {
                     let text = pending
                     pending = ""
+                    guard link.hasBoard else {
+                        if !text.isEmpty { try await sendDictated(text) }
+                        await report(command, try await logged(command, to: target) { Self.boardMissing(command) })
+                        continue
+                    }
                     _ = try await logged(command, to: target) { try await press(shortcut, text: text); return nil }
                     await report(command, true)
                 } else {
@@ -118,7 +130,8 @@ final class CommandRunner {
     /// Runs `work` with `target` chosen on the board, then chooses the previous active target again.
     /// TEXT always follows the active target, so this is how a «dile a» reaches another one.
     private func directed(to target: UInt8?, _ work: () async throws -> Void) async throws {
-        guard let target else { return try await work() }
+        // Without a board there is no target to choose: the text is copied all the same.
+        guard let target, link.hasBoard else { return try await work() }
         let previous = board().active
         let moves = previous != target
         if moves { try await link.send(command: VozKeyProtocol.setTarget(target)) }
@@ -137,6 +150,7 @@ final class CommandRunner {
     /// that names no target, or a plugin action that failed. A plugin's failure never throws.
     func run(_ command: VoiceCommand) async throws -> String? {
         if command != .send { needsSpace = false } // a key, shortcut or switch breaks the run of text
+        if command.needsBoard, !link.hasBoard { return Self.boardMissing(command) }
         switch command {
         case .stop:
             // The text before "parar" was already sent. What the mic caught after it is a breath or
@@ -235,6 +249,13 @@ final class CommandRunner {
             }
             polishing = false
             lastSent = expanded
+            guard link.hasBoard else {
+                copy(expanded)
+                copies += 1
+                needsSpace = false
+                history.mark(entry, .copied)
+                return
+            }
             try await link.send(text: (needsSpace && !chatMode ? " " : "") + expanded)
             needsSpace = true
             history.mark(entry, sent: true)
@@ -242,6 +263,11 @@ final class CommandRunner {
             history.mark(entry, sent: false, error: error.localizedDescription)
             throw error
         }
+    }
+
+    /// Why a command that acts on an Ordenador did nothing without a board.
+    static func boardMissing(_ command: VoiceCommand) -> String {
+        String(localized: "«\(command.phrase())» necesita la placa VozKey")
     }
 
     /// Auto chat: each slot whose client reports an app gets chat mode on for a chat app
