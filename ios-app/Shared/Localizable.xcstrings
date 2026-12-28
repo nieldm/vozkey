@@ -2843,6 +2843,22 @@
         }
       }
     },
+    "Llamar a VozKey" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call VozKey"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamar a VozKey"
+          }
+        }
+      }
+    },
     "Contratar agente" : {
       "localizations" : {
         "en" : {

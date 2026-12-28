@@ -91,6 +91,11 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder private func trailingItems(panel: Bool) -> some ToolbarContent {
+        // «Llamar a VozKey»: the Llamada with VozKey at once, listening, like saying «VozKey» alone.
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Llamar a VozKey", systemImage: "phone") { Task { await callAyudante("") } }
+                .accessibilityIdentifier("callVozKeyButton")
+        }
         if canHire {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Contratar agente", systemImage: "person.badge.plus") { hiring = true }

@@ -1,0 +1,26 @@
+# «Llamar a VozKey» on the main screen opens the Llamada with VozKey at once; Colgar ends it.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyAyudanteDemo: "YES"
+- tapOn:
+    id: callVozKeyButton
+- runFlow:
+    when:
+      visible: "Permitir"
+    commands:
+      - tapOn: "Permitir"
+- assertVisible:
+    id: callTitle
+- assertVisible: "VozKey"
+- takeScreenshot: call-vozkey
+- tapOn:
+    id: callHangUp
+- assertNotVisible:
+    id: callTitle
+- assertVisible:
+    id: callVozKeyButton
