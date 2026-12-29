@@ -3,11 +3,25 @@ import Foundation
 /// A new Agente made from VozKey: a person's name picked at random, the instructions that tell it
 /// who it is and how to answer, and what «contratar agente en vozkey para …» asks for.
 enum HcNewAgent {
-    /// Short names that dictation hears well and that sound like no command.
-    static let names = ["Lucía", "Mateo", "Sofía", "Hugo", "Elena", "Bruno", "Carmen", "Diego", "Julia", "Martín",
-                        "Valeria", "Tomás", "Irene", "Nora", "Álvaro", "Marta", "Gonzalo", "Inés", "Rubén", "Clara",
-                        "Sergio", "Alba", "Óscar", "Paula", "Andrés", "Laura", "Víctor", "Sara", "Jorge", "Rosa",
-                        "Ignacio", "Eva", "Raúl", "Olga", "Fernando", "Nuria", "Emilio", "Celia", "Ramón", "Felipe"]
+    /// Short names that dictation hears well and that sound like no command, each with its voice: the gender by
+    /// hand, the two voices of each gender in turn, so Sofía gets Sofia, Elena Elena and Mateo Mateo with Kitten.
+    static let voices: [(name: String, voice: PluginVoice)] = [
+        ("Lucía", .female(1)), ("Mateo", .male(1)), ("Sofía", .female(0)), ("Hugo", .male(0)), ("Elena", .female(1)),
+        ("Bruno", .male(1)), ("Carmen", .female(0)), ("Diego", .male(0)), ("Julia", .female(1)), ("Martín", .male(1)),
+        ("Valeria", .female(0)), ("Tomás", .male(0)), ("Irene", .female(1)), ("Nora", .female(0)), ("Álvaro", .male(1)),
+        ("Marta", .female(1)), ("Gonzalo", .male(0)), ("Inés", .female(0)), ("Rubén", .male(1)), ("Clara", .female(1)),
+        ("Sergio", .male(0)), ("Alba", .female(0)), ("Óscar", .male(1)), ("Paula", .female(1)), ("Andrés", .male(0)),
+        ("Laura", .female(0)), ("Víctor", .male(1)), ("Sara", .female(1)), ("Jorge", .male(0)), ("Rosa", .female(0)),
+        ("Ignacio", .male(1)), ("Eva", .female(1)), ("Raúl", .male(0)), ("Olga", .female(0)), ("Fernando", .male(1)),
+        ("Nuria", .female(1)), ("Emilio", .male(0)), ("Celia", .female(0)), ("Ramón", .male(1)), ("Felipe", .male(0)),
+    ]
+    static let names = voices.map(\.name)
+
+    /// The voice of one of `names`, accents and case aside; nil for any other name, which gets the voice of «Respuesta hablada».
+    static func voice(of name: String) -> PluginVoice? {
+        let key = HcSpeech.fold(name)
+        return voices.first { HcSpeech.fold($0.name) == key }?.voice
+    }
 
     static let spanishInstructions = """
         Te llamas {nombre}. Hablas con el usuario a través de VozKey, una app de iPhone que dicta por voz: lo que recibes \

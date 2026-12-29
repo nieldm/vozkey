@@ -87,11 +87,15 @@ struct PluginActionTests {
     }
 }
 
-/// Hands what it was asked to say, and at which rate, to `said`.
+/// Hands what it was asked to say, and at which rate, to `said`, and keeps in whose voice.
 final class FakeSpeaker: Speaker {
     let said: (String, Double) -> Void
+    private(set) var voices: [PluginVoice?] = []
     init(said: @escaping (String, Double) -> Void) { self.said = said }
-    func speak(_ text: String, rate: Double) { said(text, rate) }
+    func speak(_ text: String, rate: Double, voice: PluginVoice?) {
+        voices.append(voice)
+        said(text, rate)
+    }
 }
 
 struct PluginOutputTests {
@@ -104,12 +108,26 @@ struct PluginOutputTests {
                                    polish: { $0 }, speaker: speaker)
         var shown: [String] = []
         let outputs = runner.pluginOutputs { shown.append($0) }
-        await outputs.speak("son las tres", 1)
+        await outputs.speak("son las tres", 1, nil)
         try await outputs.type("hola")
         outputs.show("listo")
         #expect(events == ["stop", "son las tres"])
         #expect(board.sent == [.text("hola")])
         #expect(shown == ["listo"])
+    }
+
+    /// A plugin's voice reaches the speaker, in `speak` and in a Llamada's `reply`; none is the settings voice.
+    @Test func theVoiceAPluginAsksForReachesTheSpeaker() async {
+        let speaker = FakeSpeaker { _, _ in }
+        let runner = CommandRunner(link: FakeBoard(), board: { (0, []) }, stopDictation: { "" }, heard: { nil },
+                                   history: HistoryStore(file: .temporaryDirectory.appending(path: "PluginOutputTests-\(UUID()).jsonl")),
+                                   polish: { $0 }, speaker: speaker)
+        let outputs = runner.pluginOutputs { _ in }
+        await outputs.speak("Listo", 1, .female(0))
+        await outputs.speak("Sofía terminó", 1, nil)
+        await outputs.reply("Ya está", .male(1))
+        #expect(speaker.voices == [.female(0), nil, .male(1)])
+        #expect(outputs.voiceName(.male(1)) == PluginVoice.male(1).name)
     }
 
     @Test func theLastDictationSkipsVoiceCommands() {

@@ -15,6 +15,23 @@ struct HcNewAgentTests {
         #expect(HcNewAgent.slug("Álvaro") == "alvaro")
     }
 
+    /// Half of the names each gender, the two voices of each in turn, Sofía, Elena and Mateo as Kitten's own.
+    @Test func eachNameHasAVoiceOfItsGenderInTurn() {
+        #expect(HcNewAgent.voices.count == 40)
+        for gender in [PluginVoice.Gender.female, .male] {
+            let variants = HcNewAgent.voices.map(\.voice).filter { $0.gender == gender }.map(\.variant)
+            #expect(variants.count == 20)
+            #expect(zip(variants, variants.dropFirst()).allSatisfy { $0 != $1 && Set([$0, $1]) == [0, 1] })
+        }
+        #expect(HcNewAgent.voice(of: "Sofía") == .female(0))
+        #expect(HcNewAgent.voice(of: "elena") == .female(1))
+        #expect(HcNewAgent.voice(of: "MATEO") == .male(1))
+        #expect(HcNewAgent.voice(of: "Diego") == .male(0))
+        #expect(HcNewAgent.voice(of: "alvaro") == .male(1))
+        #expect(HcNewAgent.voice(of: "tests") == nil)
+        #expect(HcNewAgent.voice(of: "Pedro") == nil)
+    }
+
     @Test func theInstructionsGetTheNameAndTheLanguage() {
         let text = HcNewAgent.instructions(HcNewAgent.spanishInstructions, name: "Lucía",
                                            language: HcNewAgent.languageName(Locale(identifier: "es-ES")))

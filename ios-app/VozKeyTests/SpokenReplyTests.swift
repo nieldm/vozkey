@@ -20,7 +20,7 @@ struct SpokenReplyTests {
         let r = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
                                secrets: { _ in InMemorySecretStore() })
         r.setActive(plugin.id, true)
-        r.outputs = PluginOutputs(speak: { outputs.said.append(($0, $1)) }, show: { outputs.shown.append($0) },
+        r.outputs = PluginOutputs(speak: { text, rate, _ in outputs.said.append((text, rate)) }, show: { outputs.shown.append($0) },
                                   locale: { Locale(identifier: locale) }, lastDictation: { last })
         return r
     }

@@ -5,6 +5,7 @@ import SwiftUI
 struct StorageView: View {
     private let speech = Libraries.speech
     private let polish = Libraries.polish
+    private let kitten = Libraries.kitten
     @State private var caches: Int64 = 0
     @State private var app: Int64 = 0
     @State private var history: Int64 = 0
@@ -20,13 +21,16 @@ struct StorageView: View {
     private var polishInUse: PolishModel? { PostProcessor.shared.enabled ? PostProcessor.shared.model : nil }
     private var speechModels: [SpeechModel] { SpeechModel.allCases.filter { speech.sizes[$0] != nil } }
     private var polishModels: [PolishModel] { PolishModel.allCases.filter { polish.sizes[$0] != nil } }
+    private var kittenInUse: Bool { VoiceSettings.shared.engine == .kitten }
     private var models: Int64 {
         speechModels.reduce(0) { $0 + (speech.sizes[$1] ?? 0) } + polishModels.reduce(0) { $0 + (polish.sizes[$1] ?? 0) }
+            + (kitten.sizes[.nano] ?? 0)
     }
     /// What «Liberar espacio» removes.
     private var freeable: Int64 {
         caches + speechModels.filter { $0 != speechInUse }.reduce(0) { $0 + (speech.sizes[$1] ?? 0) }
             + polishModels.filter { $0 != polishInUse }.reduce(0) { $0 + (polish.sizes[$1] ?? 0) }
+            + (kittenInUse ? 0 : kitten.sizes[.nano] ?? 0)
     }
 
     var body: some View {
@@ -41,7 +45,7 @@ struct StorageView: View {
                 Text("Borra las cachés y los modelos que no usas. El historial y los modelos elegidos se quedan.")
             }
             Section("Modelos") {
-                if speechModels.isEmpty && polishModels.isEmpty { Text("Ningún modelo descargado").foregroundStyle(.secondary) }
+                if speechModels.isEmpty && polishModels.isEmpty && kitten.sizes[.nano] == nil { Text("Ningún modelo descargado").foregroundStyle(.secondary) }
                 ForEach(speechModels) { model in
                     row(model.name, speech.sizes[model] ?? 0, inUse: model == speechInUse, id: "speech-\(model.rawValue)") {
                         await speech.delete(model)
@@ -51,6 +55,9 @@ struct StorageView: View {
                     row(model.name, polish.sizes[model] ?? 0, inUse: model == polishInUse, id: "polish-\(model.rawValue)") {
                         await polish.delete(model)
                     }
+                }
+                if let size = kitten.sizes[.nano] {
+                    row(KittenVoiceModel.nano.name, size, inUse: kittenInUse, id: "voice-kitten") { await kitten.delete(.nano) }
                 }
             }
             Section {
@@ -141,6 +148,7 @@ struct StorageView: View {
     private func freeSpace() async {
         for model in speechModels where model != speechInUse { await speech.delete(model) }
         for model in polishModels where model != polishInUse { await polish.delete(model) }
+        if !kittenInUse, kitten.sizes[.nano] != nil { await kitten.delete(.nano) }
         StorageUsage.empty(StorageUsage.caches)
         StorageUsage.empty(StorageUsage.temporary)
         measure()

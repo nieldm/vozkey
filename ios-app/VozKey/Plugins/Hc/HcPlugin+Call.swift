@@ -78,8 +78,11 @@ extension HcPlugin {
         guard let detail = call?.lastDetail else {
             return await context?.reply(english ? "That was the whole answer" : "Esa era toda la respuesta") ?? ()
         }
-        await context?.reply(HcSpeech.speakable(String(detail.prefix(Self.detailLimit))))
+        await context?.reply(HcSpeech.speakable(String(detail.prefix(Self.detailLimit))), voice: callVoice)
     }
+
+    /// The called Agente's voice, for its own words; what VozKey says about it goes in the voice of «Respuesta hablada».
+    var callVoice: PluginVoice? { terminals.first { $0.address == callTerminal }?.voice }
 
     /// The Agente stays followed: what it says next goes to its chat, silently.
     func hangUp() {
@@ -109,6 +112,8 @@ extension HcPlugin {
         var line: CallLine
         // An answer the chat does not have yet is kept; one it has is only said again.
         var new = false
+        // Its own answer in its voice; a notice about it or an error in VozKey's.
+        var voice: PluginVoice?
         do {
             let result: HcRead = try await client().call("terminal.read", HcParams.Read(terminal: address, lines: Self.readLines))
             let answer = HcSpeech.lastAnswer(result.text, limit: Self.showLimit)
@@ -119,13 +124,14 @@ extension HcPlugin {
                 line = await spoken(answer)
                 let chat = follows[address].flatMap { chats.chat(id: $0.chat) }
                 new = chat?.messages.contains { $0.kind == .agent && Self.sameMessage($0.whole, answer) } != true
+                voice = terminal.voice
             }
         } catch {
             line = CallLine(fromUser: false, text: error.localizedDescription)
         }
         guard callTerminal == address else { return }
         if new { keep(line) } else { call?.lines.append(line) }
-        await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))))
+        await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))), voice: voice)
     }
 
     /// Two reads of one message: equal, or one starts with the other and that one is long enough to tell.

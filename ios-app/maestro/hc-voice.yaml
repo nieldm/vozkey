@@ -1,0 +1,60 @@
+# The «Voz» of an Agente, on the Debug-only demo core (`-VozKeyHcDemo`): a new Agente, then in Ajustes > Plugins > hc
+# its sheet offers Automática and the four voices (the system's names, Kitten not downloaded), «Guardar» saves the
+# one chosen as the label «timbre», and the sheet shows it when opened again.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyMuted: "YES"
+      -VozKeyHcDemo: "YES"
+- extendedWaitUntil:
+    visible:
+      id: hireButton
+    timeout: 10000
+- tapOn:
+    id: hireButton
+- tapOn:
+    id: hcNewAgentCreate
+- extendedWaitUntil:
+    visible:
+      id: callTitle
+    timeout: 10000
+- tapOn:
+    id: callHangUp
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsPlugins
+- tapOn:
+    id: settingsPlugins
+- tapOn:
+    id: plugin-hc
+- scrollUntilVisible:
+    element:
+      id: hcAgent-t2
+- tapOn:
+    id: hcAgent-t2
+- assertVisible: "Automática"
+- tapOn:
+    id: hcVoice-t2
+- assertVisible: "Femenina 1"
+- assertVisible: "Masculina 1"
+- tapOn: "Masculina 2"
+- assertVisible: ".*timbre=male-1.*"
+- tapOn:
+    id: hcAgentSave
+- extendedWaitUntil:
+    notVisible:
+      id: hcAgentSave
+    timeout: 5000
+- tapOn:
+    id: hcAgent-t2
+- assertVisible: "Masculina 2"
+- assertVisible: ".*timbre=male-1.*"
+- tapOn:
+    id: hcAgentCancel

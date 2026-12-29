@@ -9,3 +9,4 @@ flows:
   - plugins.yaml
   - spoken-reply.yaml
   - external-model.yaml
+  - kitten-voice.yaml

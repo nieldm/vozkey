@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// A model that can live on the phone: speech models and the models that polish text.
+/// A model that can live on the phone: speech models, the models that polish text and Kitten's voice.
 nonisolated protocol DownloadableModel: RawRepresentable<String>, CaseIterable, Hashable, Identifiable, Sendable
     where AllCases == [Self] {
     var name: String { get }
@@ -14,10 +14,11 @@ nonisolated protocol DownloadableModel: RawRepresentable<String>, CaseIterable, 
     static func unload(_ model: Self) async
 }
 
-/// The two libraries share one folder: their raw values never collide.
+/// The libraries share one folder: their raw values never collide.
 enum Libraries {
     static let speech = ModelLibrary<SpeechModel>()
     static let polish = ModelLibrary<PolishModel>()
+    static let kitten = ModelLibrary<KittenVoiceModel>()
 }
 
 extension ModelLibrary where Model == SpeechModel {

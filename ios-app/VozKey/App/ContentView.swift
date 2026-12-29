@@ -528,10 +528,10 @@ extension ContentView {
         await quiet()
         status = "VozKey"
         guard let answer = proposal?.answer else { return }
-        guard wasListening else { return SystemSpeaker.shared.speak(answer, rate: 1) }
+        guard wasListening else { return VoiceRouter.shared.speak(answer, rate: 1) }
         activity.command(answer, symbol: "sparkles")
         Task {
-            await SystemSpeaker.shared.speakToEnd(answer, rate: 1)
+            await VoiceRouter.shared.speakToEnd(answer, rate: 1)
             if dictation.phase == .idle, !ayudante.running { toggle() }
         }
     }
@@ -562,7 +562,7 @@ extension ContentView {
         activity.command(title, symbol: "questionmark.circle")
         Task {
             await quiet()
-            await SystemSpeaker.shared.speakToEnd("¿\(title)?", rate: 1)
+            await VoiceRouter.shared.speakToEnd("¿\(title)?", rate: 1)
             if ayudante.asking != nil, dictation.phase == .idle, !callMicPaused { toggle() }
         }
     }

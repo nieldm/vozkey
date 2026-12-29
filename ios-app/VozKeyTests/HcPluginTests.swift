@@ -74,8 +74,8 @@ struct HcPluginTests {
             encoder.outputFormatting = .sortedKeys
             return String(decoding: try encoder.encode(label), as: UTF8.self)
         }
-        #expect(try json(.voice("t7", " tests ")) == #"{"labels":{"voz":"tests"},"terminal":"t7"}"#)
-        #expect(try json(.voice("work/t1", "")) == #"{"labels":{"voz":""},"terminal":"work\/t1"}"#)
+        #expect(try json(.voice("t7", " tests ", timbre: .male(1))) == #"{"labels":{"timbre":"male-1","voz":"tests"},"terminal":"t7"}"#)
+        #expect(try json(.voice("work/t1", "", timbre: nil)) == #"{"labels":{"timbre":"","voz":""},"terminal":"work\/t1"}"#)
     }
 
     @Test func aNameOfSeveralAgentsIsRefused() {
@@ -129,8 +129,9 @@ struct HcPluginTests {
             let request = FakeLineStream.request(line)
             let result = switch request.method {
             case "hello": #"{"generation":1,"version":"0.1.23","core":{"id":"x","name":"occulus"},"framed":false,"methods":[],"features":[]}"#
-            case "events.subscribe": #"{"seq":1,"terminals":[{"address":"t12","state":"live","labels":{"where":"vozkey / tab 2"}}]}"#
+            case "events.subscribe": #"{"seq":1,"terminals":[{"address":"t12","state":"live","labels":{"where":"vozkey / tab 2","voz":"Mateo"}}]}"#
             case "terminal.send": #"{"turn":4,"status":"idle"}"#
+            case "terminal.read": #"{"text":"⏺ Los tests pasan.\n"}"#
             default: "{}"
             }
             return [#"{"jsonrpc":"2.0","id":\#(request.id),"result":\#(result)}"#]
@@ -142,11 +143,12 @@ struct HcPluginTests {
             streams.append(stream)
             return stream
         }
-        var spoken: [String] = []
+        var spoken: [String] = [], voices: [PluginVoice?] = []
         let storage = InMemoryStorage()
         let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
                                       secrets: { _ in InMemorySecretStore() })
-        registry.outputs = PluginOutputs(speak: { text, _ in spoken.append(text) }, locale: { Locale(identifier: "es_ES") })
+        registry.outputs = PluginOutputs(speak: { text, _, voice in spoken.append(text); voices.append(voice) },
+                                         locale: { Locale(identifier: "es_ES") })
         registry.setActive(plugin.id, true)
         plugin.host = "mac.local"
         plugin.user = "me"
@@ -163,8 +165,28 @@ struct HcPluginTests {
 
         streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":2,"terminal":"t12","type":"status","data":{"status":{"state":"blocked"}}}}"#)
         while spoken.isEmpty { await Task.yield() }
-        #expect(spoken == ["vozkey / tab 2 espera tu respuesta"])
+        // VozKey's notice about Mateo in the voice of «Respuesta hablada»; what «lee la respuesta» reads, in his.
+        #expect(spoken == ["Mateo espera tu respuesta"])
         #expect(registry.claimDirected("mac hola") == nil)
+        #expect(await registry.perform(plugin.id, HcPlugin.read, args: [:]) == .done)
+        while spoken.count < 2 { await Task.yield() }
+        #expect(spoken.last == "Los tests pasan.")
+        #expect(voices == [nil, .male(1)])
+    }
+
+    /// An Agente's voice: the one chosen in its sheet («timbre»), else its name's if VozKey gives it, else none.
+    @Test func theChosenVoiceWinsOverTheNamesAndOtherNamesHaveNone() {
+        var agent = Self.terminal("t20", name: "sofia")
+        #expect(agent.voice == .female(0))
+        agent.labels["voz"] = "Diego"
+        #expect(agent.voice == .male(0))
+        agent.labels["timbre"] = "female-1"
+        #expect(agent.timbre == .female(1) && agent.voice == .female(1))
+        agent.labels["timbre"] = "grave"
+        #expect(agent.timbre == nil && agent.voice == .male(0))
+        agent.labels = ["voz": "tests"]
+        #expect(agent.voice == nil)
+        #expect(Self.terminal("t21", place: "vozkey / tab 2").voice == nil)
     }
 
     /// A tab with a name of its own names the terminal; «1» and Herdr's «tab 2» do not.

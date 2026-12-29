@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "El Ordenador activo cambió: no se mandó nada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The active computer changed: nothing was sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Ordenador activo cambió: no se mandó nada"
+          }
+        }
+      }
+    },
     "%@ s" : {
       "localizations" : {
         "en" : {
@@ -17,18 +33,154 @@
         }
       }
     },
-    "El Ordenador activo cambió: no se mandó nada" : {
+    "%lld conversaciones" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conversation"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conversations"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conversación"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conversaciones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld d" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The active computer changed: nothing was sent"
+            "value" : "%lldd"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Ordenador activo cambió: no se mandó nada"
+            "value" : "%lld d"
+          }
+        }
+      }
+    },
+    "%lld h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldh"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "Ayudante · en este iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helper · on this iPhone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayudante · en este iPhone"
+          }
+        }
+      }
+    },
+    "Borrar conversaciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete conversations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar conversaciones"
+          }
+        }
+      }
+    },
+    "Con novedades" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has news"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con novedades"
+          }
+        }
+      }
+    },
+    "Conversaciones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversaciones"
           }
         }
       }
@@ -49,6 +201,22 @@
         }
       }
     },
+    "Elige una conversación" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a conversation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una conversación"
+          }
+        }
+      }
+    },
     "Esa máquina ya no está conectada a hc" : {
       "localizations" : {
         "en" : {
@@ -61,6 +229,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esa máquina ya no está conectada a hc"
+          }
+        }
+      }
+    },
+    "Escríbele o llámalo: lo que digáis queda aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write or call: what you say stays here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escríbele o llámalo: lo que digáis queda aquí."
+          }
+        }
+      }
+    },
+    "Este Agente ya terminó." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent has finished."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Agente ya terminó."
           }
         }
       }
@@ -81,6 +281,102 @@
         }
       }
     },
+    "Llamada" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamada"
+          }
+        }
+      }
+    },
+    "Llamada · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamada · %@"
+          }
+        }
+      }
+    },
+    "Llamadas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calls"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamadas"
+          }
+        }
+      }
+    },
+    "Llamadas, con novedades" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calls, with news"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamadas, con novedades"
+          }
+        }
+      }
+    },
+    "Llamadas, un Agente te necesita" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calls, an agent needs you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamadas, un Agente te necesita"
+          }
+        }
+      }
+    },
+    "Lo hablado con VozKey y con los Agentes, solo en este iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you said with VozKey and the agents, only on this iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo hablado con VozKey y con los Agentes, solo en este iPhone."
+          }
+        }
+      }
+    },
     "Lo que dices en una Llamada se envía tras este silencio. Automático espera 2 s con Apple y 1,3 s con Parakeet y Whisper, que ya esperan su propia pausa." : {
       "localizations" : {
         "en" : {
@@ -93,6 +389,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo que dices en una Llamada se envía tras este silencio. Automático espera 2 s con Apple y 1,3 s con Parakeet y Whisper, que ya esperan su propia pausa."
+          }
+        }
+      }
+    },
+    "Los Agentes que siguen vivos se quedan, sin mensajes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agents still running stay, without messages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Agentes que siguen vivos se quedan, sin mensajes."
+          }
+        }
+      }
+    },
+    "Mensaje" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje"
           }
         }
       }
@@ -145,6 +473,22 @@
         }
       }
     },
+    "No se pudo enviar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not send"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo enviar"
+          }
+        }
+      }
+    },
     "No se pudo retomar a %@: su terminal se cerró" : {
       "localizations" : {
         "en" : {
@@ -161,6 +505,38 @@
         }
       }
     },
+    "Pregúntale o llámalo: lo que habléis queda aquí." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask or call: what you say stays here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregúntale o llámalo: lo que habléis queda aquí."
+          }
+        }
+      }
+    },
+    "Retomando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuming…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomando…"
+          }
+        }
+      }
+    },
     "Silencio para enviar" : {
       "localizations" : {
         "en" : {
@@ -173,6 +549,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Silencio para enviar"
+          }
+        }
+      }
+    },
+    "Sin llamar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not called"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin llamar"
+          }
+        }
+      }
+    },
+    "Te necesita" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te necesita"
           }
         }
       }
@@ -545,6 +953,22 @@
         }
       }
     },
+    "ahora" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahora"
+          }
+        }
+      }
+    },
     "¿%@?" : {
       "localizations" : {
         "en" : {
@@ -589,6 +1013,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Borrar el historial?"
+          }
+        }
+      }
+    },
+    "¿Borrar las conversaciones?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the conversations?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar las conversaciones?"
           }
         }
       }
@@ -3548,22 +3988,6 @@
         }
       }
     },
-    "Desde el Mac: hc label %@ voz=%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From the Mac: hc label %1$@ voz=%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desde el Mac: hc label %1$@ voz=%2$@"
-          }
-        }
-      }
-    },
     "Desenchufado" : {
       "localizations" : {
         "en" : {
@@ -3944,22 +4368,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dime qué quieres hacer después de «VozKey»."
-          }
-        }
-      }
-    },
-    "Dirás «dile al agente %@ …». Vacío: se usa su nombre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You'll say “tell agent %@ …”. Empty: its own name is used."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dirás «dile al agente %@ …». Vacío: se usa su nombre."
           }
         }
       }
@@ -6482,22 +6890,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liberar %@"
-          }
-        }
-      }
-    },
-    "Llamada · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Call · %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llamada · %@"
           }
         }
       }
@@ -11344,426 +11736,226 @@
         }
       }
     },
-    "%lld conversaciones" : {
+    "Unos 19,5 MB. Habla en español en el iPhone, sin conexión." : {
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conversation"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conversations"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About 19.5 MB. Speaks Spanish on the iPhone, offline."
           }
         },
         "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conversación"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld conversaciones"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos 19,5 MB. Habla en español en el iPhone, sin conexión."
           }
         }
       }
     },
-    "%lld d" : {
+    "El modelo no está descargado" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lldd"
+            "value" : "The model is not downloaded"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld d"
+            "value" : "El modelo no está descargado"
           }
         }
       }
     },
-    "%lld h" : {
+    "Voz" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lldh"
+            "value" : "Voice"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld h"
+            "value" : "Voz"
           }
         }
       }
     },
-    "%lld min" : {
+    "Del sistema" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lldm"
+            "value" : "System"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min"
+            "value" : "Del sistema"
           }
         }
       }
     },
-    "Borrar conversaciones" : {
+    "Kitten" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete conversations"
+            "value" : "Kitten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Borrar conversaciones"
+            "value" : "Kitten"
           }
         }
       }
     },
-    "Con novedades" : {
+    "Licencias" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Has news"
+            "value" : "Licenses"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con novedades"
+            "value" : "Licencias"
           }
         }
       }
     },
-    "Conversaciones" : {
+    "Kitten habla en español, en el iPhone y sin conexión. En otro idioma, o sin el modelo, habla la voz del sistema." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conversations"
+            "value" : "Kitten speaks Spanish, on the iPhone and offline. In another language, or without the model, the system voice speaks."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conversaciones"
+            "value" : "Kitten habla en español, en el iPhone y sin conexión. En otro idioma, o sin el modelo, habla la voz del sistema."
           }
         }
       }
     },
-    "Escríbele o llámalo: lo que digáis queda aquí." : {
+    "Kitten no pudo hablar: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write or call: what you say stays here."
+            "value" : "Kitten could not speak: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escríbele o llámalo: lo que digáis queda aquí."
+            "value" : "Kitten no pudo hablar: %@"
           }
         }
       }
     },
-    "Este Agente ya terminó." : {
+    "Voz de Kitten" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This agent has finished."
+            "value" : "Kitten voice"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este Agente ya terminó."
+            "value" : "Voz de Kitten"
           }
         }
       }
     },
-    "Llamada" : {
+    "Femenina %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Call"
+            "value" : "Female %lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Llamada"
+            "value" : "Femenina %lld"
           }
         }
       }
     },
-    "Llamadas" : {
+    "Masculina %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calls"
+            "value" : "Male %lld"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Llamadas"
+            "value" : "Masculina %lld"
           }
         }
       }
     },
-    "Llamadas, con novedades" : {
+    "Automática" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calls, with news"
+            "value" : "Automatic"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Llamadas, con novedades"
+            "value" : "Automática"
           }
         }
       }
     },
-    "Llamadas, un Agente te necesita" : {
+    "Desde el Mac: hc label %@ voz=%@%@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calls, an agent needs you"
+            "value" : "From the Mac: hc label %1$@ voz=%2$@%3$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Llamadas, un Agente te necesita"
+            "value" : "Desde el Mac: hc label %@ voz=%@%@"
           }
         }
       }
     },
-    "Los Agentes que siguen vivos se quedan, sin mensajes." : {
+    "Dirás «dile al agente %@ …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada»." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The agents still running stay, without messages."
+            "value" : "You'll say “tell agent %@ …”. Empty: its own name is used. Its answers sound in its voice; with “Automatic”, its name's if it is one VozKey gives, else the one in “Spoken reply”."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los Agentes que siguen vivos se quedan, sin mensajes."
-          }
-        }
-      }
-    },
-    "Mensaje" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Message"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mensaje"
-          }
-        }
-      }
-    },
-    "No se pudo enviar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not send"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo enviar"
-          }
-        }
-      }
-    },
-    "Retomando…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resuming…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retomando…"
-          }
-        }
-      }
-    },
-    "Sin llamar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not called"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin llamar"
-          }
-        }
-      }
-    },
-    "Te necesita" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs you"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te necesita"
-          }
-        }
-      }
-    },
-    "ahora" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ahora"
-          }
-        }
-      }
-    },
-    "¿Borrar las conversaciones?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete the conversations?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Borrar las conversaciones?"
-          }
-        }
-      }
-    },
-    "Ayudante · en este iPhone" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Helper · on this iPhone"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayudante · en este iPhone"
-          }
-        }
-      }
-    },
-    "Elige una conversación" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a conversation"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige una conversación"
-          }
-        }
-      }
-    },
-    "Pregúntale o llámalo: lo que habléis queda aquí." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask or call: what you say stays here."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pregúntale o llámalo: lo que habléis queda aquí."
-          }
-        }
-      }
-    },
-    "Lo hablado con VozKey y con los Agentes, solo en este iPhone." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What you said with VozKey and the agents, only on this iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo hablado con VozKey y con los Agentes, solo en este iPhone."
+            "value" : "Dirás «dile al agente %@ …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada»."
           }
         }
       }

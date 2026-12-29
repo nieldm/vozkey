@@ -78,8 +78,8 @@ struct HcChatTests {
         let storage = InMemoryStorage()
         let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
                                       secrets: { _ in InMemorySecretStore() })
-        registry.outputs = PluginOutputs(speak: { text, _ in heard.spoken.append(text) }, show: { heard.shown.append($0) },
-                                         locale: { Locale(identifier: "es_ES") }, reply: { heard.replies.append($0) })
+        registry.outputs = PluginOutputs(speak: { text, _, _ in heard.spoken.append(text) }, show: { heard.shown.append($0) },
+                                         locale: { Locale(identifier: "es_ES") }, reply: { text, _ in heard.replies.append(text) })
         registry.setActive(plugin.id, true)
         plugin.host = "mac.local"
         plugin.user = "me"

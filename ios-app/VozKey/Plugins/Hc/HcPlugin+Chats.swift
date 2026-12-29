@@ -146,7 +146,7 @@ extension HcPlugin {
             guard callTerminal == address else { continue }
             chats.markSeen(id)
             call?.lines.append(line)
-            await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))))
+            await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))), voice: callVoice)
         }
         return !new.isEmpty
     }
