@@ -51,6 +51,7 @@ VozKey/
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),
                Ayudante («VozKey, …»: trigger, AyudanteModel over the Pulir model, reply parsing, confirm/cancel), AyudanteCatalog (what is enabled, as the prompt's list), AyudanteCard (Ejecutar / Cancelar, and the steps of a request in course),
                Ayudante+Tools (a request with Herramientas: time, memory, confirming), AyudanteCall (the Llamada with VozKey: one request at a time, answers read), AyudanteRun (runs the calls: limit, order, failures), AyudanteToolbox (the app's Herramientas), AyudanteToolModel (tool calls for Foundation Models and for an ExternalModel)
+               SpanishG2P (text → the phonemes of Kitten TTS, as kittenml gets them from espeak-ng: SpanishPhrase, SpanishWord, SpanishSpelling, SpanishNumbers, SpanishLexicon), KittenTokenizer (those phonemes → the model's chunks, ids and voice row)
   Shortcuts/   Shortcuts (Paso, Shortcut, ShortcutStore), ShortcutRunner (an Atajo's Pasos, on CommandRunner),
                ShortcutsView, ShortcutEditor*, PasosEditor (the list of Pasos)
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
