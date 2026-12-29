@@ -32,7 +32,7 @@ struct SpotifyTests {
         let plugin = SpotifyPlugin(clientID: clientID, http: http) { now }
         let r = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage, secrets: { [secrets] _ in secrets })
         r.setActive("spotify", true)
-        r.outputs = PluginOutputs(speak: { [outputs] text, _ in outputs.said.append(text) }, show: { [outputs] in outputs.shown.append($0) },
+        r.outputs = PluginOutputs(speak: { [outputs] text, _, _ in outputs.said.append(text) }, show: { [outputs] in outputs.shown.append($0) },
                                   locale: { Locale(identifier: "es-ES") })
         return (plugin, r)
     }

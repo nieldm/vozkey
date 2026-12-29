@@ -7,6 +7,12 @@ nonisolated enum KittenVoice: String, CaseIterable, Identifiable, Codable, Senda
     var id: Self { self }
     /// As the model card names them.
     var name: String { rawValue.capitalized }
+
+    /// The two of each gender: Sofia and Elena, Pablo and Mateo.
+    init(_ voice: PluginVoice) {
+        let voices: [Self] = voice.gender == .female ? [.sofia, .elena] : [.pablo, .mateo]
+        self = voices[voice.variant % voices.count]
+    }
 }
 
 /// What went wrong with Kitten's files or a synthesis, in plain words.

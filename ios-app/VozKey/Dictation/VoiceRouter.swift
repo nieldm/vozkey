@@ -3,7 +3,8 @@ import Observation
 
 /// The app's one `Speaker`: it picks the voice of each answer. Kitten says it when it is the chosen voice, the
 /// dictation is in Spanish (or in Automático with the iPhone in Spanish) and its model is on the phone; otherwise,
-/// and for whatever Kitten could not say, the system voice. A new answer cuts off the one before.
+/// and for whatever Kitten could not say, the system voice. An answer in an Agente's voice (`PluginVoice`) gets that
+/// engine's voice of its gender. A new answer cuts off the one before.
 @Observable
 final class VoiceRouter: Speaker {
     static let shared = VoiceRouter()
@@ -30,15 +31,19 @@ final class VoiceRouter: Speaker {
         self.kittenReady = kittenReady
     }
 
-    /// The Kitten voice for the next answer, or nil for the system voice.
-    var kittenVoice: KittenVoice? {
+    /// The Kitten voice that says the next answer in `voice` (nil: the one chosen in «Respuesta hablada»),
+    /// or nil for the system voice.
+    func kittenVoice(for voice: PluginVoice?) -> KittenVoice? {
         guard settings.engine == .kitten, locale().language.languageCode == .spanish, kittenReady() else { return nil }
-        return settings.kittenVoice
+        return voice.map(KittenVoice.init) ?? settings.kittenVoice
     }
 
-    func speak(_ text: String, rate: Double) { start(text, rate: rate) }
+    /// Kitten's name for `voice` when Kitten would say it, else the system's «Femenina 1».
+    func name(of voice: PluginVoice) -> String { kittenVoice(for: voice)?.name ?? voice.name }
 
-    func speakToEnd(_ text: String, rate: Double) async { await start(text, rate: rate).value }
+    func speak(_ text: String, rate: Double, voice: PluginVoice?) { start(text, rate: rate, voice: voice) }
+
+    func speakToEnd(_ text: String, rate: Double, voice: PluginVoice?) async { await start(text, rate: rate, voice: voice).value }
 
     func stop() {
         current?.cancel()
@@ -48,13 +53,13 @@ final class VoiceRouter: Speaker {
         kitten.stop()
     }
 
-    @discardableResult private func start(_ text: String, rate: Double) -> Task<Void, Never> {
+    @discardableResult private func start(_ text: String, rate: Double, voice: PluginVoice?) -> Task<Void, Never> {
         stop()
         turn += 1
         let mine = turn
         speaking = true
         let task = Task {
-            await say(text, rate: rate)
+            await say(text, rate: rate, voice: voice)
             if turn == mine {
                 speaking = false
                 current = nil
@@ -65,15 +70,15 @@ final class VoiceRouter: Speaker {
     }
 
     /// `rate` is Kitten's `speed`: both take 1 as the normal pace.
-    private func say(_ text: String, rate: Double) async {
-        guard let voice = kittenVoice else { return await system.speakToEnd(text, rate: rate) }
+    private func say(_ text: String, rate: Double, voice: PluginVoice?) async {
+        guard let kittenVoice = kittenVoice(for: voice) else { return await system.speakToEnd(text, rate: rate, voice: voice) }
         do throws(KittenFailure) {
-            try await kitten.say(text, voice: voice, speed: rate)
+            try await kitten.say(text, voice: kittenVoice, speed: rate)
             kittenFailure = nil
         } catch {
             kittenFailure = error.reason
             guard !Task.isCancelled, !error.unsaid.isEmpty else { return }
-            await system.speakToEnd(error.unsaid, rate: rate)
+            await system.speakToEnd(error.unsaid, rate: rate, voice: voice)
         }
     }
 }

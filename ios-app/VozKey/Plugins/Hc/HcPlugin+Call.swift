@@ -56,8 +56,11 @@ extension HcPlugin {
         guard let detail = call?.lastDetail else {
             return await context?.reply(english ? "That was the whole answer" : "Esa era toda la respuesta") ?? ()
         }
-        await context?.reply(HcSpeech.speakable(String(detail.prefix(Self.detailLimit))))
+        await context?.reply(HcSpeech.speakable(String(detail.prefix(Self.detailLimit))), voice: callVoice)
     }
+
+    /// The called Agente's voice, for its own words; what VozKey says about it goes in the voice of «Respuesta hablada».
+    var callVoice: PluginVoice? { terminals.first { $0.address == callTerminal }?.voice }
 
     func hangUp() {
         call = nil
@@ -96,7 +99,7 @@ extension HcPlugin {
             let line = await spoken(answer)
             guard callTerminal == address else { return true }
             call?.lines.append(line)
-            await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))))
+            await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))), voice: callVoice)
         }
         return !new.isEmpty
     }
@@ -122,6 +125,8 @@ extension HcPlugin {
         let state = terminal.status?.state ?? ""
         call?.waiting = false
         var line: CallLine
+        // Its own answer in its voice; a notice about it or an error in VozKey's.
+        var voice: PluginVoice?
         do {
             let result: HcRead = try await client().call("terminal.read", HcParams.Read(terminal: address, lines: Self.readLines))
             let answer = HcSpeech.lastAnswer(result.text, limit: Self.showLimit)
@@ -130,13 +135,14 @@ extension HcPlugin {
                                                                        english: english) ?? terminal.spokenName)
             } else {
                 line = await spoken(answer)
+                voice = terminal.voice
             }
         } catch {
             line = CallLine(fromUser: false, text: error.localizedDescription)
         }
         guard callTerminal == address else { return }
         call?.lines.append(line)
-        await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))))
+        await context?.reply(HcSpeech.speakable(String(line.text.prefix(Self.detailLimit))), voice: voice)
     }
 
     /// Two reads of one message: equal, or one starts with the other and that one is long enough to tell.

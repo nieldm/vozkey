@@ -182,24 +182,24 @@ final class CommandRunner {
             guard let self else { return }
             needsSpace = false
             try await link.send(text: text)
-        }, speak: { [weak self] text, rate in
+        }, speak: { [weak self] text, rate, voice in
             guard let self else { return }
             _ = await stopDictation()
-            speaker.speak(text, rate: rate)
+            speaker.speak(text, rate: rate, voice: voice)
         }, show: show, locale: { DictationSettings.shared.language.locale }, lastDictation: { [history] in
             history.items.first { $0.command == nil && $0.ayudante != true }?.text
         }, huecoNames: { [weak self] in
             self?.board().targets.map(\.name).filter { !$0.isEmpty } ?? []
-        }, reply: { [weak self] text in
+        }, reply: { [weak self] text, voice in
             guard let self else { return }
-            await replyInCall(text, listen: listen)
-        }, listen: listen, summarize: { await PostProcessor.shared.summary(of: $0) },
+            await replyInCall(text, voice: voice, listen: listen)
+        }, voiceName: { [speaker] in speaker.name(of: $0) }, listen: listen, summarize: { await PostProcessor.shared.summary(of: $0) },
            prepare: { await PostProcessor.shared.reply(to: $0, instructions: $1) })
     }
 
     /// A Llamada's answer never cuts the user off: it waits while something is being heard (up to
     /// `patience`), and what the mic still held when it stopped goes to the Llamada instead of being lost.
-    func replyInCall(_ text: String, listen: () async -> Void, patience: Duration = .seconds(60)) async {
+    func replyInCall(_ text: String, voice: PluginVoice? = nil, listen: () async -> Void, patience: Duration = .seconds(60)) async {
         _ = try? await waitUntil(deadline: .now + patience) { heard()?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false }
         // With the mic off, stopping gives back the last dictation, already sent: only a live mic's text is new.
         let listening = heard() != nil
@@ -208,7 +208,7 @@ final class CommandRunner {
             _ = history.record(left)
             await call.say(left)
         }
-        await speaker.speakToEnd(text, rate: 1)
+        await speaker.speakToEnd(text, rate: 1, voice: voice)
         await listen()
     }
 

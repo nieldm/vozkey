@@ -3500,22 +3500,6 @@
         }
       }
     },
-    "Desde el Mac: hc label %@ voz=%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From the Mac: hc label %1$@ voz=%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desde el Mac: hc label %1$@ voz=%2$@"
-          }
-        }
-      }
-    },
     "Desenchufado" : {
       "localizations" : {
         "en" : {
@@ -3896,22 +3880,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dime qué quieres hacer después de «VozKey»."
-          }
-        }
-      }
-    },
-    "Dirás «dile al agente %@ …». Vacío: se usa su nombre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You'll say “tell agent %@ …”. Empty: its own name is used."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dirás «dile al agente %@ …». Vacío: se usa su nombre."
           }
         }
       }
@@ -11420,6 +11388,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voz de Kitten"
+          }
+        }
+      }
+    },
+    "Femenina %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Female %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Femenina %lld"
+          }
+        }
+      }
+    },
+    "Masculina %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Male %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masculina %lld"
+          }
+        }
+      }
+    },
+    "Automática" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automática"
+          }
+        }
+      }
+    },
+    "Desde el Mac: hc label %@ voz=%@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the Mac: hc label %1$@ voz=%2$@%3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde el Mac: hc label %@ voz=%@%@"
+          }
+        }
+      }
+    },
+    "Dirás «dile al agente %@ …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You'll say “tell agent %@ …”. Empty: its own name is used. Its answers sound in its voice; with “Automatic”, its name's if it is one VozKey gives, else the one in “Spoken reply”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirás «dile al agente %@ …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada»."
           }
         }
       }

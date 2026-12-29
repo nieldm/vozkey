@@ -60,13 +60,17 @@ extension HcPlugin {
         }
     }
 
-    /// Gives a terminal its «Nombre para la voz» (label «voz»); blank removes it. True when it worked.
+    /// What the app's voice calls `voice` now, for the sheet's «Voz»: Kitten's names, or «Femenina 1».
+    func voiceName(_ voice: PluginVoice) -> String { context?.voiceName(voice) ?? voice.name }
+
+    /// Gives a terminal its «Nombre para la voz» (label «voz»; blank removes it) and its «Voz» (label «timbre»;
+    /// nil, Automática, removes it). True when it worked.
     @discardableResult
-    func setVoiceName(_ name: String, of terminal: String) async -> Bool {
+    func setVoice(name: String, timbre: PluginVoice?, of terminal: String) async -> Bool {
         guard !voiceNameState.isRunning else { return false }
         voiceNameState = .running
         do {
-            let _: HcTerminal = try await client().call("terminal.label", HcParams.Label.voice(terminal, name))
+            let _: HcTerminal = try await client().call("terminal.label", HcParams.Label.voice(terminal, name, timbre: timbre))
             await refresh()
             voiceNameState = .idle
             return true

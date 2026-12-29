@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// One Agente: its «Nombre para la voz», saved with «Guardar», the clash with a hueco explained,
+/// One Agente: its «Nombre para la voz» and its «Voz», saved with «Guardar», the clash with a hueco explained,
 /// and where it runs. The sheet stays open on an error and closes when the name is saved.
 struct HcAgentSheet: View {
     let plugin: HcPlugin
     let agent: HcTerminal
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
+    /// Nil: Automática.
+    @State private var timbre: PluginVoice?
 
     private var state: HcActionState { plugin.voiceNameState }
     private var project: String {
@@ -22,6 +24,12 @@ struct HcAgentSheet: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .disabled(state.isRunning)
                         .accessibilityIdentifier("hcVoiceName-\(agent.address)")
+                    Picker("Voz", selection: $timbre) {
+                        Text("Automática").tag(PluginVoice?.none)
+                        ForEach(PluginVoice.all) { Text(plugin.voiceName($0)).tag(Optional($0)) }
+                    }
+                    .disabled(state.isRunning)
+                    .accessibilityIdentifier("hcVoice-\(agent.address)")
                 } header: {
                     Text("Nombre para la voz")
                 } footer: {
@@ -53,7 +61,7 @@ struct HcAgentSheet: View {
                     LabeledContent("Proyecto", value: project)
                     LabeledContent("Estado", value: HcSpeech.shownState(agent.status?.state ?? ""))
                 } footer: {
-                    Text("Desde el Mac: hc label \(agent.address) voz=\(name.isEmpty ? "<nombre>" : name)")
+                    Text("Desde el Mac: hc label \(agent.address) voz=\(name.isEmpty ? "<nombre>" : name)\(timbre.map { " timbre=" + $0.rawValue } ?? "")")
                         .font(.caption.monospaced())
                 }
             }
@@ -68,6 +76,7 @@ struct HcAgentSheet: View {
         }
         .onAppear {
             name = agent.voiceName ?? ""
+            timbre = agent.timbre
             plugin.voiceNameState = .idle
         }
         .interactiveDismissDisabled(state.isRunning)
@@ -80,7 +89,10 @@ struct HcAgentSheet: View {
         case .failed(let problem):
             Text("No se guardó: \(problem.reason)").foregroundStyle(.red).accessibilityIdentifier("hcVoiceNameError")
         default:
-            Text("Dirás «dile al agente \(spoken) …». Vacío: se usa su nombre.")
+            Text("""
+                Dirás «dile al agente \(spoken) …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», \
+                la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada».
+                """)
         }
     }
 
@@ -93,10 +105,10 @@ struct HcAgentSheet: View {
             .accessibilityIdentifier("hcAgentSaving")
         } else {
             Button(state == .idle || state == .done ? "Guardar" : "Reintentar") {
-                Task { if await plugin.setVoiceName(name, of: agent.address) { dismiss() } }
+                Task { if await plugin.setVoice(name: name, timbre: timbre, of: agent.address) { dismiss() } }
             }
             .bold()
-            .disabled(name == (agent.voiceName ?? "") && state == .idle)
+            .disabled(name == (agent.voiceName ?? "") && timbre == agent.timbre && state == .idle)
             .accessibilityIdentifier("hcAgentSave")
         }
     }

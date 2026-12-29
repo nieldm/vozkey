@@ -7,7 +7,11 @@ import Testing
 struct VoiceRouterTests {
     private final class FakeSystem: Speaker {
         var said: [String] = []
-        func speak(_ text: String, rate: Double) { said.append(text) }
+        var voices: [PluginVoice?] = []
+        func speak(_ text: String, rate: Double, voice: PluginVoice?) {
+            said.append(text)
+            voices.append(voice)
+        }
     }
 
     private final class FakeKitten: KittenSpeaking {
@@ -96,6 +100,58 @@ struct VoiceRouterTests {
         #expect(KittenSpeaker.pieces(of: "Hola, Pedro. Son las dos.") == ["Hola, Pedro.", "Son las dos."])
         #expect(KittenSpeaker.pieces(of: String(repeating: "palabra ", count: 20)) == [String(repeating: "palabra ", count: 20)])
         #expect(KittenSpeaker.pieces(of: "  ").isEmpty)
+    }
+
+    /// Each list name in Kitten's voice of its gender: Sofía as Sofia, Diego as Pablo; any other name in the chosen one.
+    @Test func anAgentesNameGetsKittensVoiceOfItsGender() async {
+        let setup = Setup()
+        setup.settings.kittenVoice = .elena
+        let expected: [String: KittenVoice] = ["Sofía": .sofia, "Elena": .elena, "Mateo": .mateo, "Diego": .pablo, "Lucía": .elena, "Hugo": .pablo]
+        for (name, kitten) in expected {
+            await setup.router.speakToEnd("Hola", rate: 1, voice: HcNewAgent.voice(of: name))
+            #expect(setup.kitten.said.last?.voice == kitten, "\(name)")
+        }
+        for voice in HcNewAgent.voices.map(\.voice) {
+            await setup.router.speakToEnd("Hola", rate: 1, voice: voice)
+            let kitten = setup.kitten.said.last?.voice
+            #expect(voice.gender == .female ? [.sofia, .elena].contains(kitten) : [.pablo, .mateo].contains(kitten))
+        }
+        await setup.router.speakToEnd("Hola", rate: 1, voice: HcNewAgent.voice(of: "tests"))
+        #expect(setup.kitten.said.last?.voice == .elena)
+        #expect(setup.router.name(of: .male(0)) == "Pablo")
+    }
+
+    /// With the system voice the Agente's voice goes to it as is, and it says it in a device voice of that gender.
+    @Test func theSystemVoiceGetsTheAgentesVoiceAndPicksOneOfItsGender() async {
+        for setup in [Setup(engine: .system), Setup(language: "en-US")] {
+            await setup.router.speakToEnd("Hola", rate: 1, voice: HcNewAgent.voice(of: "Mateo"))
+            await setup.router.speakToEnd("Mateo terminó", rate: 1)
+            #expect(setup.system.voices == [.male(1), nil])
+            #expect(setup.kitten.said.isEmpty)
+            #expect(setup.router.name(of: .male(1)) == PluginVoice.male(1).name)
+        }
+        let device = [
+            SystemVoice(identifier: "es.monica", language: "es-ES", gender: .female, quality: 1),
+            SystemVoice(identifier: "es.jorge", language: "es-ES", gender: .male, quality: 1),
+            SystemVoice(identifier: "es.jorge.enhanced", language: "es-ES", gender: .male, quality: 2),
+            SystemVoice(identifier: "mx.juan", language: "es-MX", gender: .male, quality: 3),
+            SystemVoice(identifier: "mx.paulina", language: "es-MX", gender: .female, quality: 1),
+            SystemVoice(identifier: "en.samantha", language: "en-US", gender: .female, quality: 1),
+            SystemVoice(identifier: "es.neutral", language: "es-ES", gender: nil, quality: 3),
+        ]
+        func pick(_ name: String, _ language: String) -> String? {
+            HcNewAgent.voice(of: name).flatMap { SystemVoice.pick($0, language: language, among: device) }
+        }
+        // The region's voices first, the best one first; the variant goes round the ones there are.
+        #expect(pick("Diego", "es-ES") == "es.jorge.enhanced")
+        #expect(pick("Mateo", "es-ES") == "es.jorge")
+        #expect(pick("Sofía", "es-ES") == "es.monica")
+        #expect(pick("Elena", "es-ES") == "es.monica")
+        #expect(pick("Sofía", "es-MX") == "mx.paulina")
+        // No region's voice of that gender: one of the language's; no voice of the language: the default.
+        #expect(pick("Diego", "es-AR") == "mx.juan")
+        #expect(pick("Diego", "en-US") == nil)
+        #expect(pick("Sofía", "en-US") == "en.samantha")
     }
 
     @Test func theChosenVoiceIsKeptBetweenLaunches() {

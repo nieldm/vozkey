@@ -22,7 +22,31 @@ struct HcCallTests {
     }
 
     @Test func aCallSendsWhatIsSaidAndReadsTheAnswer() async throws {
-        try await converse(answer: "Hay tres Agentes trabajando.")
+        let (plugin, replies, registry) = try await converse(answer: "Hay tres Agentes trabajando.")
+        // Its name is no list name: the voice of «Respuesta hablada».
+        #expect(replies().map(\.voice) == [nil])
+        plugin.hangUp()
+        #expect(registry.activeCall == nil)
+    }
+
+    /// Sofía's own words in her voice: her answer, «más detalle» and what «lee la respuesta» reads; what VozKey says
+    /// about her in the voice of «Respuesta hablada». A voice chosen in her sheet wins over her name's.
+    @Test func theAgentesOwnWordsAreSaidInItsVoice() async throws {
+        let long = String(repeating: "Cambié el archivo y pasé los tests. ", count: 12).trimmingCharacters(in: .whitespaces)
+        let (plugin, replies, registry) = try await converse(answer: long, summary: "Cambió el archivo.", voz: "Sofía")
+        #expect(plugin.call?.title == "Sofía")
+        #expect(replies().map(\.voice) == [.female(0)])
+        await plugin.say("Más detalle.")
+        #expect(replies().last?.text == long && replies().last?.voice == .female(0))
+        await plugin.say("lee la respuesta")
+        #expect(replies().last?.voice == .female(0))
+        plugin.call?.lines.append(CallLine(fromUser: false, text: "corto"))
+        await plugin.say("Más detalle.")
+        #expect(replies().last?.text == "Esa era toda la respuesta" && replies().last?.voice == nil)
+        plugin.terminals[0].labels["timbre"] = "male-0"
+        await plugin.say("lee la respuesta")
+        #expect(replies().last?.voice == .male(0))
+        withExtendedLifetime(registry) {}
     }
 
     @Test func aLongAnswerIsSummarizedAndMoreDetailReadsItWhole() async throws {
@@ -30,7 +54,7 @@ struct HcCallTests {
         let (plugin, replies, registry) = try await converse(answer: long, summary: "Cambió el archivo y pasan los tests.")
         #expect(plugin.call?.lines.last?.detail == long)
         await plugin.say("Más detalle.")
-        #expect(replies().last == long)
+        #expect(replies().last?.text == long)
         // The screen already shows it whole: «más detalle» reads it, with no line of its own.
         #expect(plugin.call?.lines.last?.text == "Cambió el archivo y pasan los tests.")
         #expect(plugin.call?.lines.count == 2)
@@ -39,15 +63,17 @@ struct HcCallTests {
 
     /// Calls t12, says one thing, and has it answer `answer`; checks what is read and shown.
     @discardableResult
-    func converse(answer: String, summary: String? = nil) async throws -> (HcPlugin, () -> [String], PluginRegistry) {
+    func converse(answer: String, summary: String? = nil, voz: String? = nil)
+        async throws -> (HcPlugin, () -> [(text: String, voice: PluginVoice?)], PluginRegistry) {
         let screen = "⏺ " + answer + "\n"
         let encoded = String(data: try JSONEncoder().encode(["text": screen]), encoding: .utf8) ?? "{}"
+        let labels = #""where":"vozkey / tab 2""# + (voz.map { #","voz":"\#($0)""# } ?? "")
         let reply: (String) -> [String] = { line in
             let request = FakeLineStream.request(line)
             let result = switch request.method {
             case "hello": #"{"generation":1,"version":"0.1.23","core":{"id":"x","name":"occulus"},"framed":false,"methods":[],"features":[]}"#
             case "events.subscribe": #"""
-                {"seq":1,"terminals":[{"address":"t12","state":"live","labels":{"where":"vozkey / tab 2"},"status":{"state":"idle"}},
+                {"seq":1,"terminals":[{"address":"t12","state":"live","labels":{\#(labels)},"status":{"state":"idle"}},
                 {"address":"t13","state":"live","labels":{"where":"web / 1"},"status":{"state":"working"}}]}
                 """#.replacingOccurrences(of: "\n", with: "")
             case "terminal.send": #"{"turn":4,"status":"working"}"#
@@ -63,13 +89,13 @@ struct HcCallTests {
             streams.append(stream)
             return stream
         }
-        var replies: [String] = [], spoken: [String] = [], shown: [String] = [], listens = 0
+        var replies: [(text: String, voice: PluginVoice?)] = [], spoken: [String] = [], shown: [String] = [], listens = 0
         let storage = InMemoryStorage()
         let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
                                       secrets: { _ in InMemorySecretStore() })
-        registry.outputs = PluginOutputs(speak: { text, _ in spoken.append(text) }, show: { shown.append($0) },
+        registry.outputs = PluginOutputs(speak: { text, _, _ in spoken.append(text) }, show: { shown.append($0) },
                                          locale: { Locale(identifier: "es_ES") },
-                                         reply: { replies.append($0) }, listen: { listens += 1 }, summarize: { _ in summary })
+                                         reply: { replies.append(($0, $1)) }, listen: { listens += 1 }, summarize: { _ in summary })
         registry.setActive(plugin.id, true)
         plugin.host = "mac.local"
         plugin.user = "me"
@@ -78,7 +104,7 @@ struct HcCallTests {
 
         await plugin.startCall("t12")
         #expect(registry.activeCall != nil)
-        #expect(plugin.call?.title == "vozkey / tab 2")
+        #expect(plugin.call?.title == voz ?? "vozkey / tab 2")
         #expect(listens == 1)
 
         await plugin.say("¿qué agentes trabajan?")
@@ -90,16 +116,11 @@ struct HcCallTests {
         streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":4,"terminal":"t12","type":"status","data":{"status":{"state":"\#(summary == nil ? "done" : "idle")"}}}}"#)
         while replies.isEmpty { await Task.yield() }
         let read = summary ?? answer
-        #expect(replies == [read])
+        #expect(replies.map(\.text) == [read])
         #expect(plugin.call?.lines.map(\.text) == ["¿qué agentes trabajan?", read])
         #expect(plugin.call?.waiting == false)
         #expect(spoken.isEmpty)
         #expect(shown.contains("web / 1 terminó"))
-
-        if summary == nil {
-            plugin.hangUp()
-            #expect(registry.activeCall == nil)
-        }
         return (plugin, { replies }, registry)
     }
 }
