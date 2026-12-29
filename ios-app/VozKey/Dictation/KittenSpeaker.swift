@@ -121,10 +121,22 @@ nonisolated final class KittenPlayback: @unchecked Sendable {
             $0.seconds += Double(samples.count) / Self.format.sampleRate
         }
         nonisolated(unsafe) let scheduled = buffer
+        #if DEBUG
+        let frames = samples.count, ready = DispatchTime.now().uptimeNanoseconds
+        #endif
         SpokenAudio.queue.async { [self] in
             player.scheduleBuffer(scheduled, completionCallbackType: .dataPlayedBack) { [self] _ in played() }
+            #if DEBUG
+            Self.onScheduled?(frames, ready, DispatchTime.now().uptimeNanoseconds)
+            #endif
         }
     }
+
+    #if DEBUG
+    /// For `KittenBench`: each buffer once the player has it, with its frames and the uptime (ns) it was
+    /// ready and scheduled at. Called on `SpokenAudio.queue`.
+    nonisolated(unsafe) static var onScheduled: (@Sendable (_ frames: Int, _ ready: UInt64, _ scheduled: UInt64) -> Void)?
+    #endif
 
     /// Returns once everything scheduled was played, or on `stop`.
     func drain() async {

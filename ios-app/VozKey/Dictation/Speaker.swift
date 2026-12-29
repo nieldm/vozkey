@@ -152,6 +152,15 @@ final class SystemSpeaker: NSObject, Speaker, AVSpeechSynthesizerDelegate {
         SpokenAudio.queue.async { synthesizer.stopSpeaking(at: .immediate) }
     }
 
+    #if DEBUG
+    /// For `KittenBench`: the uptime (ns) each utterance started at, and the voice that says it.
+    nonisolated(unsafe) static var onStart: (@Sendable (_ uptime: UInt64, _ voice: String?) -> Void)?
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        Self.onStart?(DispatchTime.now().uptimeNanoseconds, utterance.voice?.identifier)
+    }
+    #endif
+
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         let id = ObjectIdentifier(utterance)
         Task { @MainActor in self.finish(id) }
