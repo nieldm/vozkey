@@ -60,19 +60,25 @@ private struct SpokenReplyView: View {
     }
 }
 
-/// «Licencias»: the notices of Kitten TTS and ONNX Runtime, bundled as `THIRD_PARTY_NOTICES.txt`.
+/// «Licencias»: the notices of Kitten TTS and ONNX Runtime, bundled as `THIRD_PARTY_NOTICES.txt`. Some 6,500 lines,
+/// so they are laid out paragraph by paragraph as they scroll in, not as one text.
 private struct NoticesView: View {
-    private let text = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "txt")
-        .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+    private let paragraphs = (Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "txt")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "")
+        .components(separatedBy: "\n\n").filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         ScrollView {
-            Text(text)
-                .font(.footnote.monospaced())
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .readableColumn()
-                .padding(.vertical)
+            LazyVStack(alignment: .leading, spacing: 12) {
+                ForEach(paragraphs.indices, id: \.self) { index in
+                    Text(paragraphs[index])
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .readableColumn()
+            .padding(.vertical)
         }
         .navigationTitle("Licencias")
         .themedScreen()
