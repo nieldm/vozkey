@@ -101,7 +101,7 @@ nonisolated final class KittenPlayback: @unchecked Sendable {
                 do {
                     try engine.connectNode(player, to: engine.mainMixerNode, format: Self.format)
                     try engine.start()
-                    try player.play()
+                    try player.playAudio()
                     continuation.resume()
                 } catch {
                     continuation.resume(throwing: error)
