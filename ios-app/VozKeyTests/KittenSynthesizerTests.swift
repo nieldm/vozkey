@@ -66,4 +66,31 @@ struct KittenSynthesizerTests {
         #expect(cut.samples.count < normal.samples.count)
         #expect(fast.samples.count < normal.samples.count)
     }
+
+    @Test(.enabled(if: folder != nil, "Sin el modelo de Kitten en ~/Library/Caches/vozkey/kitten-model"))
+    func theSpeakerReturnsWhenAllIsSaidAndStopCutsItShort() async throws {
+        let folder = try #require(Self.folder)
+        let text = "Así sueno. Y esta es la segunda frase."
+        let synthesizer = try KittenSynthesizer(folder: folder)
+        let pieces = KittenSpeaker.pieces(of: text)
+        let samples = try pieces.enumerated().reduce(0) { total, piece in
+            total + (piece.offset > 0 ? KittenSynthesizer.gap : 0)
+                + (try synthesizer.audio(of: piece.element, voice: .elena, speed: 1, keepStart: piece.offset == 0).samples.count)
+        }
+        let seconds = Double(samples) / Double(KittenSynthesizer.sampleRate)
+        let speaker = KittenSpeaker(folder: { folder })
+
+        let start = ContinuousClock.now
+        try await speaker.say(text, voice: .elena, speed: 1)
+        let said = (ContinuousClock.now - start) / .seconds(1)
+        #expect(pieces.count == 2)
+        #expect(said >= seconds * 0.95 && said < seconds + 2, "\(said) s for \(seconds) s of audio")
+
+        let long = Task { try await speaker.say(String(repeating: "Esta frase es larga y se corta. ", count: 8), voice: .elena, speed: 1) }
+        try await Task.sleep(for: .milliseconds(800))
+        let cut = ContinuousClock.now
+        speaker.stop()
+        try await long.value
+        #expect(ContinuousClock.now - cut < .milliseconds(500))
+    }
 }

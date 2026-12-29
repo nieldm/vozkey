@@ -22,6 +22,7 @@ struct VozKeyApp: App {
                     Task {
                         await LocalModels.shared.unloadAll()
                         await PolishModels.shared.unloadAll()
+                        await KittenModels.shared.unload()
                     }
                 }
         }

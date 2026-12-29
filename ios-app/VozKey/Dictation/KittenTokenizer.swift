@@ -61,7 +61,7 @@ nonisolated struct KittenTokenizer: Sendable {
     }
 
     /// The text cut at the spaces after . ! ? …
-    private static func sentences(_ text: String) -> [String] {
+    static func sentences(_ text: String) -> [String] {
         let chars = Array(text)
         var out: [String] = []
         var start = 0

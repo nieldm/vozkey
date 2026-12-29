@@ -9,7 +9,7 @@ struct CallView: View {
     /// Stops the mic without sending, and keeps it off.
     let stop: () -> Void
     let hangUp: () -> Void
-    var speaker = SystemSpeaker.shared
+    var speaker = VoiceRouter.shared
     /// The proposed command of the Ayudante runs.
     var runProposal: () -> Void = {}
     private var call: PluginCall? { PluginRegistry.shared.activeCall?.call }
@@ -237,7 +237,7 @@ extension ContentView {
     func endCall() async {
         callMicPaused = false
         PluginRegistry.shared.activeCall?.hangUp()
-        SystemSpeaker.shared.stop()
+        VoiceRouter.shared.stop()
         if dictation.phase == .listening { _ = await dictation.stop() }
         status = String(localized: "Llamada terminada")
         activity.end(success: true, message: status)

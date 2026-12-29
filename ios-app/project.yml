@@ -154,3 +154,6 @@ schemes:
       # The tests check the Spanish source text, whatever the simulator's language.
       language: es
       region: ES
+      # What the tests say plays at volume 0, as in the Maestro flows.
+      commandLineArguments:
+        "-VozKeyMuted YES": true

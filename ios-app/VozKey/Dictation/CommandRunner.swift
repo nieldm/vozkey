@@ -43,7 +43,7 @@ final class CommandRunner {
              await PostProcessor.shared.process($0, abbreviations: AbbreviationStore.shared.items)
          },
          answer: @escaping (String) async -> String? = { await PostProcessor.shared.answer($0) },
-         plugins: PluginRegistry = .shared, speaker: any Speaker = SystemSpeaker.shared,
+         plugins: PluginRegistry = .shared, speaker: any Speaker = VoiceRouter.shared,
          copy: @escaping (String) -> Void = { UIPasteboard.general.string = $0 }) {
         self.link = link
         self.board = board
