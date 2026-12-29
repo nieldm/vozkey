@@ -48,7 +48,7 @@ VozKey/
   Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split)
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, SendPause (the pause that sends in a Llamada), DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor, ExternalModel (a server with the OpenAI chat API, as a Pulir model),
-               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),
+               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers), ONNXSession (a model in ONNX Runtime, for Kitten),
                Ayudante («VozKey, …»: trigger, AyudanteModel over the Pulir model, reply parsing, confirm/cancel), AyudanteCatalog (what is enabled, as the prompt's list), AyudanteCard (Ejecutar / Cancelar, and the steps of a request in course),
                Ayudante+Tools (a request with Herramientas: time, memory, confirming), AyudanteCall (the Llamada with VozKey: one request at a time, answers read), AyudanteRun (runs the calls: limit, order, failures), AyudanteToolbox (the app's Herramientas), AyudanteToolModel (tool calls for Foundation Models and for an ExternalModel)
                SpanishG2P (text → the phonemes of Kitten TTS, as kittenml gets them from espeak-ng: SpanishPhrase, SpanishWord, SpanishSpelling, SpanishNumbers, SpanishLexicon), KittenTokenizer (those phonemes → the model's chunks, ids and voice row)
