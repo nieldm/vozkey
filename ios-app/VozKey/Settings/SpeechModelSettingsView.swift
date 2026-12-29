@@ -57,6 +57,19 @@ struct SpeechModelSettingsView: View {
                     """)
             }
             Section {
+                Picker("Silencio para enviar", selection: $settings.callPause) {
+                    ForEach(SendPause.choices, id: \.self) { seconds in
+                        Text(seconds == 0 ? String(localized: "Automático")
+                             : String(localized: "\(seconds.formatted(.number.precision(.fractionLength(0...1)))) s")).tag(seconds)
+                    }
+                }
+                .accessibilityIdentifier("callPausePicker")
+            } header: {
+                Text("Llamada")
+            } footer: {
+                Text("Lo que dices en una Llamada se envía tras este silencio. Automático espera 2 s con Apple y 1,3 s con Parakeet y Whisper, que ya esperan su propia pausa.")
+            }
+            Section {
                 Toggle("Mostrar tiempo de respuesta", isOn: $settings.showLatency)
                     .accessibilityIdentifier("showLatencyToggle")
             } footer: {

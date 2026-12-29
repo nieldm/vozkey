@@ -33,7 +33,7 @@ struct HcCallTests {
         #expect(replies().last == long)
         // The screen already shows it whole: «más detalle» reads it, with no line of its own.
         #expect(plugin.call?.lines.last?.text == "Cambió el archivo y pasan los tests.")
-        #expect(plugin.call?.lines.count == 2)
+        #expect(plugin.call?.lines.count == 3)
         withExtendedLifetime(registry) {}
     }
 
@@ -57,7 +57,7 @@ struct HcCallTests {
             return [#"{"jsonrpc":"2.0","id":\#(request.id),"result":\#(result)}"#]
         }
         var streams: [FakeLineStream] = []
-        let plugin = HcPlugin { _, _ in
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in
             let stream = FakeLineStream()
             stream.reply = reply
             streams.append(stream)
@@ -91,7 +91,7 @@ struct HcCallTests {
         while replies.isEmpty { await Task.yield() }
         let read = summary ?? answer
         #expect(replies == [read])
-        #expect(plugin.call?.lines.map(\.text) == ["¿qué agentes trabajan?", read])
+        #expect(plugin.call?.lines.map(\.text) == ["", "¿qué agentes trabajan?", read])
         #expect(plugin.call?.waiting == false)
         #expect(spoken.isEmpty)
         #expect(shown.contains("web / 1 terminó"))
@@ -114,7 +114,7 @@ struct CallByVoiceTests {
     }
 
     @Test func onlyAWholeAgentNameStartsACall() async {
-        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in FakeLineStream() }
         plugin.terminals = [HcPluginTests.terminal("t12", place: "vozkey / tab 2", name: "pedro"),
                             HcPluginTests.terminal("t13", place: "web / 1")]
         #expect(await plugin.startCall(named: "juan mañana") == false)
@@ -127,7 +127,7 @@ struct CallByVoiceTests {
 @MainActor
 struct HcNoticeTests {
     @Test func onlyWhatNeedsYouIsSpokenByDefault() {
-        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in FakeLineStream() }
         #expect(plugin.notices == .attention)
         #expect(!plugin.shouldSpeak("t12", state: "done"))
         #expect(plugin.shouldSpeak("t12", state: "blocked"))
@@ -137,7 +137,7 @@ struct HcNoticeTests {
     }
 
     @Test func aRepeatWithinAMinuteIsOnlyShown() {
-        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in FakeLineStream() }
         plugin.notices = .all
         let now = ContinuousClock.now
         #expect(plugin.shouldSpeak("t12", state: "done", now: now))

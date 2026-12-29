@@ -41,16 +41,19 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 ```
 VozKey/
   Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
-  App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it)
+  App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it), CallLineView (one line of it, or the separator where a Llamada started),
+               AgentChatsView («Llamadas»: VozKey's chat on top, then the chats of the Agentes, the chat beside the list when there is room; its toolbar button and the dot of news),
+               ChatThreadView (one chat to read, write and call, for both), AgentChatView (an Agente's chat, and VozKeyChatView: VozKey's, with the Ayudante's cards)
   Board/       Protocol, BoardLink (BoardSender, BoardLink, BoardLinkState, BoardLinkError), VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                WaitUntil (waits for a condition over `@Observable` state: wakes with its change, its deadline or its Task's cancellation, never polls),
                KeyCombo, HIDKey, HostAction, Mando (the protocol carries them, so they are Board types)
-  Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split)
+  Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split, the chat beside «Llamadas»)
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, SendPause (the pause that sends in a Llamada), DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor, ExternalModel (a server with the OpenAI chat API, as a Pulir model),
                Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),
                Ayudante («VozKey, …»: trigger, AyudanteModel over the Pulir model, reply parsing, confirm/cancel), AyudanteCatalog (what is enabled, as the prompt's list), AyudanteCard (Ejecutar / Cancelar, and the steps of a request in course),
-               Ayudante+Tools (a request with Herramientas: time, memory, confirming), AyudanteCall (the Llamada with VozKey: one request at a time, answers read), AyudanteRun (runs the calls: limit, order, failures), AyudanteToolbox (the app's Herramientas), AyudanteToolModel (tool calls for Foundation Models and for an ExternalModel)
+               Ayudante+Tools (a request with Herramientas: time, memory, confirming), AyudanteCall (the Llamada with VozKey: one request at a time, answers read; what is written in its chat, answered without voice),
+               AyudanteChat (VozKey's chat across Llamadas: AyudanteChatStore, one file of JSON lines in Application Support, outside the `.vozkey` backup; only shown, the model keeps `AyudanteMemory`), AyudanteRun (runs the calls: limit, order, failures), AyudanteToolbox (the app's Herramientas), AyudanteToolModel (tool calls for Foundation Models and for an ExternalModel)
   Shortcuts/   Shortcuts (Paso, Shortcut, ShortcutStore), ShortcutRunner (an Atajo's Pasos, on CommandRunner),
                ShortcutsView, ShortcutEditor*, PasosEditor (the list of Pasos)
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
@@ -64,7 +67,7 @@ VozKey/
                PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
-               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llamar a …»), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
+               Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llamar a …»), AgentChat (each Agente's chat across Llamadas: AgentChatStore, one file of JSON lines per chat in Application Support, outside the `.vozkey` backup), AgentChatList (the «Llamadas» list: «Conversaciones» and «Sin llamar», where each runs, the time since), HcPlugin+Chats (its answers go to the chat outside a Llamada: after a message, when it stops working, and when the app comes back), HcPlugin+ChatCall («Llamar» from a chat: a finished Agente made by VozKey is resumed with `claude --resume` and takes over its chat), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
                HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers), HcBrief (a new Agente's first message, ordered by the Pulir model through `PluginContext.prepare`), HcDemoCore (Debug only: a fake core for the Maestro flow, `-VozKeyHcDemo`))
   Credentials/ Credentials (Credential, CredentialPart: what each send types, CredentialStore: the Llavero, all in the Keychain),

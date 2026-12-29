@@ -30,4 +30,17 @@ struct SendPauseTests {
         #expect(SendPause.length(for: .apple) == .seconds(2))
         #expect(SpeechModel.allCases.filter { $0 != .apple }.allSatisfy { SendPause.length(for: $0) < .seconds(2) })
     }
+
+    @Test func theSilenceChosenInAjustesWinsOverAutomatico() {
+        #expect(SendPause.length(for: .apple, chosen: 3.5) == .milliseconds(3500))
+        #expect(SpeechModel.allCases.allSatisfy { SendPause.length(for: $0, chosen: 1) == .seconds(1) })
+        #expect(SendPause.length(for: .apple, chosen: 0) == SendPause.length(for: .apple))
+    }
+
+    @Test func theSilenceIsSavedAndAutomaticoByDefault() {
+        let storage = InMemoryStorage()
+        #expect(DictationSettings(storage: storage).callPause == 0)
+        DictationSettings(storage: storage).callPause = 2.5
+        #expect(DictationSettings(storage: storage).callPause == 2.5)
+    }
 }

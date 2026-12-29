@@ -76,40 +76,16 @@ struct CallView: View {
             }
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
+                    // Not lazy: with lines of different heights a lazy stack guesses the height and the last ones are cut.
+                    VStack(alignment: .leading, spacing: 10) {
                         ForEach(call?.lines ?? []) { line in
-                            VStack(alignment: .leading, spacing: 6) {
-                                // The answer, cut at `previewLines` («Ver más» opens it whole); when it was read
-                                // as a summary, the summary below it.
-                                Text(line.detail ?? line.text)
-                                    .lineLimit(Self.previewLines)
-                                if Self.isLong(line.detail ?? line.text) {
-                                    Button("Ver más", systemImage: "arrow.up.left.and.arrow.down.right") { reading = line }
-                                        .font(theme.fonts.caption)
-                                        .accessibilityIdentifier("callSeeMore")
-                                }
-                                if line.detail != nil {
-                                    Label(line.text, systemImage: "text.badge.checkmark")
-                                        .font(theme.fonts.caption)
-                                        .foregroundStyle(theme.palette.secondaryText)
-                                        .accessibilityIdentifier("callSummary")
-                                }
-                                if line.detail != nil, line.id == call?.lines.last?.id {
-                                    Button("Más detalle", systemImage: "text.alignleft") {
-                                        Task { await plugin?.moreDetail() }
-                                    }
-                                    .font(theme.fonts.caption)
-                                    .accessibilityIdentifier("callMoreDetail")
-                                }
-                            }
-                                .padding(10)
-                                .background(RoundedRectangle(cornerRadius: 12)
-                                    .fill(line.fromUser ? Color.accentColor.opacity(0.2) : theme.palette.secondaryText.opacity(0.15)))
-                                .frame(maxWidth: .infinity, alignment: line.fromUser ? .trailing : .leading)
+                            CallLineView(line: line, last: line.id == call?.lines.last?.id, plugin: plugin) { reading = line }
                                 .id(line.id)
                         }
                     }
                 }
+                // A Llamada that continues a chat opens at its end.
+                .defaultScrollAnchor(.bottom)
                 .onChange(of: call?.lines.last?.id) { _, id in
                     if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
                 }
@@ -248,6 +224,12 @@ extension ContentView {
         let call = AyudanteCall.shared
         PluginRegistry.shared.appCall = call
         call.answer = { await ask($0)?.answer }
+        call.answerQuietly = { question in
+            let proposal = await ask(question, aloud: false)
+            status = "VozKey"
+            return proposal?.answer
+        }
+        call.runProposal = confirmAyudante
         call.reply = { answer in
             activity.command(answer, symbol: "sparkles")
             await runner.replyInCall(answer) { if call.call != nil { await listenInCall() } }
@@ -270,8 +252,11 @@ extension ContentView {
 #if DEBUG
 extension ContentView {
     /// Maestro: with `-VozKeyDemoPlugin` and `-VozKeyCallDemo`, the demo plugin is called at launch;
-    /// with `-VozKeyHcDemo`, hc connects to `HcDemoCore`.
+    /// with `-VozKeyHcDemo`, hc connects to `HcDemoCore`; with `-VozKeyAyudanteChatDemo`, VozKey's chat answers with the demo model.
     func callDemo() {
+        if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteChatDemo") {
+            AyudanteCall.shared.ayudante.model = DemoAyudanteModel()
+        }
         if ProcessInfo.processInfo.arguments.contains("-VozKeyAyudanteCallDemo"), AyudanteCall.shared.call == nil {
             AyudanteCall.shared.ayudante.model = DemoAyudanteModel()
             // The simulator's microphone permission would cover the screen.

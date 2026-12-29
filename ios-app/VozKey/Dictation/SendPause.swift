@@ -4,7 +4,14 @@ import Foundation
 nonisolated struct SendPause {
     /// Quiet after the last word that sends. Parakeet and Whisper write a phrase only after a pause
     /// of their own (`PauseSegmenter.pause`), so they wait less here.
-    static func length(for model: SpeechModel) -> Duration { model == .apple ? .seconds(2) : .milliseconds(1300) }
+    /// `chosen`: the seconds set in Ajustes, 0 for Automático.
+    static func length(for model: SpeechModel, chosen: Double = 0) -> Duration {
+        guard chosen <= 0 else { return .milliseconds(Int(chosen * 1000)) }
+        return model == .apple ? .seconds(2) : .milliseconds(1300)
+    }
+
+    /// What «Silencio para enviar» offers, in seconds; 0 is Automático.
+    static let choices: [Double] = [0, 1, 1.5, 2, 2.5, 3, 4, 5]
 
     private(set) var lastHeard = ContinuousClock.now
 

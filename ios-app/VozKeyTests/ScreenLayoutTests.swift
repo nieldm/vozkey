@@ -28,4 +28,10 @@ struct ScreenLayoutTests {
         #expect(!ScreenLayout.splitsCall(CGSize(width: 820, height: 1130)))
         #expect(ScreenLayout.splitsCall(CGSize(width: 867, height: 649)))
     }
+
+    @Test(arguments: [(382, false), (402, false), (540, false), (669, true), (820, true), (1180, true)])
+    func theChatGoesBesideTheListWhereBothFit(width: Int, beside: Bool) {
+        #expect(ScreenLayout.splitsChats(width: CGFloat(width)) == beside)
+        if beside { #expect(CGFloat(width) - ScreenLayout.chatListWidth(in: CGFloat(width)) >= 380) }
+    }
 }

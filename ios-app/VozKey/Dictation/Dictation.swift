@@ -231,7 +231,7 @@ final class Dictation {
         guard phase == .listening else { return }
         onSound?()
         // From the mic and not from a view or a timer, so it also works in the background.
-        if !closingPhrase, pauseSends(), pause.isOver(transcript, busy: speaking || transcribing, length: SendPause.length(for: model)) {
+        if !closingPhrase, pauseSends(), pause.isOver(transcript, busy: speaking || transcribing, length: SendPause.length(for: model, chosen: DictationSettings.shared.callPause)) {
             closingPhrase = true
             Task {
                 await sendPause()

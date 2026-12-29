@@ -46,19 +46,19 @@ struct HcNewAgentTests {
         #expect(HcNewAgent.request("contratar agente en marte", machines: machines) == .unknownFolder("marte"))
     }
 
-    @Test func theRemoteArgvPassesThePromptAndTheTaskAsArguments() {
+    @Test func theRemoteArgvPassesTheArgumentsAsArguments() {
         let prompt = #"Te llamas Lucía. it's "q" $HOME `id`; $(rm -rf x)"#
-        let argv = HcPlugin.remoteClaudeArgv(prompt: prompt, task: "Revisa $PATH && salir")
-        let script = HcPlugin.remoteClaudeArgv(prompt: "", task: "x")[2]
+        let argv = HcPlugin.claudeArgv(["--append-system-prompt", prompt, "Revisa $PATH && salir"], on: "piepi")
+        let script = HcPlugin.remoteClaudeArgv([])[2]
         #expect(Array(argv.prefix(2)) == ["/bin/sh", "-c"])
         #expect(argv[2] == script)
-        #expect(script.contains(#"exec "${SHELL:-/bin/sh}" -l -i -c 'exec claude --append-system-prompt "$@"' sh "$@""#))
-        #expect(Array(argv.suffix(3)) == ["sh", prompt, "Revisa $PATH && salir"])
-        #expect(HcPlugin.remoteClaudeArgv(prompt: prompt, task: "").last == prompt)
+        #expect(script.contains(#"exec "${SHELL:-/bin/sh}" -l -i -c 'exec claude "$@"' sh "$@""#))
+        #expect(Array(argv.suffix(4)) == ["sh", "--append-system-prompt", prompt, "Revisa $PATH && salir"])
+        #expect(HcPlugin.claudeArgv(["x"], on: nil) == ["/bin/zsh", "-l", "-c", #"exec claude "$@""#, "zsh", "x"])
     }
 
     @Test func foldersAreEachMachinesLastOneFirst() {
-        let plugin = HcPlugin { _, _ in FakeLineStream() }
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in FakeLineStream() }
         plugin.terminals = [HcTerminal(address: "t1", state: "live", labels: [:], cwd: folders[0]),
                             HcTerminal(address: "piepi/t1", state: "live", labels: [:], cwd: "/home/me/riftbound"),
                             HcTerminal(address: "piepi/t2", state: "live", labels: [:], cwd: "/home/me/vozkey"),
@@ -83,6 +83,10 @@ struct HcNewAgentTests {
         #expect(run.params["cwd"] as? String == "/home/me/riftbound")
         #expect((run.params["argv"] as? [String])?.first == "/bin/sh")
         #expect((run.params["argv"] as? [String])?.last?.hasSuffix(" Después: Mirar los logs") == true)
+        let argv = run.params["argv"] as? [String] ?? []
+        let session = try #require(argv.firstIndex(of: "--session-id").map { argv[$0 + 1] })
+        let chat = try #require(plugin.chats.chats.last)
+        #expect(chat.sessionID == session && chat.machine == "piepi" && chat.folder == "/home/me/riftbound")
         #expect(plugin.lastFolders["piepi"] == "/home/me/riftbound")
         #expect(plugin.lastFolders[""] == nil)
         plugin.hangUp()
@@ -101,7 +105,7 @@ struct HcNewAgentTests {
     /// A plugin on a fake core that answers `terminal.run` with t30, or with the error `runError`.
     private func connectedPlugin(runError: String? = nil, locale: String = "es_ES") -> (HcPlugin, PluginRegistry, () -> [String]) {
         var stream: FakeLineStream?
-        let plugin = HcPlugin { _, _ in
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in
             let fake = FakeLineStream()
             fake.reply = { line in
                 let request = FakeLineStream.request(line)
@@ -147,7 +151,7 @@ struct HcNewAgentTests {
             #expect(firstMessage(sent()) == greeting + then + task)
             #expect(plugin.call?.title == "Lucía")
             #expect(plugin.call?.waiting == true)
-            #expect(plugin.call?.lines.map(\.text) == (task.isEmpty ? [] : [task]))
+            #expect(plugin.call?.lines.filter { $0.callStarted == nil }.map(\.text) == (task.isEmpty ? [] : [task]))
             plugin.hangUp()
             withExtendedLifetime(registry) {}
         }
@@ -161,14 +165,14 @@ struct HcNewAgentTests {
         #expect(firstMessage(sent()) == "Saluda en una frase: di tu nombre y que estás listo.")
         #expect(plugin.call?.title == "Lucía")
         #expect(plugin.call?.waiting == true)
-        #expect(plugin.call?.lines.isEmpty == true)
+        #expect(plugin.call?.lines.map { $0.callStarted != nil } == [true])
         plugin.hangUp()
         withExtendedLifetime(registry) {}
     }
 
     @Test func creatingRunsClaudeWithTheNameAndCallsIt() async throws {
         var stream: FakeLineStream?
-        let plugin = HcPlugin { _, _ in
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in
             let fake = FakeLineStream()
             fake.reply = { line in
                 let request = FakeLineStream.request(line)
@@ -195,15 +199,22 @@ struct HcNewAgentTests {
         let run = try #require(stream?.sent.map(FakeLineStream.request).first { $0.method == "terminal.run" })
         let argv = run.params["argv"] as? [String] ?? []
         #expect(Array(argv.prefix(3)) == ["/bin/zsh", "-l", "-c"])
-        #expect(argv[3] == #"exec claude --append-system-prompt "$1" "$2""#)
-        #expect(argv[5].hasPrefix("Te llamas "))
+        #expect(argv[3] == #"exec claude "$@""#)
+        #expect(argv[5] == "--session-id" && argv[7] == "--append-system-prompt")
+        let session = try #require(UUID(uuidString: argv[6]))
+        #expect(argv[8].hasPrefix("Te llamas "))
         #expect(argv.last == "Saluda en una frase: di tu nombre y que estás listo. Después: Revisar el issue")
+        // Its chat keeps the session id with who it is, to resume it.
+        let chat = try #require(plugin.chats.chats.last)
+        #expect(chat.sessionID == argv[6] && UUID(uuidString: chat.sessionID ?? "") == session)
+        #expect(chat.address == "t30" && chat.machine == nil && chat.folder == folders[0] && chat.name == "Lucía")
+        #expect(plugin.chats.count == 1)
         #expect(run.params["cwd"] as? String == folders[0])
         #expect(run.params["on"] == nil)
         #expect(run.params["no_parent"] as? Bool == true)
         #expect((run.params["labels"] as? [String: String])?["origen"] == "vozkey")
         #expect(plugin.call?.title == "Lucía")
-        #expect(plugin.call?.lines.first?.text == "Revisar el issue")
+        #expect(plugin.call?.lines.last?.text == "Revisar el issue")
         #expect(plugin.lastFolders == ["": folders[0]])
         plugin.hangUp()
         withExtendedLifetime(registry) {}

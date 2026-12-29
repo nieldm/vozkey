@@ -33,26 +33,31 @@ extension HcPlugin {
     }
 
     /// Starts the Agente on `machine` (nil: the core) in `folder` (nil: the core's own folder, or the
-    /// machine's home) and returns its terminal. A name taken meanwhile is tried with another.
+    /// machine's home) and returns its terminal. A name taken meanwhile is tried with another. Its chat
+    /// starts now with its Claude Code session id, to resume it once it finished.
     @discardableResult
     func createAgent(on machine: String? = nil, in folder: String?, task: String) async throws -> HcTerminal {
         createState = .running
         do {
             let taken = Set(terminals.filter { $0.state == "live" }.flatMap { HcSpeech.names(of: $0) })
             var tried: Set<String> = []
+            let session = UUID().uuidString.lowercased()
             while true {
                 guard let name = HcNewAgent.pick(avoiding: taken.union(tried)) else { throw HcError.rpc(kind: "name_taken", message: "") }
                 tried.insert(HcSpeech.fold(name))
-                let prompt = HcNewAgent.instructions(instructionsText, name: name,
-                                                     language: HcNewAgent.languageName(context?.locale ?? .current))
                 let task = task.trimmingCharacters(in: .whitespacesAndNewlines)
-                let argv = machine == nil ? Self.claudeArgv(prompt: prompt, task: task) : Self.remoteClaudeArgv(prompt: prompt, task: task)
-                let params = HcParams.Run(argv: argv, on: machine, cwd: folder, name: HcNewAgent.slug(name),
-                                          labels: ["voz": name, "origen": "vozkey"])
+                let arguments = ["--session-id", session, "--append-system-prompt", agentInstructions(name)] + (task.isEmpty ? [] : [task])
+                let params = HcParams.Run(argv: Self.claudeArgv(arguments, on: machine), on: machine, cwd: folder,
+                                          name: HcNewAgent.slug(name), labels: ["voz": name, "origen": "vozkey"])
                 do {
                     let terminal: HcTerminal = try await client().call("terminal.run", params)
                     if let folder { lastFolders[machine ?? ""] = folder }
                     if !terminals.contains(where: { $0.address == terminal.address }) { terminals.append(terminal) }
+                    chats.claim(terminal) { chat in
+                        chat.sessionID = session
+                        chat.folder = terminal.cwd ?? folder
+                        chat.name = name
+                    }
                     createState = .done
                     return terminal
                 } catch HcError.rpc(kind: "name_taken", _) {
@@ -65,19 +70,27 @@ extension HcPlugin {
         }
     }
 
+    /// The instructions for the Agente called `name`, in the app's language.
+    func agentInstructions(_ name: String) -> String {
+        HcNewAgent.instructions(instructionsText, name: name, language: HcNewAgent.languageName(context?.locale ?? .current))
+    }
+
+    /// `claude` with `arguments` on `machine` (nil: the core). The arguments go as `"$@"` all the way
+    /// down, so nothing in them is read by a shell.
+    static func claudeArgv(_ arguments: [String], on machine: String?) -> [String] {
+        machine == nil ? claudeArgv(arguments) : remoteClaudeArgv(arguments)
+    }
+
     /// `claude` through a login zsh: the core's own PATH lacks Homebrew's, where `claude` usually is.
-    /// The prompt and the task go as `$1` and `$2`, so nothing in them is read by the shell.
-    static func claudeArgv(prompt: String, task: String) -> [String] {
-        ["/bin/zsh", "-l", "-c", #"exec claude --append-system-prompt "$1""# + (task.isEmpty ? "" : #" "$2""#), "zsh", prompt]
-            + (task.isEmpty ? [] : [task])
+    static func claudeArgv(_ arguments: [String]) -> [String] {
+        ["/bin/zsh", "-l", "-c", #"exec claude "$@""#, "zsh"] + arguments
     }
 
     /// `claude` on another machine, through the user's own shell there (bash, zsh…), login and
     /// interactive: that is where its PATH gets `claude` (`~/.local/bin` from `.zshrc`, `.bashrc`). Oh My Zsh
-    /// would otherwise ask about updating first. The prompt and the task go as arguments all the way down.
-    static func remoteClaudeArgv(prompt: String, task: String) -> [String] {
-        ["/bin/sh", "-c", #"DISABLE_AUTO_UPDATE=true exec "${SHELL:-/bin/sh}" -l -i -c 'exec claude --append-system-prompt "$@"' sh "$@""#,
-         "sh", prompt] + (task.isEmpty ? [] : [task])
+    /// would otherwise ask about updating first.
+    static func remoteClaudeArgv(_ arguments: [String]) -> [String] {
+        ["/bin/sh", "-c", #"DISABLE_AUTO_UPDATE=true exec "${SHELL:-/bin/sh}" -l -i -c 'exec claude "$@"' sh "$@""#, "sh"] + arguments
     }
 
     /// «Crear» in «Nuevo agente» and «contratar agente …»: starts the Agente, calls it and waits for its greeting,
@@ -87,8 +100,12 @@ extension HcPlugin {
         let terminal = try await createAgent(on: machine, in: folder, task: HcNewAgent.greeting(then: task, english: english))
         created()
         await startCall(terminal.address)
-        if !task.isEmpty { call?.lines.append(CallLine(fromUser: true, text: task)) }
+        if !task.isEmpty { keep(CallLine(fromUser: true, text: task)) }
         call?.waiting = true
+        guard let chat = follows[terminal.address]?.chat else { return }
+        expect(terminal.address, chat: chat)
+        // A new screen: whatever it shows is its answer.
+        chats.update(chat) { $0.mark = "" }
         pollWhileWorking(terminal.address)
     }
 

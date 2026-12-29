@@ -1,6 +1,9 @@
 import SwiftUI
 
-enum Screen: Hashable { case settings, paste, history, targets, pad, boardLog, llavero }
+enum Screen: Hashable {
+    case settings, paste, history, targets, pad, boardLog, llavero, chats
+    case chat(ChatRef)
+}
 
 struct ContentView: View {
     @Environment(\.theme) var theme
@@ -29,7 +32,8 @@ struct ContentView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let panel = ScreenLayout.showsPanel(width: geo.size.width)
+            // «Llamadas» takes the whole width, for its chat beside the list.
+            let panel = ScreenLayout.showsPanel(width: geo.size.width) && !path.contains(.chats)
             // Always the same stack, so folding an iPhone Duo or resizing a window keeps the open screen.
             HStack(spacing: 0) {
                 dictationStack(panel: panel)
@@ -62,6 +66,7 @@ struct ContentView: View {
                     case .pad: PadView(link: link, store: PadStore.shared, runner: runner)
                     case .boardLog: SimulatedBoardView(link: link)
                     case .llavero: LlaveroView(store: CredentialStore.shared, runner: CredentialRunner(runner: runner))
+                    case .chats, .chat: chatsScreen(screen)
                     }
                 }
                 .toolbar {
@@ -91,17 +96,14 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder private func trailingItems(panel: Bool) -> some ToolbarContent {
-        // «Llamar a VozKey»: the Llamada with VozKey at once, listening, like saying «VozKey» alone.
-        ToolbarItem(placement: .topBarTrailing) {
-            Button("Llamar a VozKey", systemImage: "phone") { Task { await callAyudante("") } }
-                .accessibilityIdentifier("callVozKeyButton")
-        }
         if canHire {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Contratar agente", systemImage: "person.badge.plus") { hiring = true }
                     .accessibilityIdentifier("hireButton")
             }
         }
+        // «Llamadas»: VozKey's chat is always there, hc or not.
+        ToolbarItem(placement: .topBarTrailing) { ChatsButton(hc: activeHc, vozkey: AyudanteCall.shared.chat) { path.append(.chats) } }
         ToolbarItem(placement: .topBarTrailing) {
             Button("Escribir", systemImage: "square.and.pencil") { writing = true }
                 .accessibilityIdentifier("writeButton")
@@ -119,6 +121,21 @@ struct ContentView: View {
     private var canHire: Bool {
         guard let hc, PluginRegistry.shared.isActive(hc.id), case .connected = hc.connection else { return false }
         return true
+    }
+
+    /// «Llamadas» and one chat, pushed from it. VozKey's Llamar opens its Llamada listening, like «VozKey» alone.
+    @ViewBuilder private func chatsScreen(_ screen: Screen) -> some View {
+        switch screen {
+        case .chat(.vozkey): VozKeyChatView(call: .shared) { Task { await callAyudante("") } }
+        case .chat(.agent(let ref)): if let hc { AgentChatView(hc: hc, ref: ref) }
+        default: AgentChatsView(hc: activeHc, path: $path) { Task { await callAyudante("") } }
+        }
+    }
+
+    /// hc while it is on: its Agentes and their chats go in «Llamadas».
+    private var activeHc: HcPlugin? {
+        guard let hc, PluginRegistry.shared.isActive(hc.id) else { return nil }
+        return hc
     }
 
     private var main: some View {
@@ -520,7 +537,8 @@ extension ContentView {
     }
 
     /// The Ayudante does what is asked; with a model that uses no tools, it answers and may propose a command.
-    func ask(_ question: String) async -> AyudanteProposal? {
+    /// Not `aloud` (written in its chat), a step that needs a «sí» only asks on its card.
+    func ask(_ question: String, aloud: Bool = true) async -> AyudanteProposal? {
         let english = DictationSettings.shared.language.promptsInEnglish
         let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
                                             plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
@@ -528,7 +546,7 @@ extension ContentView {
         activity.command(status, symbol: "sparkles")
         let toolbox = AyudanteToolbox(computers: .init(link: link), runner: runner, link: link, catalog: catalog, plugins: .shared)
         // The mic stays on meanwhile, for «parar».
-        var proposal = await ayudante.act(question, tools: toolbox.tools(), english: english, confirm: askToConfirm, onStep: { step in
+        var proposal = await ayudante.act(question, tools: toolbox.tools(), english: english, confirm: aloud ? askToConfirm : { _ in }, onStep: { step in
             status = step.title
             activity.command(step.title, symbol: step.symbol)
         })

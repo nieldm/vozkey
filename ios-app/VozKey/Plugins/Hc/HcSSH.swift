@@ -150,3 +150,17 @@ private nonisolated final class PinnedHostKey: NIOSSHClientServerAuthenticationD
         }
     }
 }
+
+extension HcPlugin {
+    /// SSH with this iPhone's key; the Mac's host key is trusted the first time and pinned.
+    static func ssh(_ endpoint: HcEndpoint, _ secrets: any SecretStore) async throws -> any HcLineStream {
+        let pins = HostKeyPins(secrets: secrets)
+        let key = try HcKey.load(from: secrets)
+        let (stream, hostKey) = try await SSHLineStream.open(endpoint, key: key, pinned: pins.pinned(host: endpoint.host, port: endpoint.port))
+        guard try pins.check(hostKey, host: endpoint.host, port: endpoint.port) != .changed else {
+            stream.close()
+            throw HcError.hostKeyChanged
+        }
+        return stream
+    }
+}

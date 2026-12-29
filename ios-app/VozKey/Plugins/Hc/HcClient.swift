@@ -36,6 +36,8 @@ enum HcError: LocalizedError, Equatable {
     /// The shell ended before `hello`: no `hc` on the Mac.
     case hcNotFound
     case unknownTerminal(String)
+    /// The terminal of a resumed Agente closed as it started: its conversation is gone.
+    case notResumed(String)
 
     var errorDescription: String? {
         switch self {
@@ -46,6 +48,7 @@ enum HcError: LocalizedError, Equatable {
         case .hostKeyChanged: String(localized: "La huella del Mac cambió: no me conecto")
         case .hcNotFound: String(localized: "El Mac no tiene hc")
         case .unknownTerminal(let name): String(localized: "No encuentro la terminal «\(name)»")
+        case .notResumed(let name): String(localized: "No se pudo retomar a \(name): su terminal se cerró")
         }
     }
 }

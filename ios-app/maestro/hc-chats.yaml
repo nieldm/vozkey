@@ -1,0 +1,79 @@
+# «Llamadas» with hc on the Debug-only demo core (`-VozKeyHcDemo`): the Agente Lucía waits in «Sin llamar»;
+# its chat opens, a message written there goes to it and its answer arrives, so it moves to «Conversaciones».
+# «Llamar» covers the screen with the Llamada, and hanging up comes back to the chat. Ajustes → Almacenamiento
+# counts the conversation, and «Borrar conversaciones» sends Lucía back to «Sin llamar».
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyHcDemo: "YES"
+- extendedWaitUntil:
+    visible:
+      id: chatsButton
+    timeout: 10000
+- takeScreenshot: hc-chats-toolbar
+- tapOn:
+    id: chatsButton
+- assertVisible: "Sin llamar"
+- assertVisible: "mac · ~/Projects/vozkey"
+- assertNotVisible: "Conversaciones"
+- tapOn:
+    id: "chatRow-Lucía"
+- assertVisible: "Escríbele o llámalo: lo que digáis queda aquí."
+- tapOn:
+    id: chatInput
+- inputText: "Corre los tests"
+- tapOn:
+    id: chatSend
+- assertVisible: "Corre los tests"
+- extendedWaitUntil:
+    visible: "Entendido: «Corre los tests»."
+    timeout: 15000
+- takeScreenshot: hc-chats-chat
+# Llamar: the Llamada continues the chat; Colgar comes back to it.
+- tapOn:
+    id: chatCall
+- extendedWaitUntil:
+    visible:
+      id: callTitle
+    timeout: 10000
+- assertVisible: "Entendido: «Corre los tests»."
+- tapOn:
+    id: callHangUp
+- assertNotVisible:
+    id: callTitle
+- assertVisible:
+    id: chatInput
+- runFlow: back.yaml
+- assertVisible: "Conversaciones"
+- assertNotVisible: "Sin llamar"
+- assertVisible: "ahora"
+- takeScreenshot: hc-chats-list
+- runFlow: back.yaml
+# Almacenamiento: one conversation; deleting it keeps Lucía, with no messages.
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsStorage
+- tapOn:
+    id: settingsStorage
+- scrollUntilVisible:
+    element:
+      id: storageChats
+- assertVisible: "1 conversación"
+- tapOn:
+    id: storageChats
+- tapOn:
+    id: storageChatsConfirm
+- assertVisible: "0 conversaciones"
+- runFlow: back.yaml
+- runFlow: back.yaml
+- tapOn:
+    id: chatsButton
+- assertVisible: "Sin llamar"
+- assertNotVisible: "Conversaciones"

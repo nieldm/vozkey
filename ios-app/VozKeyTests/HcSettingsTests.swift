@@ -29,7 +29,7 @@ struct HcSettingsTests {
     /// A plugin on a fake `hc connect`; `answer` gives the result of each method, nil for an error answer.
     func plugin(closeBeforeHello: Bool = false, answer: @escaping (String) -> String? = { _ in "{}" })
         -> (HcPlugin, PluginRegistry) {
-        let plugin = HcPlugin { _, _ in
+        let plugin = HcPlugin(chats: AgentChatStore(directory: nil)) { _, _ in
             let stream = FakeLineStream()
             if closeBeforeHello { stream.close() }
             stream.reply = { line in
