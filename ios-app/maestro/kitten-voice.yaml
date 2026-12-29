@@ -1,0 +1,68 @@
+# «Respuesta hablada» with the Kitten voice: the system voice by default; choosing Kitten shows its model, its voices
+# and «Licencias». The model downloads from Hugging Face (19.5 MB), «Probar voz» speaks with it (muted) without a
+# failure, and going back to the system voice hides Kitten's rows. Needs a network connection.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyMuted: "YES"
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsPlugins
+- tapOn:
+    id: settingsPlugins
+- tapOn:
+    id: plugin-spoken-reply
+- tapOn:
+    id: pluginToggle
+    point: "90%,50%"
+- assertVisible: "Del sistema"
+- assertNotVisible:
+    id: kittenVoice
+- assertNotVisible:
+    id: voiceLicenses
+- tapOn:
+    id: voiceEngine
+- tapOn: "Kitten"
+- assertVisible: "Kitten TTS 2 Nano"
+- assertVisible: "Unos 19,5 MB. Habla en español en el iPhone, sin conexión."
+- assertVisible: "Sofia"
+- scrollUntilVisible:
+    element:
+      id: voiceLicenses
+- tapOn:
+    id: voiceLicenses
+- assertVisible: ".*Apache License.*"
+- runFlow: back.yaml
+# The row's id covers its buttons: they are found by their labels.
+- scrollUntilVisible:
+    element: "Descargar"
+    direction: UP
+- tapOn: "Descargar"
+- extendedWaitUntil:
+    visible: "Borrar"
+    timeout: 180000
+- assertVisible: "Descargado, ocupa.*"
+- tapOn:
+    id: kittenVoice
+- tapOn: "Pablo"
+- assertVisible: "Pablo"
+- tapOn:
+    id: spokenReplyTry
+# Loading the model and saying «Así sueno.» takes a moment; a failure would show under the model row.
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: kittenFailure
+- tapOn:
+    id: voiceEngine
+- tapOn: "Del sistema"
+- assertNotVisible:
+    id: kittenVoice
+- assertNotVisible: "Kitten TTS 2 Nano"

@@ -40,7 +40,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 
 ```
 VozKey/
-  Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
+  Info.plist, Assets.xcassets, Fonts/, THIRD_PARTY_NOTICES.txt   stay at the root (project.yml points at Info.plist)
   App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it)
   Board/       Protocol, BoardLink (BoardSender, BoardLink, BoardLinkState, BoardLinkError), VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                WaitUntil (waits for a condition over `@Observable` state: wakes with its change, its deadline or its Task's cancellation, never polls),
@@ -62,7 +62,7 @@ VozKey/
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles,
                VoiceTargetList (the huecos Siri can name)
   Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginCall (HoldsCalls, PluginCall, «colgar»), AppTool (a Herramienta, and OffersTools for a plugin's own), PluginRegistry (and PluginStore),
-               PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
+               PluginSettingsView (ProvidesSettings), SpokenReplyPlugin («Respuesta hablada»; its settings view is in Settings/, since the voice is the app's),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
                Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llamar a …»), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
@@ -72,6 +72,7 @@ VozKey/
                CredentialRunner (Face ID, then types on the active Ordenador with chat mode off; never the Historial), LlaveroView, CredentialEditor
   Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; BackupView (export and import `.vozkey`); PluginsView;
+               SpokenReplyView (the settings of «Respuesta hablada»: the voice, Kitten's model and voice, «Licencias»);
                PluginPhrasesView (a plugin's «Frases de voz»), PhrasesEditor (the phrases of a built-in or plugin command)
 Shared/        what the Live Activity extension also compiles: DictationActivityAttributes, DictateIntent (Siri and the control:
                DictateRequest, TargetEntity and its query, VoiceTargets in the App Group; see docs/siri.md)
