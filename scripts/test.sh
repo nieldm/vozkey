@@ -13,6 +13,7 @@ case "$filter" in */*\(*) ;; */*) filter="$filter()" ;; esac
 only="VozKeyTests${filter:+/$filter}"
 device=${VOZKEY_SIMULATOR:-iPhone 17}
 log=$(mktemp)
+"$root/scripts/build-onnxruntime.sh"
 xcodegen generate -q
 set +e
 xcodebuild test -project VozKey.xcodeproj -scheme VozKey -only-testing:"$only" \

@@ -16,6 +16,7 @@ jq -e '.[0].locked == false' "$status" >/dev/null || { echo "Desbloquea el iPhon
 # The signing keychain from setup-signing-keychain.sh, if set up: lets shells without a GUI session sign.
 secret="$HOME/.config/vozkey/signing-keychain-pass"
 [ -f "$secret" ] && security unlock-keychain -p "$(cat "$secret")" vozkey-signing.keychain-db
+"$root/scripts/build-onnxruntime.sh"
 xcodegen generate -q
 xcodebuild build -project VozKey.xcodeproj -scheme VozKey -destination "platform=iOS,id=$udid" \
   -derivedDataPath build-dev -allowProvisioningUpdates -quiet

@@ -7,6 +7,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root/ios-app"
 sim=${VOZKEY_SIMULATOR_ID:-$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)}
 [ -n "$sim" ] || { echo "Arranca un simulador primero"; exit 1; }
+"$root/scripts/build-onnxruntime.sh"
 xcodegen generate -q
 xcodebuild build -project VozKey.xcodeproj -scheme VozKey -destination "id=$sim" -derivedDataPath build-sim -quiet
 xcrun simctl install "$sim" build-sim/Build/Products/Debug-iphonesimulator/VozKey.app
