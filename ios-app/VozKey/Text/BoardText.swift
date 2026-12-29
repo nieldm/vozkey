@@ -10,11 +10,12 @@ extension VozKeyProtocol.Target {
     /// "icon name", falling back to "Hueco N" (or "USB") when unnamed.
     var label: String { icon.isEmpty ? title : "\(icon) \(title)" }
 
-    /// "Hueco N", "USB" or "Todos" for an id with no record.
+    /// "Hueco N", "USB", "Mac por la red" or "Todos" for an id with no record.
     static func title(_ id: UInt8) -> String {
         switch id {
         case VozKeyProtocol.broadcastTarget: String(localized: "Todos")
         case VozKeyProtocol.usbTarget: "USB"
+        case VozKeyProtocol.networkMacTarget: String(localized: "Mac por la red")
         default: String(localized: "Hueco \(id + 1)")
         }
     }
@@ -30,6 +31,15 @@ extension BoardLinkError: LocalizedError {
         case .noCommand: String(localized: "Falta la característica command")
         case .invalidResponse: String(localized: "Respuesta no válida de la placa")
         case .system(let description): description
+        }
+    }
+}
+
+extension NetworkMacError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .wrongCode: String(localized: "El código no es el que muestra el Mac")
+        case .noAnswer: String(localized: "El Mac no contestó. Comprueba que muestra el código y está en la misma wifi.")
         }
     }
 }

@@ -280,6 +280,7 @@ struct ContentView: View {
         case .ready where runner.polishing: String(localized: "Procesando…")
         case .ready where link.sending: String(localized: "Enviando…")
         case .ready where link.simulated: String(localized: "Placa simulada")
+        case .ready where link.onNetworkMac: String(localized: "Mac por la red")
         case .ready: String(localized: "VozKey conectado")
         }
     }

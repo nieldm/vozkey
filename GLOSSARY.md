@@ -90,8 +90,12 @@ Una placa falsa dentro del iPhone que recibe todo lo que la app enviaría a la p
 _Avoid_: destino de pruebas, modo debug
 
 **Sin placa**:
-Cuando no hay placa, ni la real lista ni la Placa simulada. Lo dictado se copia al portapapeles y queda en el Historial como copiado; lo que teclea o actúa en un Ordenador no se hace y dice que necesita la placa. Cuando la placa se conecta, todo vuelve a ella sin tocar nada.
+Cuando no hay placa, ni la real lista ni la Placa simulada, ni el Mac por la red. Lo dictado se copia al portapapeles y queda en el Historial como copiado; lo que teclea o actúa en un Ordenador no se hace y dice que necesita la placa. Cuando la placa se conecta, todo vuelve a ella sin tocar nada.
 _Avoid_: modo offline, desconectado
+
+**Mac por la red**:
+La app de VozKey del Mac usada como Destino sin placa, por la wifi. Se empareja una vez con un código que muestra el Mac; luego, cuando no hay placa, lo dictado se teclea en ese Mac y se ven sus Apps abiertas y la app en foco. No tiene Mando, ni huecos, ni despertar. Cuando la placa se conecta, todo vuelve a ella.
+_Avoid_: Mac remoto, servidor, modo wifi
 
 **Idioma de la app**:
 El idioma que iOS elige para las etiquetas y explicaciones de VozKey según los idiomas preferidos del sistema.

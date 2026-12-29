@@ -16,3 +16,6 @@
 
 /* Privacy - Face ID Usage Description */
 "NSFaceIDUsageDescription" = "VozKey pide Face ID antes de teclear o mostrar una Credencial del Llavero.";
+
+/* Privacy - Local Network Usage Description */
+"NSLocalNetworkUsageDescription" = "VozKey se conecta a tu Mac para teclear en él sin placa, para hablar con los Agentes y, si lo eliges, con un modelo externo.";

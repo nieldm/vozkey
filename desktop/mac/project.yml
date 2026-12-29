@@ -14,13 +14,21 @@ targets:
   VozKeyMac:
     type: application
     platform: macOS
-    sources: [VozKeyMac]
+    sources:
+      - VozKeyMac
+      # The wire format and the channel of the Mac por la red, shared with the iPhone.
+      - path: ../../ios-app/VozKey/Board/NetworkFrame.swift
+        group: Shared
+      - path: ../../ios-app/VozKey/Board/NetworkChannel.swift
+        group: Shared
     info:
       path: VozKeyMac/Info.plist
       properties:
         CFBundleDisplayName: VozKey
         LSUIElement: true
         NSBluetoothAlwaysUsageDescription: VozKey usa la conexión con la placa para push to talk y para decir qué app está delante.
+        NSLocalNetworkUsageDescription: VozKey recibe por la wifi lo que dictas en el iPhone emparejado, para teclearlo sin placa.
+        NSBonjourServices: [_vozkey._tcp]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey.mac

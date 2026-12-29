@@ -2,3 +2,6 @@
 "NSMicrophoneUsageDescription" = "VozKey listens to your voice to turn it into text on this device.";
 "NSSpeechRecognitionUsageDescription" = "Dictation is processed on this device and never leaves it.";
 "NSFaceIDUsageDescription" = "VozKey asks for Face ID before typing or showing a Credential from the Keyring.";
+
+/* Privacy - Local Network Usage Description */
+"NSLocalNetworkUsageDescription" = "VozKey connects to your Mac to type on it without the board, to talk to Agents and, if you choose, to an external model.";

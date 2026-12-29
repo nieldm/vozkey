@@ -6,7 +6,7 @@ struct SettingsView: View {
     @Bindable var abbreviations: AbbreviationStore
     @Bindable var postProcessor: PostProcessor
     let targets: [VozKeyProtocol.Target]
-    /// For the Placa simulada switch; nil hides it.
+    /// For the Placa simulada switch and «Mac por la red»; nil hides them.
     var link: (any BoardLink)?
     @Bindable var profiles = FocusProfiles.shared
     @Bindable var ptt = PushToTalk.shared
@@ -76,6 +76,16 @@ struct SettingsView: View {
                     PushToTalkView()
                 } label: {
                     LabeledContent { Text(ptt.enabled ? "Sí" : "No") } label: { Label("Push to talk", systemImage: "hand.tap") }
+                }
+                if let mac = link?.networkMac {
+                    NavigationLink {
+                        NetworkMacView(mac: mac)
+                    } label: {
+                        LabeledContent { Text(mac.paired?.name ?? String(localized: "No")) } label: {
+                            Label("Mac por la red", systemImage: "wifi")
+                        }
+                    }
+                    .accessibilityIdentifier("settingsNetworkMac")
                 }
             } header: {
                 Text("Mac y Deck")

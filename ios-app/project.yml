@@ -81,7 +81,8 @@ targets:
         NSFaceIDUsageDescription: VozKey pide Face ID antes de teclear o mostrar una Credencial del Llavero.
         NSBluetoothAlwaysUsageDescription: VozKey envía el texto dictado a la placa por Bluetooth.
         NSSupportsLiveActivities: true
-        NSLocalNetworkUsageDescription: VozKey se conecta a tu Mac para hablar con los Agentes y, si lo eliges, con un modelo externo.
+        NSLocalNetworkUsageDescription: VozKey se conecta a tu Mac para teclear en él sin placa, para hablar con los Agentes y, si lo eliges, con un modelo externo.
+        NSBonjourServices: [_vozkey._tcp]
         # http only for the local network (Ollama, LM Studio) and Tailscale, whose VPN already encrypts it.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

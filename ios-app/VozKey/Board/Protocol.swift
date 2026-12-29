@@ -18,9 +18,11 @@ enum VozKeyProtocol {
     }
 
     static let usbTarget: UInt8 = 0xFE
+    /// The Mac por la red: never a board's target, only the Mac app's own over the network.
+    static let networkMacTarget: UInt8 = 0xFD
 
-    /// One computer: a Bluetooth slot 0-7 or USB, not the broadcast selection.
-    static func isSingleTarget(_ id: UInt8) -> Bool { id < slotCount || id == usbTarget }
+    /// One computer: a Bluetooth slot 0-7, USB or the Mac por la red, not the broadcast selection.
+    static func isSingleTarget(_ id: UInt8) -> Bool { id < slotCount || id == usbTarget || id == networkMacTarget }
     static let broadcastTarget: UInt8 = 0xFF
     static let slotCount: UInt8 = 8
     /// Bluetooth slots the board keeps connected at once; choosing a sleeping one puts the
@@ -108,6 +110,7 @@ enum VozKeyProtocol {
         static let count = Int(VozKeyProtocol.slotCount) + 1
 
         var isUSB: Bool { id == VozKeyProtocol.usbTarget }
+        var isNetworkMac: Bool { id == VozKeyProtocol.networkMacTarget }
 
         /// A paired slot built in place (the Placa simulada).
         init(id: UInt8, connected: Bool, wakeOnly: Bool = false, icon: String, name: String) {

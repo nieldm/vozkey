@@ -4,6 +4,7 @@ extension VozKeyProtocol {
     /// Where a Botón de mando goes: `active`, when it is one computer with the Mando on.
     static func mandoSlot(active: UInt8?, targets: [Target]) throws -> UInt8 {
         guard let active, isSingleTarget(active) else { throw MandoError.noComputer }
+        if active == networkMacTarget { throw MandoError.noBoard }
         if targets.first(where: { $0.id == active })?.mandoOff == true { throw MandoError.mandoOff }
         return active
     }
@@ -17,11 +18,14 @@ extension BoardLink {
 enum MandoError: LocalizedError, Equatable {
     case noComputer
     case mandoOff
+    /// The Mac por la red: the Mando is a device the board shows the computer.
+    case noBoard
 
     var errorDescription: String? {
         switch self {
         case .noComputer: String(localized: "Elige un ordenador para el mando")
         case .mandoOff: String(localized: "El Mando está apagado en este ordenador")
+        case .noBoard: String(localized: "El Mac por la red no tiene Mando: el Mando llega a través de la placa VozKey")
         }
     }
 }

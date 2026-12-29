@@ -10,7 +10,19 @@ struct MandoView: View {
     @State private var sweep: Task<Void, Never>?
 
     var body: some View {
-        if link.hasBoard { mando } else { noBoard }
+        if link.onNetworkMac { networkMac } else if link.hasBoard { mando } else { noBoard }
+    }
+
+    private var networkMac: some View {
+        ContentUnavailableView {
+            Label("Sin Mando por la red", systemImage: "gamecontroller")
+        } description: {
+            Text("El Mac por la red recibe texto, atajos y acciones, pero el Mando es un aparato que solo la placa VozKey puede mostrarle al Ordenador.")
+                .accessibilityIdentifier("mandoNetworkMac")
+        } actions: {
+            Button("Cerrar", systemImage: "xmark") { dismiss() }
+        }
+        .background(theme.palette.background.ignoresSafeArea())
     }
 
     private var noBoard: some View {
