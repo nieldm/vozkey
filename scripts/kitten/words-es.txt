@@ -1,0 +1,97 @@
+# Inputs written for VozKey's Spanish G2P check, one per line; words.py adds them to KittenSpanishWords.json.
+# Lines starting with # are comments. A line is split at spaces into words, or at " | " into phrases when it has one.
+
+# c, z, s
+casa cosa cuna cena cine cesta cielo cerca cocina ciencia acción lección dirección
+zapato zorro zumo azul lápiz lápices pez peces vez veces voz voces luz luces cruz paz
+saber sopa sitio sur mes después análisis tesis isla mismo desde rasgo asno
+# qu, k, cc, ct
+queso quince quitar aquí parque bosque kilo kiosco koala karaoke
+acceso accidente acto efecto doctor octubre técnico práctica objeto
+# g, gu, gü, j
+gato gota gusto goma ganar gente girar general gigante página región
+guerra guiso guía águila seguir llegué
+pingüino cigüeña vergüenza agüero averigüé lingüística paraguas agua
+jamón jefe jirafa joven justo reloj ojo hijo ajo
+# h
+hola hacer hombre ahora prohibir alcohol hueso huevo hielo hierba hiena ahí búho
+# ll, y, ñ
+llave lluvia calle pollo caballo yo ya yema mayo playa rey ley hoy muy hay soy voy estoy
+año niño señor España mañana pequeño sueño cariño
+# r, rr
+rosa ratón rico rubio perro carro tierra arriba enredo honra alrededor Israel subrayar
+pero caro coro para pared amor mar flor tren grande brazo prado crema fresco otro libro
+# b, v, d after pause, nasal, l, vowel
+bien vino banco vaso dedo dama boda nube haber lavar nada todo cada verdad ciudad
+un beso | un vaso | un dedo | un gato | con gusto | el dedo | el gato | el vaso | la boda | la gota | la vaca
+ambos envío hombro hambre andar onda conde caldo falda tilde algo alga
+# x
+examen éxito taxi boxeo extra explicar texto sexto México Texas xilófono
+# ch
+chico coche leche ocho muchacho China
+# n assimilation
+un poco | un mapa | en Barcelona | un fuerte | en Francia | un queso | tengo cinco | banco | ángel | inyección | conmigo
+# diphthongs and hiatus
+aire baile reina peine oigo hoy causa pausa auto euro deuda feudal ciudad cuidado ruido muy
+piano tierra cielo viaje violín bueno cuatro suave antiguo fuego cuota
+río día país maíz oído baúl reúne actúa continúa leí oír
+caos real teatro poeta héroe aéreo cooperar leer creer microondas
+# stress: accent marks, default rules
+café sofá jamás menú camión canción árbol fácil útil lápiz cárcel azúcar
+pájaro música médico teléfono sábado miércoles brújula último práctico rápido
+dígamelo cómpraselo explícaselo
+hablar comer vivir ciudad reloj virtud
+casa mesa libro hablan comen viven examen joven orden margen
+caracteres regímenes especímenes
+# words with secondary stress
+documentación internacional responsabilidad electricidad universidad aproximadamente
+rápidamente fácilmente técnicamente automáticamente
+conversación comunicación organización representante
+# function words
+el la los las un una unos unas lo le les se me te nos os mi tu su mis tus sus
+de del a al en con por para sin sobre entre hasta desde hacia según contra
+y e o u ni que si como cuando donde porque pero aunque mientras
+qué quién cuál cuándo dónde cómo cuánto cuántos
+él ella ellos nosotros vosotros usted ustedes este esta ese esa aquel aquella esto eso
+# verbs
+ser estar tener hacer poder decir ir ver dar saber querer llegar pasar deber poner parecer
+quedar creer hablar llevar dejar seguir encontrar llamar venir pensar salir volver tomar conocer
+vivir sentir tratar mirar contar empezar esperar buscar existir entrar trabajar escribir perder
+producir ocurrir entender pedir recibir recordar terminar permitir aparecer conseguir comenzar
+servir sacar necesitar mantener resultar leer caer cambiar presentar crear abrir considerar oír
+acabar convertir ganar formar traer partir morir aceptar realizar suponer comprender lograr explicar
+preguntar tocar reconocer estudiar alcanzar nacer dirigir correr utilizar pagar ayudar gustar jugar
+escuchar cumplir ofrecer descubrir levantar intentar usar decidir repetir olvidar valer comer mostrar
+ocupar mover continuar suceder fijar referir acercar dedicar aprender comprar subir evitar
+he has ha hemos han hay había era fue fueron soy eres es somos son estoy está están
+tengo tiene tienen hago hace hacen puedo puede pueden digo dice dicen voy va vamos van
+quiero quiere quieren sé sabe sabemos dije dijo hice hizo puse puso tuve tuvo estuve estuvo
+terminé terminó empecé empezó encontré encontró revisé revisó cambié cambió añadí añadió
+# nouns
+tiempo vida día año vez casa parte mundo hombre mujer país forma caso momento lugar persona
+trabajo punto gobierno ciudad problema mano historia agua noche tipo cosa ejemplo palabra
+hora razón grupo nombre idea manera fuerza cabeza padre madre hijo hija familia guerra
+fin calle cuenta orden cuerpo programa mes lado camino pregunta respuesta mensaje llamada
+teclado pantalla teléfono ordenador máquina carpeta archivo proyecto código prueba error fallo
+servidor conexión enlace sesión batería red correo usuario contraseña dictado voz nota
+agente terminal tarea resumen detalle aviso cambio versión rama función variable clase
+# adjectives and adverbs
+bueno malo grande pequeño nuevo viejo primero último mismo otro mucho poco todo cada
+largo corto alto bajo fácil difícil rápido lento claro oscuro listo cansado contento
+siempre nunca también tampoco ya todavía aún antes después luego pronto tarde temprano
+bien mal muy más menos tan tanto casi solo sólo aquí allí ahí acá allá así entonces
+# English words in agent speech
+commit push pull request merge branch build test tests deploy script debug bug log logs
+backend frontend app apps web email chat link online offline update upgrade release
+iPhone iPad Mac Bluetooth Wi-Fi USB GitHub Swift Python JavaScript Xcode TestFlight
+Claude Codex Gemini Spotify YouTube Google Apple OK okay
+# names and places
+Madrid Barcelona Sevilla Valencia Bilbao Zaragoza Málaga Granada Galicia Asturias
+Colombia Argentina Chile Perú Venezuela Cuba Guatemala Uruguay Paraguay Ecuador Bolivia
+Juan José María Luis Carlos Pedro Miguel Javier Isabel Pilar Teresa Dolores Guillermo
+# letters, acronyms, symbols
+a b c d e f g h i j k l m n ñ o p q r s t u v w x y z
+ONU UE EEUU PDF URL API CPU
+# phrases
+buenos días | buenas noches | muchas gracias | por favor | de nada | hasta luego | lo siento | no pasa nada | claro que sí | vale, ya está
+¿cómo estás? | ¡hola! | el agua | un hombre | la hija | los hijos | con él | sin ella | para ti | por mí

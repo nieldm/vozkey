@@ -3500,22 +3500,6 @@
         }
       }
     },
-    "Desde el Mac: hc label %@ voz=%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From the Mac: hc label %1$@ voz=%2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desde el Mac: hc label %1$@ voz=%2$@"
-          }
-        }
-      }
-    },
     "Desenchufado" : {
       "localizations" : {
         "en" : {
@@ -3896,22 +3880,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dime qué quieres hacer después de «VozKey»."
-          }
-        }
-      }
-    },
-    "Dirás «dile al agente %@ …». Vacío: se usa su nombre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You'll say “tell agent %@ …”. Empty: its own name is used."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dirás «dile al agente %@ …». Vacío: se usa su nombre."
           }
         }
       }
@@ -11276,6 +11244,230 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toca el micrófono y habla: lo dictado se copia. Para teclearlo en un Ordenador, enciende la placa; la app se conecta sola."
+          }
+        }
+      }
+    },
+    "Unos 19,5 MB. Habla en español en el iPhone, sin conexión." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About 19.5 MB. Speaks Spanish on the iPhone, offline."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos 19,5 MB. Habla en español en el iPhone, sin conexión."
+          }
+        }
+      }
+    },
+    "El modelo no está descargado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model is not downloaded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo no está descargado"
+          }
+        }
+      }
+    },
+    "Voz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz"
+          }
+        }
+      }
+    },
+    "Del sistema" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del sistema"
+          }
+        }
+      }
+    },
+    "Kitten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitten"
+          }
+        }
+      }
+    },
+    "Licencias" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licenses"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licencias"
+          }
+        }
+      }
+    },
+    "Kitten habla en español, en el iPhone y sin conexión. En otro idioma, o sin el modelo, habla la voz del sistema." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitten speaks Spanish, on the iPhone and offline. In another language, or without the model, the system voice speaks."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitten habla en español, en el iPhone y sin conexión. En otro idioma, o sin el modelo, habla la voz del sistema."
+          }
+        }
+      }
+    },
+    "Kitten no pudo hablar: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitten could not speak: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitten no pudo hablar: %@"
+          }
+        }
+      }
+    },
+    "Voz de Kitten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitten voice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz de Kitten"
+          }
+        }
+      }
+    },
+    "Femenina %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Female %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Femenina %lld"
+          }
+        }
+      }
+    },
+    "Masculina %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Male %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masculina %lld"
+          }
+        }
+      }
+    },
+    "Automática" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automática"
+          }
+        }
+      }
+    },
+    "Desde el Mac: hc label %@ voz=%@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the Mac: hc label %1$@ voz=%2$@%3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde el Mac: hc label %@ voz=%@%@"
+          }
+        }
+      }
+    },
+    "Dirás «dile al agente %@ …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You'll say “tell agent %@ …”. Empty: its own name is used. Its answers sound in its voice; with “Automatic”, its name's if it is one VozKey gives, else the one in “Spoken reply”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirás «dile al agente %@ …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada»."
           }
         }
       }

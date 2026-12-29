@@ -121,16 +121,20 @@ nonisolated enum HubFiles {
         let size: Int64?
     }
 
-    static func download(repo: String, into folder: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
-        let list = URL(string: "https://huggingface.co/api/models/\(repo)/tree/main")!
+    /// The files of `repo` at `revision` (all but the hidden ones, or only those named in `only`) into `folder`.
+    static func download(repo: String, revision: String = "main", only: Set<String>? = nil, into folder: URL,
+                         progress: @escaping @Sendable (Double) -> Void) async throws {
+        let list = URL(string: "https://huggingface.co/api/models/\(repo)/tree/\(revision)")!
         let (data, _) = try await URLSession.shared.data(from: list)
-        let files = try JSONDecoder().decode([Entry].self, from: data).filter { $0.type == "file" && !$0.path.hasPrefix(".") }
+        let files = try JSONDecoder().decode([Entry].self, from: data)
+            .filter { $0.type == "file" && !$0.path.hasPrefix(".") && only?.contains($0.path) != false }
+        if let only, Set(files.map(\.path)) != only { throw URLError(.fileDoesNotExist) }
         let total = max(files.reduce(Int64(0)) { $0 + ($1.size ?? 0) }, 1)
         var done: Int64 = 0
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for file in files {
             try Task.checkCancellation()
-            let remote = URL(string: "https://huggingface.co/\(repo)/resolve/main/\(file.path)")!
+            let remote = URL(string: "https://huggingface.co/\(repo)/resolve/\(revision)/\(file.path)")!
             let before = done
             let watcher = ByteProgress { written in progress(Double(before + written) / Double(total)) }
             let (temporary, response) = try await URLSession.shared.download(from: remote, delegate: watcher)

@@ -15,6 +15,10 @@ struct VozKeyApp: App {
                 // One after the other: compiling Parakeet for the Neural Engine takes a lot of memory,
                 // and with the polish model loading beside it iOS ends the app.
                 .task(id: "\(DictationSettings.shared.model)|\(PostProcessor.shared.model)") {
+                    #if DEBUG
+                    // Measured alone: no other model loads beside it.
+                    if KittenBench.requested { return await KittenBench.run() }
+                    #endif
                     await dictation.preload()
                     await PostProcessor.shared.preload()
                 }
@@ -22,6 +26,7 @@ struct VozKeyApp: App {
                     Task {
                         await LocalModels.shared.unloadAll()
                         await PolishModels.shared.unloadAll()
+                        await KittenModels.shared.unload()
                     }
                 }
         }

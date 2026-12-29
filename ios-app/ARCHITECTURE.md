@@ -40,7 +40,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 
 ```
 VozKey/
-  Info.plist, Assets.xcassets, Fonts/   stay at the root (project.yml points at Info.plist)
+  Info.plist, Assets.xcassets, Fonts/, THIRD_PARTY_NOTICES.txt   stay at the root (project.yml points at Info.plist)
   App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it)
   Board/       Protocol, BoardLink (BoardSender, BoardLink, BoardLinkState, BoardLinkError), VozKeyLink, SlotCache (each board's huecos, to show offline and restore), ClientData, PushToTalk (the trigger, not its settings view),
                WaitUntil (waits for a condition over `@Observable` state: wakes with its change, its deadline or its Task's cancellation, never polls),
@@ -48,9 +48,10 @@ VozKey/
   Design/      Theme, ScreenLayout (what each size shows: the panel beside the dictation, the Mando turned, the Llamada split)
   Storage/     SettingsStorage (StorageKey, UserDefaultsStorage, InMemoryStorage), SecretStore (Keychain), AppendLog, VozKeyBackup
   Dictation/   Dictation, SendPause (the pause that sends in a Llamada), DictationActivity, VoiceCommand, CommandLexicon (command words per language), CommandRunner*, PostProcessor, ExternalModel (a server with the OpenAI chat API, as a Pulir model),
-               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers),
+               Abbreviations, History, HistoryView, CorrectionSheet, TranscriptView*, Speaker (spoken answers: the protocol, the audio session, the system voice and its voice of each gender), VoiceRouter (the app's Speaker: Kitten or the system voice for each answer, and Kitten's voice for a PluginVoice), VoiceSettings (which voice, chosen in «Respuesta hablada»), ONNXSession (a model in ONNX Runtime, for Kitten),
                Ayudante («VozKey, …»: trigger, AyudanteModel over the Pulir model, reply parsing, confirm/cancel), AyudanteCatalog (what is enabled, as the prompt's list), AyudanteCard (Ejecutar / Cancelar, and the steps of a request in course),
                Ayudante+Tools (a request with Herramientas: time, memory, confirming), AyudanteCall (the Llamada with VozKey: one request at a time, answers read), AyudanteRun (runs the calls: limit, order, failures), AyudanteToolbox (the app's Herramientas), AyudanteToolModel (tool calls for Foundation Models and for an ExternalModel)
+               SpanishG2P (text → the phonemes of Kitten TTS, as kittenml gets them from espeak-ng: SpanishPhrase, SpanishWord, SpanishSpelling, SpanishNumbers, SpanishLexicon), KittenTokenizer (those phonemes → the model's chunks, ids and voice row), KittenVoicePack (`voices_es.npz`), KittenSynthesizer (text → 24 kHz audio, as kittenml), KittenModel (the download at a fixed revision, and the loaded model), KittenSpeaker (says an answer sentence by sentence with AVAudioEngine)
   Shortcuts/   Shortcuts (Paso, Shortcut, ShortcutStore), ShortcutRunner (an Atajo's Pasos, on CommandRunner),
                ShortcutsView, ShortcutEditor*, PasosEditor (the list of Pasos)
   Pad/         Pad (PadButton, PadPage, PadStore, PadRunner), PadView, OpenAppsView*, AppsRefresh (asking for the app list),
@@ -60,17 +61,18 @@ VozKey/
                MandoView (the whole Mando on screen)
   Targets/     TargetsView (the list), TargetSwitch (choosing the active one), TargetEditor (one target's settings), StatusCard, ActiveTargetDisplay*, FocusProfiles,
                VoiceTargetList (the huecos Siri can name)
-  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext), PluginCall (HoldsCalls, PluginCall, «colgar»), AppTool (a Herramienta, and OffersTools for a plugin's own), PluginRegistry (and PluginStore),
-               PluginSettingsView (ProvidesSettings), SpokenReplyPlugin and SpokenReplyView («Respuesta hablada»),
+  Plugins/     Plugin (VozKeyPlugin, capabilities, PluginContext, PluginVoice: an Agente's voice in no engine's terms), PluginCall (HoldsCalls, PluginCall, «colgar»), AppTool (a Herramienta, and OffersTools for a plugin's own), PluginRegistry (and PluginStore),
+               PluginSettingsView (ProvidesSettings), SpokenReplyPlugin («Respuesta hablada»; its settings view is in Settings/, since the voice is the app's),
                SpotifyPlugin, SpotifyAuth (PKCE, tokens, SpotifyHTTP), SpotifyAPI (Web API requests), SpotifyView («Spotify»),
                DemoPlugin, DemoPluginView (Debug only, for the Maestro flow),
                Hc/ (the «hc» plugin: HcPlugin, HcPlugin+Call (the Llamada with one Agente: summary, «más detalle», «llamar a …»), HcPlugin+Settings (the settings actions and their states), HcActions (HcProblem: errors in plain words,
-               HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
+               HcActionState, HcConnection), HcPluginView (status card and Agentes), HcAgentSheet («Nombre para la voz» and «Voz»), HcConnectionView («Conexión»), HcClient (JSON-RPC over an HcLineStream), HcTypes (from `hc schema`),
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers), HcBrief (a new Agente's first message, ordered by the Pulir model through `PluginContext.prepare`), HcDemoCore (Debug only: a fake core for the Maestro flow, `-VozKeyHcDemo`))
   Credentials/ Credentials (Credential, CredentialPart: what each send types, CredentialStore: the Llavero, all in the Keychain),
                CredentialRunner (Face ID, then types on the active Ordenador with chat mode off; never the Historial), LlaveroView, CredentialEditor
   Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; BackupView (export and import `.vozkey`); PluginsView;
+               SpokenReplyView (the settings of «Respuesta hablada»: the voice, Kitten's model and voice, «Licencias»);
                PluginPhrasesView (a plugin's «Frases de voz»), PhrasesEditor (the phrases of a built-in or plugin command)
 Shared/        what the Live Activity extension also compiles: DictationActivityAttributes, DictateIntent (Siri and the control:
                DictateRequest, TargetEntity and its query, VoiceTargets in the App Group; see docs/siri.md)

@@ -43,6 +43,11 @@ struct HcTerminal: Decodable, Equatable {
 
     /// The name the user gave it for the voice: the label «voz» (`hc label t7 voz=tests`).
     var voiceName: String? { labels["voz"].flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } }
+    /// The voice the user chose for it in its sheet: the label «timbre» (`hc label t7 timbre=male-1`). Nil: Automática.
+    var timbre: PluginVoice? { labels["timbre"].flatMap(PluginVoice.init(rawValue:)) }
+    /// The voice its own words are said in: the chosen one, else its name's when it is one VozKey gives
+    /// (`HcNewAgent.voices`); nil, the voice of «Respuesta hablada».
+    var voice: PluginVoice? { timbre ?? HcNewAgent.voice(of: spokenName) }
     /// Herdr's place for it: «vozkey / tab 2».
     var place: String? { labels["where"] }
     /// The tab's own name in Herdr's place: «Pablito» in «lets-vr-vibe-unity / Pablito». Nil for a
@@ -131,9 +136,9 @@ enum HcParams {
         var terminal: String
         var labels: [String: String]
 
-        /// Sets «voz» to `name`, or removes it when `name` is blank.
-        static func voice(_ terminal: String, _ name: String) -> Label {
-            Label(terminal: terminal, labels: ["voz": name.trimmingCharacters(in: .whitespaces)])
+        /// Sets «voz» to `name` and «timbre» to `timbre`, or removes each when blank or nil.
+        static func voice(_ terminal: String, _ name: String, timbre: PluginVoice?) -> Label {
+            Label(terminal: terminal, labels: ["voz": name.trimmingCharacters(in: .whitespaces), "timbre": timbre?.rawValue ?? ""])
         }
     }
     struct Read: Encodable {

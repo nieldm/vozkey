@@ -5,6 +5,7 @@ App SwiftUI (iOS 27, Swift 6) que dicta, aplica comandos, atajos, abreviaturas y
 ## Compilar
 
 ```sh
+../scripts/build-onnxruntime.sh  # ONNX Runtime para iOS, una vez (~15 min); lo enlaza en Vendor/
 xcodegen generate           # genera VozKey.xcodeproj a partir de project.yml
 open VozKey.xcodeproj       # o: xcodebuild -scheme VozKey -destination 'platform=iOS,id=<UDID>' build
 ```

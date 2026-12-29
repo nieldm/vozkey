@@ -173,7 +173,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     }
 
     private func run(_ action: PluginActionID, terminal: String, text: String) async throws {
-        let name = terminals.first { $0.address == terminal }?.spokenName ?? terminal
+        let found = terminals.first { $0.address == terminal }
+        let name = found?.spokenName ?? terminal
         switch action {
         case Self.send:
             let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: terminal, text: text))
@@ -186,18 +187,14 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         case Self.read:
             let result: HcRead = try await client().call("terminal.read", HcParams.Read(terminal: terminal))
             let text = HcSpeech.lastAnswer(result.text)
-            await answer(text.isEmpty ? (english ? "\(name) has said nothing" : "\(name) no ha dicho nada") : text)
+            if text.isEmpty { return await answer(english ? "\(name) has said nothing" : "\(name) no ha dicho nada") }
+            await answer(text, voice: found?.voice)
         case Self.list:
             let result: HcList = try await client().call("terminal.list", HcParams.Empty())
             terminals = result.terminals
             await answer(HcSpeech.agentList(result.terminals, core: core, english: english))
         default: break
         }
-    }
-
-    func answer(_ text: String) async {
-        context?.show(text)
-        await context?.speak(text)
     }
 
     /// The connection for calls, opened and greeted with `hello` on first use.
@@ -313,5 +310,13 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
             throw HcError.hostKeyChanged
         }
         return stream
+    }
+}
+
+extension HcPlugin {
+    /// Shows and says `text`: in `voice` when they are an Agente's own words, else in the voice of «Respuesta hablada».
+    func answer(_ text: String, voice: PluginVoice? = nil) async {
+        context?.show(text)
+        await context?.speak(text, voice: voice)
     }
 }

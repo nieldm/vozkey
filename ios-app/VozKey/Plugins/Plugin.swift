@@ -88,6 +88,42 @@ protocol ProvidesPadActions: HandlesActions {
     var padActions: [PluginPadAction] { get }
 }
 
+/// A voice a plugin asks for, in no engine's terms: an Agente's, by its name. Each engine says it in one of its own
+/// voices of that gender, and `variant` picks which, so two Agentes of one gender may sound apart.
+nonisolated struct PluginVoice: Hashable, Sendable, Identifiable, RawRepresentable {
+    enum Gender: String, Sendable { case female, male }
+    let gender: Gender
+    /// 0 or 1: each engine has two voices of each gender, or takes it modulo the ones it has.
+    let variant: Int
+
+    static func female(_ variant: Int) -> PluginVoice { PluginVoice(gender: .female, variant: variant) }
+    static func male(_ variant: Int) -> PluginVoice { PluginVoice(gender: .male, variant: variant) }
+    /// The four a picker offers.
+    static let all = [female(0), female(1), male(0), male(1)]
+
+    init(gender: Gender, variant: Int) {
+        self.gender = gender
+        self.variant = variant
+    }
+
+    /// «female-0», as a plugin saves it.
+    var rawValue: String { "\(gender.rawValue)-\(variant)" }
+    init?(rawValue: String) {
+        let parts = rawValue.split(separator: "-")
+        guard parts.count == 2, let gender = Gender(rawValue: String(parts[0])), let variant = Int(parts[1]), variant >= 0 else { return nil }
+        self.init(gender: gender, variant: variant)
+    }
+
+    var id: String { rawValue }
+    /// Its name in no engine: «Femenina 1».
+    var name: String {
+        switch gender {
+        case .female: String(localized: "Femenina \(variant + 1)")
+        case .male: String(localized: "Masculina \(variant + 1)")
+        }
+    }
+}
+
 /// What a plugin may do outside itself: type, speak and show, and keep its own settings and
 /// secrets. Each output goes to what the app wired in `PluginRegistry.outputs` at the time of the call.
 struct PluginContext {
@@ -99,11 +135,14 @@ struct PluginContext {
 
     /// Types `text` on the active target as written.
     func type(_ text: String) async throws { try await outputs().type(text) }
-    /// Says `text` aloud in the voice of the dictation language, at `rate` (1 is the normal pace).
+    /// Says `text` aloud in the voice of the dictation language, at `rate` (1 is the normal pace): in `voice` when
+    /// the words are someone's own (an Agente's), else in the voice of «Respuesta hablada».
     /// Dictation stops first. It returns once the voice starts, not when it ends.
-    func speak(_ text: String, rate: Double = 1) async { await outputs().speak(text, rate) }
+    func speak(_ text: String, rate: Double = 1, voice: PluginVoice? = nil) async { await outputs().speak(text, rate, voice) }
     /// In a Llamada: says `text` like `speak`, waits until it is said, then listens again.
-    func reply(_ text: String) async { await outputs().reply(text) }
+    func reply(_ text: String, voice: PluginVoice? = nil) async { await outputs().reply(text, voice) }
+    /// What the app's voice calls `voice` now: «Sofia» with Kitten, «Femenina 1» with the system voice.
+    func voiceName(_ voice: PluginVoice) -> String { outputs().voiceName(voice) }
     /// Starts listening, as the mic button does, if it is not already.
     func listen() async { await outputs().listen() }
     /// A long text in one or two spoken sentences, by the Pulir model; nil when it cannot.
@@ -124,12 +163,13 @@ struct PluginContext {
 /// screen wires it, outputs go nowhere and there is nothing to read.
 struct PluginOutputs {
     var type: (String) async throws -> Void = { _ in }
-    var speak: (String, Double) async -> Void = { _, _ in }
+    var speak: (String, Double, PluginVoice?) async -> Void = { _, _, _ in }
     var show: (String) -> Void = { _ in }
     var locale: () -> Locale = { .current }
     var lastDictation: () -> String? = { nil }
     var huecoNames: () -> [String] = { [] }
-    var reply: (String) async -> Void = { _ in }
+    var reply: (String, PluginVoice?) async -> Void = { _, _ in }
+    var voiceName: (PluginVoice) -> String = \.name
     var listen: () async -> Void = {}
     var summarize: (String) async -> String? = { _ in nil }
     var prepare: (String, String) async -> String? = { _, _ in nil }
