@@ -25,11 +25,16 @@ clone() {
     --recurse-submodules --shallow-submodules https://github.com/microsoft/onnxruntime.git "$src"
 }
 
+# The Spanish model at the revision the app downloads (KittenVoiceModel), for the operators and for the tests.
+revision=0843ae614780b04e4260c91b601e374c4b81250d
+model=$cache/kitten-model/kitten_tts_2_nano_es.onnx
+for file in kitten_tts_2_nano_es.onnx voices_es.npz vocab.json; do
+  [ -f "$cache/kitten-model/$file" ] || curl -fsSL --create-dirs -o "$cache/kitten-model/$file" \
+    "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/$revision/$file"
+done
+
 if [ ! -f "$config" ]; then
   clone
-  model=$cache/kitten-model/kitten_tts_2_nano_es.onnx
-  [ -f "$model" ] || curl -fsSL --create-dirs -o "$model" \
-    https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/main/kitten_tts_2_nano_es.onnx
   $python --with "onnxruntime==$version" --with onnx python -I "$here/make-ops-config.py" "$src" "$config" "$model"
 fi
 
