@@ -52,9 +52,15 @@ enum KittenBench {
 
         await KittenModels.shared.unload()
         let beforeLoad = Memory.footprint()
+        // Memory while answers are said as the app says them, a sentence at a time; the whole texts of `rtf` after it.
+        let speaking = Memory.Peak()
         let cold = try await firstAudio(of: KittenBenchCorpus.text("aviso-mateo-termino"), speaker: speaker, voice: voice, probe: probe)
         let afterLoad = Memory.footprint()
         logger.notice("bench: primer audio frío \(cold, privacy: .public) ms")
+        await KittenModels.shared.unload()
+        await KittenModels.shared.preload(folder: folder)
+        let preloaded = try await firstAudio(of: KittenBenchCorpus.text("aviso-mateo-termino"), speaker: speaker, voice: voice, probe: probe)
+        logger.notice("bench: primer audio precargado \(preloaded, privacy: .public) ms")
 
         var warm: [Double] = []
         for _ in 0..<rounds {
@@ -63,13 +69,14 @@ enum KittenBench {
             }
         }
 
-        logger.notice("bench: tibio hecho, RTF")
+        logger.notice("bench: huecos")
+        let gaps = try await allGaps(speaker: speaker, voice: voice, probe: probe)
+        let peakSpeaking = await speaking.stop()
+
+        logger.notice("bench: RTF")
         let rtf = try await realTimeFactors(voice: voice, folder: folder)
         let peakDuringCorpus = max(rtf.cases.map(\.peakMB).max() ?? 0, afterLoad)
         let synthesisOfSentences = sentences.compactMap { id in rtf.cases.first { $0.id == id }?.synthesisMs }
-
-        logger.notice("bench: huecos")
-        let gaps = try await allGaps(speaker: speaker, voice: voice, probe: probe)
 
         await KittenModels.shared.unload()
         try await Task.sleep(for: .milliseconds(500))
@@ -88,13 +95,13 @@ enum KittenBench {
             device: await Device.report(thermalStart: thermalStart, threadsAdded: threadsAdded),
             model: .init(name: KittenVoiceModel.nano.rawValue, revision: KittenVoiceModel.revision, voice: voice.rawValue,
                          downloadedThisRun: download != nil, downloadSeconds: download ?? 0),
-            firstAudio: .init(coldMs: cold, loadMs: loadMs, warm: .init(warm), warmRuns: warm.count,
+            firstAudio: .init(coldMs: cold, preloadedMs: preloaded, loadMs: loadMs, warm: .init(warm), warmRuns: warm.count,
                               synthesisOfSentences: .init(synthesisOfSentences)),
             rtf: rtf,
             gaps: gaps,
-            memory: .init(beforeLoadMB: beforeLoad, afterLoadMB: afterLoad, peakDuringCorpusMB: peakDuringCorpus,
-                          afterReleaseMB: afterRelease, lifetimePeakMB: Memory.lifetimePeak(),
-                          extraMB: peakDuringCorpus - beforeLoad),
+            memory: .init(beforeLoadMB: beforeLoad, afterLoadMB: afterLoad, peakSpeakingMB: peakSpeaking,
+                          peakDuringCorpusMB: peakDuringCorpus, afterReleaseMB: afterRelease, lifetimePeakMB: Memory.lifetimePeak(),
+                          extraMB: peakSpeaking - beforeLoad),
             systemVoice: system)
     }
 
@@ -198,18 +205,28 @@ enum KittenBench {
         let started = OSAllocatedUnfairLock<(UInt64, String?)?>(initialState: nil)
         SystemSpeaker.onStart = { uptime, voice in started.withLock { $0 = $0 ?? (uptime, voice) } }
         defer { SystemSpeaker.onStart = nil }
-        var times: [Double] = []
         var voice: String?
-        for id in [sentences[0]] + Array(repeating: sentences, count: rounds).joined() {
+        func time(_ id: String) async -> Double? {
             started.withLock { $0 = nil }
             let start = DispatchTime.now().uptimeNanoseconds
             await speaker.speakToEnd(KittenBenchCorpus.text(id), rate: 1, voice: nil)
-            logger.notice("bench: sistema \(id, privacy: .public)")
-            guard let (uptime, identifier) = started.withLock({ $0 }) else { continue }
+            guard let (uptime, identifier) = started.withLock({ $0 }) else { return nil }
             voice = identifier
-            times.append(Double(uptime - start) / 1e6)
+            return Double(uptime - start) / 1e6
         }
-        return .init(voice: voice ?? "", coldMs: times.first ?? 0, warm: .init(Array(times.dropFirst())), warmRuns: max(0, times.count - 1))
+        var times: [Double] = []
+        for id in [sentences[0]] + Array(repeating: sentences, count: rounds).joined() {
+            if let ms = await time(id) { times.append(ms) }
+        }
+        logger.notice("bench: sistema seguidas \(times, privacy: .public)")
+        var spaced: [Double] = []
+        for id in sentences {
+            try? await Task.sleep(for: .milliseconds(1500))
+            if let ms = await time(id) { spaced.append(ms) }
+        }
+        logger.notice("bench: sistema con pausa \(spaced, privacy: .public)")
+        return .init(voice: voice ?? "", coldMs: times.first ?? 0, warm: .init(Array(times.dropFirst())), warmRuns: max(0, times.count - 1),
+                     spaced: .init(spaced))
     }
 
     /// The buffers `KittenPlayback` scheduled since `reset`.
