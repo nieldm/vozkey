@@ -24,8 +24,8 @@ nonisolated enum KittenVoiceModel: String, DownloadableModel {
     static func unload(_ model: Self) async { await KittenModels.shared.unload() }
 }
 
-/// Keeps Kitten loaded once it has spoken, so the next answer starts at once. It loads on the first one and lets
-/// go when the model is deleted, when the voice goes back to the system's and on a memory warning; not in the
+/// Keeps Kitten loaded, so an answer starts at once. It loads when Kitten becomes the voice that would speak
+/// (`preload`), or else with the first answer, and lets go when the model is deleted, when the voice goes back to the system's and on a memory warning; not in the
 /// background, where the app may still speak. It synthesizes off the main thread, one piece at a time.
 actor KittenModels {
     static let shared = KittenModels()
@@ -42,6 +42,12 @@ actor KittenModels {
             loaded = (folder, synthesizer)
         }
         return try synthesizer.audio(of: text, voice: voice, speed: speed, keepStart: keepStart).samples
+    }
+
+    /// Loads the model in `folder` and says a word with it, so the first answer finds ONNX Runtime warm.
+    func preload(folder: URL) {
+        guard loaded?.folder != folder else { return }
+        _ = try? samples(of: "Hola.", voice: .sofia, speed: 1, keepStart: true, folder: folder)
     }
 
     func unload() { loaded = nil }

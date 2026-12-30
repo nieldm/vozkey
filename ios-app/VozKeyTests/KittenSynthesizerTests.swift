@@ -3,10 +3,24 @@ import Testing
 @testable import VozKey
 
 /// Kitten speaks as kittenml does: for every reference sentence, the frames per token and the length of the audio
-/// that scripts/kitten/reference.py recorded (voice Sofia, speed 1).
+/// that scripts/kitten/reference.py recorded (voice Sofia, speed 1). The weights are dequantized on load
+/// (`session.disable_quant_qdq`), so the sums run in another order and a token may round to one frame more or less.
 /// The model files come from the Mac's cache (scripts/build-onnxruntime.sh downloads them).
 struct KittenSynthesizerTests {
     private final class Token {}
+    /// Samples per duration frame.
+    private static let frame = 600
+
+    /// The most frames a token's duration is off by, or nil when the chunks or their tokens are not as many.
+    private static func framesOff(_ got: [[Int64]], _ want: [[Int64]]) -> Int64? {
+        guard got.count == want.count else { return nil }
+        var most: Int64 = 0
+        for (chunk, expected) in zip(got, want) {
+            guard chunk.count == expected.count else { return nil }
+            for (one, other) in zip(chunk, expected) { most = max(most, abs(one - other)) }
+        }
+        return most
+    }
 
     nonisolated static let folder = ProcessInfo.processInfo.environment["SIMULATOR_HOST_HOME"]
         .map { URL(filePath: $0).appending(path: "Library/Caches/vozkey/kitten-model") }
@@ -44,9 +58,11 @@ struct KittenSynthesizerTests {
             let start = ContinuousClock.now
             let audio = try synthesizer.audio(of: item.text, voice: voice, speed: reference.speed)
             seconds.append((ContinuousClock.now - start) / .seconds(1))
-            if audio.durations != item.chunks.map(\.durations) || audio.samples.count != item.samples {
+            let expected = item.chunks.map(\.durations)
+            let off = Self.framesOff(audio.durations, expected)
+            if (off ?? 2) > 1 || abs(audio.samples.count - item.samples) > Self.frame * expected.count {
                 differences.append("\(item.id): \(audio.samples.count) samples (kittenml \(item.samples)), "
-                    + "durations \(audio.durations == item.chunks.map(\.durations) ? "same" : "differ")")
+                    + (off.map { "a token \($0) frames off" } ?? "another count of tokens"))
             }
             #expect(audio.samples.allSatisfy { abs($0) <= 1 })
         }

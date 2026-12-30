@@ -18,8 +18,9 @@ protocol KittenSpeaking: AnyObject {
 /// Kitten on the iPhone: the model loads with the first answer, and each answer is said sentence by sentence,
 /// the next one synthesized while the one before plays, with no gap between them but kittenml's 0.15 s.
 final class KittenSpeaker: KittenSpeaking {
-    /// A first sentence longer than this is cut at its first comma or pause, so the voice starts sooner.
-    static let longFirstSentence = 80
+    /// A first sentence longer than this is cut at its first comma or pause, so the voice starts sooner: on the
+    /// iPhone Kitten takes about 36 ms plus 65 ms per second of audio, and 40 characters are about 3 s.
+    static let longFirstSentence = 40
     private let folder: () -> URL?
     private var playback: KittenPlayback?
 
@@ -36,9 +37,11 @@ final class KittenSpeaker: KittenSpeaking {
         defer { if self.playback === playback { self.playback = nil } }
         var said = 0
         do {
+            // The engine starts while the first piece is synthesized, not after it.
+            async let started: Void = playback.start()
             for (index, piece) in pieces.enumerated() where !Task.isCancelled && !playback.stopped {
                 let samples = try await KittenModels.shared.samples(of: piece, voice: voice, speed: speed, keepStart: index == 0, folder: folder)
-                if said == 0 { try await playback.start() }
+                if said == 0 { try await started }
                 playback.schedule(said == 0 ? samples : Array(repeating: 0, count: KittenSynthesizer.gap) + samples)
                 said = index + 1
             }

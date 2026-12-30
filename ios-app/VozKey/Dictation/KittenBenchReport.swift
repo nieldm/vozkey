@@ -32,7 +32,10 @@ nonisolated struct KittenBenchReport: Codable, Sendable {
 
     /// From `KittenSpeaker.say` to the first buffer on the player; cold loads the model first.
     struct FirstAudio: Codable, Sendable {
+        /// The first answer with no model loaded: one chosen Kitten and spoke before `preloadKitten` was done.
         let coldMs: Double
+        /// The first answer after `KittenModels.preload`, as when the app opens with Kitten as the voice.
+        let preloadedMs: Double
         /// `KittenSynthesizer(folder:)` alone, measured at the end, with the files in the page cache.
         let loadMs: Double
         let warm: KittenBenchStats
@@ -81,10 +84,13 @@ nonisolated struct KittenBenchReport: Codable, Sendable {
     struct Memory: Codable, Sendable {
         let beforeLoadMB: Double
         let afterLoadMB: Double
+        /// While answers are said as the app says them, a sentence at a time: the first audios and `gaps`.
+        let peakSpeakingMB: Double
+        /// While `rtf` synthesizes whole texts (up to 350 phonemes at once), which the app never does.
         let peakDuringCorpusMB: Double
         let afterReleaseMB: Double
         let lifetimePeakMB: Double
-        /// Peak during the corpus minus before the load.
+        /// `peakSpeakingMB` minus before the load.
         let extraMB: Double
     }
 
@@ -94,6 +100,8 @@ nonisolated struct KittenBenchReport: Codable, Sendable {
         let coldMs: Double
         let warm: KittenBenchStats
         let warmRuns: Int
+        /// The same sentences with 1.5 s between one's end and the next, as answers come in use.
+        let spaced: KittenBenchStats
     }
 
     let runID: String
@@ -112,7 +120,7 @@ nonisolated struct KittenBenchReport: Codable, Sendable {
     var summary: String {
         let parts = [
             "Kitten bench \(device.model) iOS \(device.systemVersion)",
-            "primer audio frío \(Int(firstAudio.coldMs)) ms, tibio p50 \(Int(firstAudio.warm.median)) ms",
+            "primer audio frío \(Int(firstAudio.coldMs)) ms, precargado \(Int(firstAudio.preloadedMs)) ms, tibio p50 \(Int(firstAudio.warm.median)) ms",
             "RTF p50 \(rtf.stats.median.formatted(Self.ratio)) máx \(rtf.stats.max.formatted(Self.ratio))",
             "huecos \(gaps.count) (peor \(Int(gaps.worstMs)) ms)",
             "memoria extra \(Int(memory.extraMB)) MB",

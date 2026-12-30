@@ -38,6 +38,15 @@ final class VoiceRouter: Speaker {
         return voice.map(KittenVoice.init) ?? settings.kittenVoice
     }
 
+    /// Kitten would say the next answer: the app keeps its model loaded (`preloadKitten`).
+    var kittenSpeaks: Bool { kittenVoice(for: nil) != nil }
+
+    /// Loads Kitten when it would say the next answer, so the first one does not wait for the model.
+    func preloadKitten() async {
+        guard kittenSpeaks, let folder = Libraries.kitten.folder(for: .nano) else { return }
+        await KittenModels.shared.preload(folder: folder)
+    }
+
     /// Kitten's name for `voice` when Kitten would say it, else the system's «Femenina 1».
     func name(of voice: PluginVoice) -> String { kittenVoice(for: voice)?.name ?? voice.name }
 

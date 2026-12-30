@@ -98,6 +98,9 @@ struct VoiceRouterTests {
             "Mateo terminó la tarea que le pediste,", "revisó los tests y dejó el commit listo para que lo mires.", "¿Algo más?",
         ])
         #expect(KittenSpeaker.pieces(of: "Hola, Pedro. Son las dos.") == ["Hola, Pedro.", "Son las dos."])
+        #expect(KittenSpeaker.pieces(of: "Hice el commit y el push a main; los tests pasan.") == [
+            "Hice el commit y el push a main;", "los tests pasan.",
+        ])
         #expect(KittenSpeaker.pieces(of: String(repeating: "palabra ", count: 20)) == [String(repeating: "palabra ", count: 20)])
         #expect(KittenSpeaker.pieces(of: "  ").isEmpty)
     }

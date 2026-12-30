@@ -32,6 +32,11 @@ nonisolated final class ONNXSession {
             var options: OpaquePointer?
             try Self.check(api, api.pointee.CreateSessionOptions(&options))
             defer { api.pointee.ReleaseSessionOptions(options) }
+            // Without the arena each run gives its memory back: with it the iPhone kept Kitten's peak (some 300 MB).
+            try Self.check(api, api.pointee.DisableCpuMemArena(options))
+            // No QDQ graph rewrites, so the int8 weights are dequantized on load: on the iPhone Kitten synthesizes
+            // about a quarter faster (RTF 0.076 → 0.058), and a token may round to one frame off kittenml.
+            try Self.check(api, api.pointee.AddSessionConfigEntry(options, "session.disable_quant_qdq", "1"))
             var session: OpaquePointer?
             try Self.check(api, model.path.withCString { api.pointee.CreateSession(env, $0, options, &session) })
             guard let session else { throw ONNXError(description: "ONNX Runtime no creó la sesión") }
