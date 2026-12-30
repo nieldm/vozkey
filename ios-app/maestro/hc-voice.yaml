@@ -12,6 +12,12 @@ appId: com.nieldm.vozkey
       -VozKeyHcDemo: "YES"
 - extendedWaitUntil:
     visible:
+      id: chatsButton
+    timeout: 10000
+- tapOn:
+    id: chatsButton
+- extendedWaitUntil:
+    visible:
       id: hireButton
     timeout: 10000
 - tapOn:
@@ -24,6 +30,9 @@ appId: com.nieldm.vozkey
     timeout: 10000
 - tapOn:
     id: callHangUp
+# Hanging up leaves the new Agente's chat, inside «Llamadas»: back to the main screen.
+- runFlow: back.yaml
+- runFlow: back.yaml
 - tapOn:
     id: menuButton
 - tapOn: "Ajustes"

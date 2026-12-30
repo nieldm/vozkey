@@ -1,5 +1,6 @@
-# «Contratar agente» on the main screen, with hc on the Debug-only demo core (`-VozKeyHcDemo`): it shows
-# once hc is connected, opens «Nuevo agente», and «Crear» starts the Llamada, where the new Agente greets.
+# «Contratar agente» in «Llamadas», with hc on the Debug-only demo core (`-VozKeyHcDemo`): it shows once hc is
+# connected, opens «Nuevo agente», and «Crear» opens the new Agente's chat with the Llamada over it, where it greets.
+# Hanging up leaves its chat, which keeps the greeting; the main screen has no such button.
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -9,6 +10,12 @@ appId: com.nieldm.vozkey
       -AppleLocale: es_ES
       -VozKeyMuted: "YES"
       -VozKeyHcDemo: "YES"
+- extendedWaitUntil:
+    visible:
+      id: chatsButton
+    timeout: 10000
+- tapOn:
+    id: chatsButton
 - extendedWaitUntil:
     visible:
       id: hireButton
@@ -32,4 +39,15 @@ appId: com.nieldm.vozkey
 - assertNotVisible:
     id: callTitle
 - assertVisible:
+    id: chatInput
+- assertVisible: "Hola, soy .* y estoy listo."
+- takeScreenshot: hc-hire-chat
+- runFlow: back.yaml
+- assertVisible:
+    id: hireButton
+- assertVisible: "Conversaciones"
+- runFlow: back.yaml
+- assertVisible:
+    id: chatsButton
+- assertNotVisible:
     id: hireButton

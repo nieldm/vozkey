@@ -94,11 +94,12 @@ extension HcPlugin {
     }
 
     /// «Crear» in «Nuevo agente» and «contratar agente …»: starts the Agente, calls it and waits for its greeting,
-    /// and the task's answers after it. `created` runs once it started, before the Llamada: the sheet closes then.
-    func hire(on machine: String?, in folder: String?, task: String, created: () -> Void = {}) async throws {
+    /// and the task's answers after it. `created` runs with its address once it started, before the Llamada: the sheet
+    /// closes then, and «Llamadas» opens its chat.
+    func hire(on machine: String?, in folder: String?, task: String, created: (String) -> Void = { _ in }) async throws {
         let task = await firstMessage(for: task)
         let terminal = try await createAgent(on: machine, in: folder, task: HcNewAgent.greeting(then: task, english: english))
-        created()
+        created(terminal.address)
         await startCall(terminal.address)
         if !task.isEmpty { keep(CallLine(fromUser: true, text: task)) }
         call?.waiting = true

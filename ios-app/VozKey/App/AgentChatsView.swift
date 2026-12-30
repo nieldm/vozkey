@@ -8,7 +8,7 @@ enum ChatRef: Hashable {
 
 /// «Llamadas»: VozKey's chat on top, then the chats of the Agentes («Conversaciones») and the live Agentes never
 /// called («Sin llamar») while hc is on. On a wide screen the chosen chat is beside the list; on a narrow one it
-/// pushes over it.
+/// pushes over it. «Contratar agente» makes an Agente, opens its chat and calls it there.
 struct AgentChatsView: View {
     @Environment(\.theme) private var theme
     /// nil while hc is off: only VozKey.
@@ -19,6 +19,8 @@ struct AgentChatsView: View {
     var vozkey = AyudanteCall.shared
     /// The chat beside the list.
     @State private var selected: ChatRef?
+    @State private var wide = false
+    @State private var hiring = false
 
     var body: some View {
         GeometryReader { geo in
@@ -31,9 +33,22 @@ struct AgentChatsView: View {
                     detail
                 }
             }
-            .onChange(of: wide, initial: true) { _, wide in follow(wide) }
+            .onChange(of: wide, initial: true) { _, wide in
+                self.wide = wide
+                follow(wide)
+            }
         }
         .navigationTitle("Llamadas")
+        .toolbar {
+            if let hc, case .connected = hc.connection {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Contratar agente", systemImage: "person.badge.plus") { hiring = true }
+                        .accessibilityIdentifier("hireButton")
+                }
+            }
+        }
+        // The Llamada covers the screen; hanging up leaves its chat open.
+        .sheet(isPresented: $hiring) { if let hc { HcNewAgentSheet(plugin: hc) { open(.agent(.terminal($0))) } } }
         .themedScreen()
     }
 
@@ -119,6 +134,10 @@ struct AgentChatsView: View {
         guard let selected else { return false }
         if case .agent(.terminal(let address)) = selected, let entry { return entry.terminal?.address == address }
         return selected == ref
+    }
+
+    private func open(_ ref: ChatRef) {
+        if wide { selected = ref } else { path.append(.chat(ref)) }
     }
 
     /// Folding or resizing keeps the chat open: beside the list when it widens, pushed when it narrows.
