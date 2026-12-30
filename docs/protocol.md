@@ -7,6 +7,7 @@ Toda la lógica de destinos, distribuciones y atajos vive en la nice!nano. El iP
 | Id | Destino |
 | --- | --- |
 | 0x00–0x07 | Hueco Bluetooth 0–7 |
+| 0xFD | Mac por la red: la app del Mac sin placa (ver [Mac por la red](#mac-por-la-red)). Ninguna placa lo usa |
 | 0xFE | USB: el puerto USB de la propia nice!nano |
 | 0xFF | Broadcast (todos los conectados) |
 
@@ -160,3 +161,34 @@ Un segundo puerto serie CDC, con la interfaz llamada "VozKey cliente", lleva al 
 El cliente cuenta como abierto mientras tenga DTR activo. Al cerrarlo, la placa suelta su push to talk y borra su app en foco. Un ordenador enchufado por los dos lados recibe cada acción dos veces, una por canal: la app del Mac la ejecuta una vez.
 
 La Pico W, que iba a ser el destino USB y la entrada de un teclado físico, está descartada.
+
+## Mac por la red
+
+Sin placa, la app del Mac hace de placa y de su único destino, `0xFD`, por la red local. Habla los mismos bytes: el iPhone le manda las escrituras de `command` y ella contesta con los valores de `status`, `targets`, `focus` y `data`. Por qué y cómo se confía en ella: [ADR 0006](adr/0006-mac-por-la-red.md).
+
+**Descubrimiento.** El Mac anuncia `_vozkey._tcp` por Bonjour con un registro TXT: `id`, un identificador fijo del Mac, y `pair=1` mientras muestra un código. Sin iPhone emparejado y sin código a la vista no escucha. El iPhone solo busca si tiene un Mac emparejado o tiene abierta la pantalla «Mac por la red».
+
+**Tramas.** Cada mensaje por TCP es: tipo (1), longitud (4, little-endian) y la carga. Una longitud de más de 1 MiB cierra la conexión; un tipo desconocido se salta.
+
+| Tipo | Sentido | Carga |
+| --- | --- | --- |
+| 0x01 | iPhone → Mac | Una escritura de `command`, igual que por Bluetooth |
+| 0x02 | Mac → iPhone | `status` (8 bytes) |
+| 0x03 | Mac → iPhone | `targets`: un solo registro, el de `0xFD` |
+| 0x04 | Mac → iPhone | `focus`: `[0xFD, nombre UTF-8]` |
+| 0x05 | Mac → iPhone | `data`: `[0xFD, seq, JSON]`; por TCP el JSON va entero en un trozo (`seq` `0x80`) |
+| 0x10 | Ambos, solo al emparejar | Clave pública X25519 (32) y el nombre del equipo, UTF-8 |
+
+**Cifrado.** Toda conexión es TLS 1.2 con clave precompartida (`TLS_PSK_WITH_AES_128_GCM_SHA256`). Al emparejar, la clave sale del código de 6 cifras del Mac (HMAC-SHA256 de "VozKey pairing" con el código; identidad `vozkey-pair`); el iPhone manda su trama 0x10, el Mac contesta con la suya y los dos guardan la clave del enlace: HKDF-SHA256 del secreto X25519, con el código de sal y "VozKey link" más las dos claves públicas (la del iPhone primero) de info. Después cada conexión usa esa clave (identidad `vozkey`). Un código mal escrito o una clave distinta fallan en el saludo TLS y nada llega a teclear. Tres códigos mal escritos cierran el emparejamiento, que dura 120 s. Un iPhone nuevo sustituye al emparejado.
+
+**Qué hace con cada escritura.** Como la placa, salvo lo que solo hace la placa:
+
+- TEXT: junta los trozos como la placa y teclea el mensaje como Unicode (`CGEventKeyboardSetUnicodeString`), sin distribución; cada salto de línea es un Retorno. Con el modo chat, Enter antes y después. Manda `status` con el bit «escribiendo» antes y sin él al acabar, así el iPhone sabe cuándo terminó.
+- KEY, KEY_COMBO y MEDIA a `0xFD` o `0xFF`: las teclas del Mac con sus modificadores (los de cada lado cuentan igual) y las teclas multimedia. Otro hueco no es este Mac y se ignora.
+- HOST_ACTION a `0xFD` o `0xFF`: la misma acción que llega por `action` o por USB; Actualizar contesta con `data`.
+- SET_TARGET acepta `0xFD` y `0xFF` y siempre contesta con `status`. SET_CHAT_MODE, SET_NAME y SET_ICON de `0xFD` se guardan en el Mac y vuelven en `targets`.
+- MANDO, SET_MANDO, WAKE, SET_WAKE_ONLY, PAIR_NEW, OPEN_PAIRING, FORGET y SET_LAYOUT se ignoran: no hay Mando, ni huecos, ni distribución. El iPhone lo dice en palabras.
+
+`status` lleva la versión `3`, el destino activo (`0xFD` o `0xFF`), ningún hueco ni USB, batería desconocida y en el byte 4 el bit 0 (escribiendo) y el bit 4 (push to talk del atajo del Mac).
+
+**Con placa.** El iPhone usa el Mac por la red solo mientras no hay placa lista ni Placa simulada. Cuando la placa conecta, todo vuelve a ella; el Mac sigue conectado pero sus mensajes no se publican. Cuando la placa se va, el iPhone vuelve a mostrar lo último que mandó el Mac.

@@ -29,6 +29,11 @@ final class Model {
     /// The client channel over the board's USB port. Messages go out on every open channel;
     /// a computer plugged in both ways gets each panel action on both, and runs it once.
     let client = USBClient()
+    /// The Mac por la red: the paired iPhone types here over the network when it has no board.
+    let server = NetworkServer()
+    /// What the network link's commands do, and the target it reports.
+    private var board = NetworkBoard.saved()
+    private let keySink: any KeySink = CGEventKeySink()
     private var actions = ActionDedup()
     private(set) var talking = false
     private(set) var focus = ""
@@ -68,6 +73,8 @@ final class Model {
         client.onAction = { [weak self] action in self?.run(action) }
         usb.onChange = { [weak self] in self?.client.use(self?.usb.clientPath) }
         client.use(usb.clientPath)
+        server.onCommand = { [weak self] command in self?.receive(network: command) }
+        server.onConnected = { [weak self] in self?.sendNetworkState() }
         // Window titles and window switching need Accessibility; ask once at launch.
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
@@ -86,8 +93,36 @@ final class Model {
         if action.kind == .refresh { sendApps() }
     }
 
-    /// Bluetooth or USB is ready to carry push to talk, the app in focus and the open apps.
-    var connected: Bool { link.state == .ready || client.ready }
+    /// Bluetooth, USB or the network is ready to carry push to talk, the app in focus and the open apps.
+    var connected: Bool { link.state == .ready || client.ready || server.connected }
+
+    /// A `command` write from the iPhone over the network, done as the board would.
+    private func receive(network command: Data) {
+        for effect in board.receive(command) {
+            switch effect {
+            case .keys(let strokes):
+                guard trusted else {
+                    AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+                    lastAction = "Da permiso de Accesibilidad a VozKey para teclear lo que llega del iPhone"
+                    continue
+                }
+                server.send(.status, board.status(typing: true))
+                keySink.post(strokes)
+                server.send(.status, board.status())
+            case .host(let action): run(action)
+            case .media(let key): lastAction = HostActions.mediaKey(key) ?? "Tecla multimedia"
+            case .changed:
+                board.save()
+                sendNetworkState()
+            }
+        }
+    }
+
+    private func sendNetworkState() {
+        server.send(.status, board.status())
+        server.send(.targets, board.targets)
+        server.send(.focus, Data([NetworkBoard.target]) + Data(focus.utf8))
+    }
 
     func key(_ down: Bool) {
         switch PTTMode.next(mode: mode == .hold ? .hold : .toggle, talking: talking, keyDown: down) {
@@ -152,6 +187,8 @@ final class Model {
         talking = on
         link.setPTT(on)
         client.setPTT(on)
+        board.talking = on
+        server.send(.status, board.status())
     }
 
     /// Sends the open apps and windows, only when the phone asks (action 14): the list is
@@ -161,6 +198,7 @@ final class Model {
         guard connected, let json = try? JSONEncoder().encode(OpenApps.snapshot()) else { return }
         link.send(message: json)
         client.send(message: json)
+        server.send(.data, Data([NetworkBoard.target, 0x80]) + json) // one chunk: TCP has no MTU
     }
 
     private func updateFocus() {
@@ -170,6 +208,7 @@ final class Model {
         focus = name
         link.setFocus(name)
         client.setFocus(name)
+        server.send(.focus, Data([NetworkBoard.target]) + Data(name.utf8))
     }
 }
 
@@ -247,6 +286,8 @@ struct MenuContent: View {
             Button(model.talking ? "Parar" : "Hablar") { model.setTalking(!model.talking) }
                 .disabled(!model.connected)
             Toggle("Abrir al iniciar sesión", isOn: $model.launchAtLogin)
+            Divider()
+            NetworkSection(server: model.server, trusted: model.trusted)
             Divider()
             Text("El iPhone tiene que tener VozKey abierta y delante.")
                 .font(.caption).foregroundStyle(.secondary)

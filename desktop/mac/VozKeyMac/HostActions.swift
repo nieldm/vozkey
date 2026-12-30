@@ -72,7 +72,7 @@ enum HostActions {
     }
 
     /// Media keys go through the HID event system, which needs Accessibility permission.
-    private static func mediaKey(_ key: Int32) -> String? {
+    static func mediaKey(_ key: Int32) -> String? {
         guard AXIsProcessTrusted() else {
             AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
             return "Da permiso de Accesibilidad a VozKey para las teclas multimedia"

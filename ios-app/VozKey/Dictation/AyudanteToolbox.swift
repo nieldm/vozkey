@@ -40,7 +40,7 @@ struct AyudanteToolbox {
 
     private func name(_ target: VozKeyProtocol.Target) -> String {
         if !target.name.isEmpty { return target.name }
-        return target.isUSB ? "USB" : String(localized: "hueco \(target.id + 1)")
+        return target.isUSB || target.isNetworkMac ? target.title : String(localized: "hueco \(target.id + 1)")
     }
 
     /// The connected computer the model named, or the active one.

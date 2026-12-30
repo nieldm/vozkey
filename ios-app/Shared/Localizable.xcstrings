@@ -11592,18 +11592,18 @@
         }
       }
     },
-    "Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola." : {
+    "Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola. Sin placa, un Mac con la app de VozKey puede ser Destino por la red: empareja el Mac en Ajustes." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Targets are the computers paired with the VozKey board. Turn it on and the app connects by itself."
+            "value" : "Targets are the computers paired with the VozKey board. Turn it on and the app connects by itself. Without the board, a Mac with the VozKey app can be a target over the network: pair the Mac in Settings."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola."
+            "value" : "Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola. Sin placa, un Mac con la app de VozKey puede ser Destino por la red: empareja el Mac en Ajustes."
           }
         }
       }
@@ -11956,6 +11956,342 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dirás «dile al agente %@ …». Vacío: se usa su nombre. Sus respuestas suenan con su voz; con «Automática», la de su nombre si es uno de los que da VozKey, y si no la de «Respuesta hablada»."
+          }
+        }
+      }
+    },
+    "000000" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "000000"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "000000"
+          }
+        }
+      }
+    },
+    "Buscando Macs…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for Macs…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando Macs…"
+          }
+        }
+      }
+    },
+    "Buscando en la wifi…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching the Wi-Fi…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando en la wifi…"
+          }
+        }
+      }
+    },
+    "Código del Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código del Mac"
+          }
+        }
+      }
+    },
+    "El Mac no contestó. Comprueba que muestra el código y está en la misma wifi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac did not answer. Check that it shows the code and is on the same Wi-Fi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mac no contestó. Comprueba que muestra el código y está en la misma wifi."
+          }
+        }
+      }
+    },
+    "El Mac por la red no tiene Mando: el Mando llega a través de la placa VozKey" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac over the network has no gamepad: the gamepad comes through the VozKey board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mac por la red no tiene Mando: el Mando llega a través de la placa VozKey"
+          }
+        }
+      }
+    },
+    "El Mac por la red recibe texto, atajos y acciones, pero el Mando es un aparato que solo la placa VozKey puede mostrarle al Ordenador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac over the network gets text, shortcuts and actions, but the gamepad is a device only the VozKey board can show the computer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mac por la red recibe texto, atajos y acciones, pero el Mando es un aparato que solo la placa VozKey puede mostrarle al Ordenador."
+          }
+        }
+      }
+    },
+    "El Mac ya no reconoce este iPhone. Olvídalo aquí y vuelve a emparejarlo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac no longer recognizes this iPhone. Forget it here and pair it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mac ya no reconoce este iPhone. Olvídalo aquí y vuelve a emparejarlo."
+          }
+        }
+      }
+    },
+    "El código no es el que muestra el Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is not the code the Mac shows"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El código no es el que muestra el Mac"
+          }
+        }
+      }
+    },
+    "Emparejar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emparejar"
+          }
+        }
+      }
+    },
+    "Emparejar un Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair a Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emparejar un Mac"
+          }
+        }
+      }
+    },
+    "En el Mac, abre VozKey y pulsa «Emparejar iPhone»: aparece aquí y muestra un código. El iPhone y el Mac tienen que estar en la misma wifi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the Mac, open VozKey and click “Emparejar iPhone”: it appears here and shows a code. The iPhone and the Mac must be on the same Wi-Fi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el Mac, abre VozKey y pulsa «Emparejar iPhone»: aparece aquí y muestra un código. El iPhone y el Mac tienen que estar en la misma wifi."
+          }
+        }
+      }
+    },
+    "Escribe el código que muestra %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the code that %@ shows."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el código que muestra %@."
+          }
+        }
+      }
+    },
+    "Mac por la red" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac over the network"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac por la red"
+          }
+        }
+      }
+    },
+    "Olvidar este Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget this Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvidar este Mac"
+          }
+        }
+      }
+    },
+    "Por la red el Mac teclea el texto tal cual, sin Distribución. No tiene Mando, ni despertar, ni huecos: eso lo hace la placa. Para dejar de usarlo, olvídalo en Ajustes › Mac por la red." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over the network the Mac types the text as it is, with no keyboard layout. It has no gamepad, waking or slots: the board does that. To stop using it, forget it in Settings › Mac over the network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por la red el Mac teclea el texto tal cual, sin Distribución. No tiene Mando, ni despertar, ni huecos: eso lo hace la placa. Para dejar de usarlo, olvídalo en Ajustes › Mac por la red."
+          }
+        }
+      }
+    },
+    "Rechazado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechazado"
+          }
+        }
+      }
+    },
+    "Sin Mando por la red" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No gamepad over the network"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin Mando por la red"
+          }
+        }
+      }
+    },
+    "Sin placa solo está el Mac por la red. Para emparejar otros equipos, enciende la placa VozKey: cuando se conecta, la app vuelve a ella." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without the board there is only the Mac over the network. To pair other computers, turn on the VozKey board: once it connects, the app goes back to it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa solo está el Mac por la red. Para emparejar otros equipos, enciende la placa VozKey: cuando se conecta, la app vuelve a ella."
+          }
+        }
+      }
+    },
+    "Sin placa, lo que dictes se teclea en este Mac, y ves sus apps abiertas. Con la placa conectada, todo va a la placa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without the board, what you dictate is typed on this Mac, and you see its open apps. With the board connected, everything goes to the board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin placa, lo que dictes se teclea en este Mac, y ves sus apps abiertas. Con la placa conectada, todo va a la placa."
+          }
+        }
+      }
+    },
+    "el Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el Mac"
           }
         }
       }

@@ -20,7 +20,10 @@ struct TargetsView: View {
             list
         } else {
             ContentUnavailableView("Sin placa", systemImage: "cable.connector.slash",
-                                   description: Text("Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola."))
+                                   description: Text("""
+                                       Los Destinos son los Ordenadores emparejados con la placa VozKey. Enciéndela y la app se conecta sola. \
+                                       Sin placa, un Mac con la app de VozKey puede ser Destino por la red: empareja el Mac en Ajustes.
+                                       """))
                 .accessibilityIdentifier("targetsNoBoard")
                 .themedScreen()
                 .navigationTitle("Destinos")
@@ -62,20 +65,20 @@ struct TargetsView: View {
                 }
                 .themedRow()
             }
-            Section {
-                if let status = link.status, status.pairingOpen {
-                    PairingCountdown(status: status)
-                        .foregroundStyle(theme.palette.warning)
-                        .accessibilityIdentifier("pairingCountdown")
-                } else {
-                    Button("Emparejar equipo nuevo", systemImage: "plus") { send(P.openPairing()) }
-                        .disabled(!link.targets.isEmpty && freeSlots == 0)
-                        .accessibilityIdentifier("openPairing")
+            if link.onNetworkMac {
+                Section {
+                    Text("""
+                        Sin placa solo está el Mac por la red. Para emparejar otros equipos, enciende la placa VozKey: \
+                        cuando se conecta, la app vuelve a ella.
+                        """)
+                        .font(theme.fonts.caption)
+                        .foregroundStyle(theme.palette.secondaryText)
+                        .accessibilityIdentifier("networkMacPairing")
                 }
-            } footer: {
-                Text(pairingFooter)
+                .themedRow()
+            } else {
+                pairing
             }
-            .themedRow()
             if let error {
                 Text(error).foregroundStyle(theme.palette.recording).font(theme.fonts.caption)
                     .themedRow()
@@ -86,6 +89,23 @@ struct TargetsView: View {
         .navigationDestination(item: $editing) { id in
             TargetEditor(link: link, id: id)
         }
+    }
+
+    private var pairing: some View {
+        Section {
+            if let status = link.status, status.pairingOpen {
+                PairingCountdown(status: status)
+                    .foregroundStyle(theme.palette.warning)
+                    .accessibilityIdentifier("pairingCountdown")
+            } else {
+                Button("Emparejar equipo nuevo", systemImage: "plus") { send(P.openPairing()) }
+                    .disabled(!link.targets.isEmpty && freeSlots == 0)
+                    .accessibilityIdentifier("openPairing")
+            }
+        } footer: {
+            Text(pairingFooter)
+        }
+        .themedRow()
     }
 
     /// A row that makes `id` the active target, with a check on the active one. While a

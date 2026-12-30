@@ -2,11 +2,19 @@ import CoreBluetooth
 import Foundation
 import Observation
 
-/// The Bluetooth link to the board: find it, stay connected, send writes one at a time.
+/// The link to the board: find it over Bluetooth, stay connected, send writes one at a time.
+/// The Placa simulada stands in for it when chosen, and the Mac por la red while no board is ready.
 @Observable
 final class VozKeyLink: NSObject {
-    private(set) var state: BoardLinkState = .bluetoothOff
+    /// The Bluetooth link alone.
+    private var bluetooth: BoardLinkState = .bluetoothOff
+    var state: BoardLinkState { simulator != nil || bluetooth == .ready || onNetwork ? .ready : bluetooth }
     var hasBoard: Bool { state == .ready }
+    /// The Mac por la red, paired or not; used only while neither the board nor the Placa simulada is.
+    var networkMac: NetworkMac? { mac }
+    @ObservationIgnored private let mac: NetworkMac
+    /// Writes go to the Mac por la red and its notifications are published.
+    private var onNetwork: Bool { simulator == nil && bluetooth != .ready && mac.connected }
     private(set) var lastError: BoardLinkError?
     private(set) var sending = false
     /// Last values the board notified. Never edited locally.
@@ -48,12 +56,34 @@ final class VozKeyLink: NSObject {
         }
     }
 
-    init(storage: any SettingsStorage = UserDefaultsStorage.app) {
+    init(storage: any SettingsStorage = UserDefaultsStorage.app, networkMac: NetworkMac? = nil) {
         self.storage = storage
         slotCache = SlotCache(storage: storage)
+        mac = networkMac ?? NetworkMac(storage: storage)
         super.init()
         central = CBCentralManager(delegate: self, queue: nil)
+        mac.onFrame = { [weak self] frame in self?.receive(frame) }
+        mac.onConnection = { [weak self] _ in self?.networkChanged() }
         if storage[Self.simulatedKey] { startSimulating() }
+    }
+
+    /// The Mac por la red came or went: its state replaces the board's, or goes, unless a board is in use.
+    private func networkChanged() {
+        guard simulator == nil, bluetooth != .ready else { return }
+        clearBoardState()
+        clients = [:]
+    }
+
+    /// A notification from the Mac por la red, read as the board's.
+    private func receive(_ frame: NetworkFrame) {
+        guard onNetwork else { return } // a ready board wins
+        let kinds: [NetworkFrame.Kind: Notified] = [.status: .status, .targets: .targets, .focus: .focus, .data: .data]
+        guard let kind = kinds[frame.kind] else { return }
+        do {
+            try receive(frame.payload, as: kind)
+        } catch {
+            lastError = .invalidResponse
+        }
     }
 
     private func startSimulating() {
@@ -62,11 +92,10 @@ final class VozKeyLink: NSObject {
         peripheral = nil
         command = nil
         finishSend(BoardLinkError.notConnected)
+        simulator = SimulatedBoard()
         clearBoardState()
         clients = [:]
-        simulator = SimulatedBoard()
         lastError = nil
-        state = .ready
         publishSimulator()
     }
 
@@ -74,7 +103,7 @@ final class VozKeyLink: NSObject {
         simulator = nil
         clearBoardState()
         clients = [:]
-        if central.state == .poweredOn { startSearching() } else { state = .bluetoothOff }
+        if central.state == .poweredOn { startSearching() } else { bluetooth = .bluetoothOff }
     }
 
     /// Copies what the Placa simulada would notify into the published state.
@@ -114,15 +143,20 @@ final class VozKeyLink: NSObject {
             try simulator?.receive(text: text, chatMaxChars: chatBound ? VozKeyProtocol.chatMaxChars : nil)
             return
         }
-        guard let peripheral, let command, state == .ready else { throw BoardLinkError.notConnected }
-        // .withResponse reports 512 (a long write), which the board refuses with
-        // "request not supported"; .withoutResponse is the real ATT MTU - 3.
-        let maxWrite = peripheral.maximumWriteValueLength(for: .withoutResponse)
+        let maxWrite: Int
+        if onNetwork {
+            maxWrite = Self.networkMaxWrite
+        } else {
+            guard let peripheral, command != nil, bluetooth == .ready else { throw BoardLinkError.notConnected }
+            // .withResponse reports 512 (a long write), which the board refuses with
+            // "request not supported"; .withoutResponse is the real ATT MTU - 3.
+            maxWrite = peripheral.maximumWriteValueLength(for: .withoutResponse)
+        }
         let parts = VozKeyProtocol.textMessages(text, maxChars: chatBound ? VozKeyProtocol.chatMaxChars : nil)
         for (i, part) in parts.enumerated() {
             let chunks = try VozKeyProtocol.textChunks(part, maxWrite: maxWrite)
             let typed = typedCount
-            try await write(chunks, to: command, on: peripheral)
+            try await write(chunks)
             if i < parts.count - 1 || waitLast { try await waitTyped(after: typed) }
         }
     }
@@ -161,21 +195,31 @@ final class VozKeyLink: NSObject {
     /// Sends one prebuilt command write (SET_TARGET, SET_LAYOUT, ...).
     func send(command data: Data) async throws {
         if simulator != nil { return simulate(data) }
-        guard let peripheral, let command, state == .ready else { throw BoardLinkError.notConnected }
-        try await write([data], to: command, on: peripheral)
+        try await write([data])
     }
 
     func sendLatest(command data: Data) {
         if simulator != nil { return simulate(data) }
+        if onNetwork { return mac.send(command: data) }
         latest = data
         flushLatest()
     }
 
     private func flushLatest() {
-        guard let data = latest, let peripheral, let command, state == .ready else { return }
+        guard let data = latest, let peripheral, let command, bluetooth == .ready else { return }
         guard peripheral.canSendWriteWithoutResponse else { return } // peripheralIsReady sends it
         latest = nil
         peripheral.writeValue(data, for: command, type: .withoutResponse)
+    }
+
+    /// One TEXT message fits one network chunk: TCP has no MTU to split it for.
+    private static let networkMaxWrite = VozKeyProtocol.maxMessageBytes + 2
+
+    /// Writes to the board, or to the Mac por la red while no board is ready.
+    private func write(_ chunks: [Data]) async throws {
+        if onNetwork { return chunks.forEach(mac.send(command:)) }
+        guard let peripheral, let command, bluetooth == .ready else { throw BoardLinkError.notConnected }
+        try await write(chunks, to: command, on: peripheral)
     }
 
     private func write(_ chunks: [Data], to characteristic: CBCharacteristic, on peripheral: CBPeripheral) async throws {
@@ -205,7 +249,7 @@ final class VozKeyLink: NSObject {
     }
 
     private func startSearching() {
-        state = .searching
+        bluetooth = .searching
         if let saved = storage[Self.savedPeripheralKey],
            let known = central.retrievePeripherals(withIdentifiers: [saved]).first {
             connect(known)
@@ -222,18 +266,23 @@ final class VozKeyLink: NSObject {
         central.stopScan()
         peripheral = p
         p.delegate = self
-        state = .connecting
+        bluetooth = .connecting
         central.connect(p)
     }
 
     /// App in focus per slot, as each target's desktop client reports it.
     private(set) var focus: [UInt8: String] = [:]
 
-    /// Without a board, the huecos the last one reported, all disconnected.
+    /// Without a board, the huecos the last one reported, all disconnected; or the Mac por la red's.
     private func clearBoardState() {
         status = nil
-        targets = storage[Self.savedPeripheralKey].map(slotCache.slots(of:)) ?? []
         focus = [:]
+        if onNetwork {
+            targets = []
+            mac.replay()
+        } else {
+            targets = storage[Self.savedPeripheralKey].map(slotCache.slots(of:)) ?? []
+        }
     }
 
     /// Once the whole list is known, keeps it and restores the huecos a new board is missing.
@@ -249,13 +298,16 @@ final class VozKeyLink: NSObject {
 
 extension VozKeyLink: BoardLink {}
 
+/// The board's notifications, whichever transport carries them.
+private enum Notified { case status, targets, focus, data }
+
 extension VozKeyLink: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         if central.state == .poweredOn {
             startSearching()
         } else {
-            state = .bluetoothOff
+            bluetooth = .bluetoothOff
             command = nil
             clearBoardState()
         }
@@ -270,7 +322,7 @@ extension VozKeyLink: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         storage[Self.savedPeripheralKey] = peripheral.identifier
-        targets = slotCache.slots(of: peripheral.identifier)
+        if !onNetwork { targets = slotCache.slots(of: peripheral.identifier) }
         peripheral.discoverServices([VozKeyProtocol.service])
     }
 
@@ -282,10 +334,10 @@ extension VozKeyLink: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         command = nil
+        // Pending connect: iOS reconnects as soon as the board is back in range.
+        bluetooth = .connecting
         clearBoardState()
         finishSend(BoardLinkError.notConnected)
-        // Pending connect: iOS reconnects as soon as the board is back in range.
-        state = .connecting
         central.connect(peripheral)
     }
 }
@@ -304,7 +356,13 @@ extension VozKeyLink: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         command = service.characteristics?.first(where: { $0.uuid == VozKeyProtocol.command })
-        state = command == nil ? .connecting : .ready
+        if command != nil, onNetwork { // the board takes over from the Mac por la red
+            status = nil
+            focus = [:]
+            clients = [:]
+            targets = slotCache.slots(of: peripheral.identifier)
+        }
+        bluetooth = command == nil ? .connecting : .ready
         lastError = command == nil ? .noCommand : nil
         for c in service.characteristics ?? [] where c.uuid == VozKeyProtocol.status || c.uuid == VozKeyProtocol.targets {
             peripheral.setNotifyValue(true, for: c)
@@ -318,22 +376,28 @@ extension VozKeyLink: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard simulator == nil else { return } // the Placa simulada stands in for the board
         guard error == nil, let value = characteristic.value else { return }
+        let kinds: [CBUUID: Notified] = [VozKeyProtocol.status: .status, VozKeyProtocol.targets: .targets,
+                                          VozKeyProtocol.focus: .focus, VozKeyProtocol.data: .data]
+        guard let kind = kinds[characteristic.uuid] else { return }
         do {
-            switch characteristic.uuid {
-            case VozKeyProtocol.status:
-                let new = try VozKeyProtocol.Status(value)
-                if status?.typing == true, !new.typing { typedCount += 1 }
-                status = new
-                onStatus?(value)
-            case VozKeyProtocol.targets:
-                targets = VozKeyProtocol.Target.merge(try VozKeyProtocol.Target.list(value), into: targets)
-                cacheTargets(of: peripheral.identifier)
-            case VozKeyProtocol.focus: receiveFocus(value)
-            case VozKeyProtocol.data: receiveData(value)
-            default: break
-            }
+            try receive(value, as: kind)
+            if kind == .targets { cacheTargets(of: peripheral.identifier) }
         } catch {
             lastError = .invalidResponse
+        }
+    }
+
+    private func receive(_ value: Data, as kind: Notified) throws {
+        switch kind {
+        case .status:
+            let new = try VozKeyProtocol.Status(value)
+            if status?.typing == true, !new.typing { typedCount += 1 }
+            status = new
+            onStatus?(value)
+        case .targets:
+            targets = VozKeyProtocol.Target.merge(try VozKeyProtocol.Target.list(value), into: targets)
+        case .focus: receiveFocus(value)
+        case .data: receiveData(value)
         }
     }
 

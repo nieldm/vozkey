@@ -1,0 +1,30 @@
+# Mac por la red without a Mac nearby: Ajustes has its screen, which looks for Macs showing a code,
+# and Destinos without a board says a Mac can stand in. Pairing itself needs the Mac app
+# (NetworkMacLinkTests and the Mac's NetworkServerTests cover the link over TLS).
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyMuted: "YES"
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element:
+      id: settingsNetworkMac
+- tapOn:
+    id: settingsNetworkMac
+- assertVisible:
+    id: networkMacSearching
+- assertVisible: ".*Emparejar iPhone.*"
+- takeScreenshot: mac-por-la-red
+- runFlow: back.yaml
+- runFlow: back.yaml
+- tapOn:
+    id: targetsButton
+- assertVisible:
+    id: targetsNoBoard
+- assertVisible: ".*puede ser Destino por la red.*"

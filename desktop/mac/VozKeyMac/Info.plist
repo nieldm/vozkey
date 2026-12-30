@@ -24,5 +24,11 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>VozKey usa la conexión con la placa para push to talk y para decir qué app está delante.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_vozkey._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>VozKey recibe por la wifi lo que dictas en el iPhone emparejado, para teclearlo sin placa.</string>
 </dict>
 </plist>

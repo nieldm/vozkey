@@ -29,23 +29,8 @@ struct TargetEditor: View {
                 TargetIdentityRows(target: t, send: send)
             }
             .themedRow()
-            Section("Escritura") {
-                Picker("Distribución", selection: Binding(
-                    get: { t.layout ?? .es },
-                    set: { send(P.setLayout(slot: t.id, $0)) }
-                )) {
-                    Text("ES").tag(P.Layout.es)
-                    Text("US").tag(P.Layout.us)
-                    Text("US Mac").tag(P.Layout.usMac)
-                }
-                .pickerStyle(.segmented)
-                Toggle("Modo chat", isOn: Binding(
-                    get: { t.chat },
-                    set: { send(P.setChatMode(slot: t.id, $0)) }
-                ))
-            }
-            .themedRow()
-            if !t.isUSB {
+            if t.isNetworkMac { networkMac(t) } else { writing(t) }
+            if !t.isUSB && !t.isNetworkMac {
                 connection(t)
             }
             if let error {
@@ -63,6 +48,45 @@ struct TargetEditor: View {
         } message: {
             Text("La placa borra el emparejamiento. Para volver a usarlo, emparéjalo de nuevo.")
         }
+    }
+
+    /// The Mac por la red types Unicode itself, so it has no Distribución; the rest is the board's.
+    private func networkMac(_ t: P.Target) -> some View {
+        Section {
+            chatMode(t)
+        } header: {
+            Text("Escritura")
+        } footer: {
+            Text("""
+                Por la red el Mac teclea el texto tal cual, sin Distribución. No tiene Mando, ni despertar, ni huecos: \
+                eso lo hace la placa. Para dejar de usarlo, olvídalo en Ajustes › Mac por la red.
+                """)
+                .accessibilityIdentifier("networkMacLimits")
+        }
+        .themedRow()
+    }
+
+    private func writing(_ t: P.Target) -> some View {
+        Section("Escritura") {
+            Picker("Distribución", selection: Binding(
+                get: { t.layout ?? .es },
+                set: { send(P.setLayout(slot: t.id, $0)) }
+            )) {
+                Text("ES").tag(P.Layout.es)
+                Text("US").tag(P.Layout.us)
+                Text("US Mac").tag(P.Layout.usMac)
+            }
+            .pickerStyle(.segmented)
+            chatMode(t)
+        }
+        .themedRow()
+    }
+
+    private func chatMode(_ t: P.Target) -> some View {
+        Toggle("Modo chat", isOn: Binding(
+            get: { t.chat },
+            set: { send(P.setChatMode(slot: t.id, $0)) }
+        ))
     }
 
     @ViewBuilder
@@ -131,7 +155,7 @@ private struct TargetIdentityRows: View {
         TextField("Nombre", text: Binding(
             get: { nameDraft ?? target.name },
             set: { nameDraft = $0 }
-        ), prompt: Text(target.isUSB ? "USB" : "Hueco \(target.id + 1)"))
+        ), prompt: Text(VozKeyProtocol.Target.title(target.id)))
         .focused($focus, equals: .name)
         .submitLabel(.done)
         .onSubmit(commitName)
