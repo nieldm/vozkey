@@ -13,14 +13,15 @@ struct VozKeyApp: App {
             ContentView(link: link, dictation: dictation)
                 .modifier(Themed())
                 // One after the other: compiling Parakeet for the Neural Engine takes a lot of memory,
-                // and with the polish model loading beside it iOS ends the app.
-                .task(id: "\(DictationSettings.shared.model)|\(PostProcessor.shared.model)") {
+                // and with the polish model (or Kitten) loading beside it iOS ends the app.
+                .task(id: "\(DictationSettings.shared.model)|\(PostProcessor.shared.model)|\(VoiceRouter.shared.kittenSpeaks)") {
                     #if DEBUG
                     // Measured alone: no other model loads beside it.
                     if KittenBench.requested { return await KittenBench.run() }
                     #endif
                     await dictation.preload()
                     await PostProcessor.shared.preload()
+                    await VoiceRouter.shared.preloadKitten()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
                     Task {
