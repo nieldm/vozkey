@@ -177,7 +177,7 @@ struct HcNewAgentTests {
     @Test func crearInTheSheetClosesItThenCallsTheAgente() async throws {
         let (plugin, registry, sent) = connectedPlugin()
         var callOnClose: PluginCall?? = .none
-        try await plugin.hire(on: nil, in: "/Users/me/Projects/vozkey", task: "") { callOnClose = .some(plugin.call) }
+        try await plugin.hire(on: nil, in: "/Users/me/Projects/vozkey", task: "") { _ in callOnClose = .some(plugin.call) }
         #expect(callOnClose == .some(nil))
         #expect(firstMessage(sent()) == "Saluda en una frase: di tu nombre y que estás listo.")
         #expect(plugin.call?.title == "Lucía")

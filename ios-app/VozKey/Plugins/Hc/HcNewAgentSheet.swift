@@ -4,6 +4,8 @@ import SwiftUI
 /// there, and an optional first task. The name is picked by VozKey and told to the Agente.
 struct HcNewAgentSheet: View {
     let plugin: HcPlugin
+    /// The new Agente's address, once it started.
+    var created: (String) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     /// nil: the core.
     @State private var machine: String?
@@ -51,7 +53,7 @@ struct HcNewAgentSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Crear") {
-                        Task { try? await plugin.hire(on: machine, in: folder.isEmpty ? nil : folder, task: task) { dismiss() } }
+                        Task { try? await plugin.hire(on: machine, in: folder.isEmpty ? nil : folder, task: task) { dismiss(); created($0) } }
                     }
                     .disabled(plugin.createState.isRunning)
                     .accessibilityIdentifier("hcNewAgentCreate")

@@ -6,7 +6,7 @@ Decided with the user on 2026-12-28 (grilling, by voice). Every Llamada with an 
 
 1. **One chat per Agente.** It continues in every Llamada; each Llamada starts with a separator line («Llamada · 28 dic 10:15»). The Llamada with VozKey (the Ayudante) stays out.
 2. **Messages after hanging up.** While the app is active, hanging up keeps following the Agente silently: its answers (the same `sayNewAnswers` logic: finished answers while working, all once it stops) go to its chat, not read aloud. When the app comes back from the background, each Agente with a chat is caught up by reading its terminal screen (`terminal.read`, `readLines`) and adding the answers not yet in the chat. No push notifications with the app closed.
-3. **Entry point.** A toolbar button «Llamadas» (bubbles symbol, `chatsButton`) on the main screen next to «Contratar agente», always shown (decision 13: VozKey needs no hc). It carries a dot when any chat has news.
+3. **Entry point.** A toolbar button «Llamadas» (bubbles symbol, `chatsButton`) on the main screen, always shown (decision 13: VozKey needs no hc). It carries a dot when any chat has news.
 4. **Opening a chat** shows it to read, without calling: the whole conversation, a «Llamar» button and a text field with send, like Mensajes. Opening a chat (or being in a Llamada with it) marks it seen.
 5. **Writing without calling.** What is typed is sent to the Agente (`terminal.send`) and kept in the chat; its answers arrive silently.
 6. **News.** A chat has news when the Agente left a message not seen since the chat was last open or in a Llamada. When the Agente is blocked or in error, the dot is orange («needs you»). Working, or idle without saying anything, is no news.
@@ -29,3 +29,7 @@ Decision 1 left the Ayudante out; the user then asked to bring it in:
 14. **Memory stays short.** The chat is kept and shown whole, but the Ayudante answers with only the last minutes, as `AyudanteMemory` does today: the phone's model has little context, and each Llamada starts clean.
 15. **Writing to VozKey without calling**: it answers in the chat without voice and does what is asked with its Herramientas; when it asks to confirm, the Ejecutar / Cancelar card shows in the chat.
 16. Its row reads «Ayudante · en este iPhone». Swiping it clears its messages (it stays on top); «Borrar conversaciones» clears it too.
+
+## Hiring from «Llamadas» (added 2026-12-30)
+
+17. **«Contratar agente» moves into «Llamadas».** The main screen's button (`hireButton`) goes to the toolbar of «Llamadas», shown while hc is connected; «Nuevo agente» in the hc plugin's settings and «contratar agente …» by voice stay. «Crear» there opens the new Agente's chat (beside the list on a wide screen) and its Llamada starts over it, as «Llamar» does: hanging up leaves its chat.
