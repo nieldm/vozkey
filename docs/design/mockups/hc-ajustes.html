@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VozKey — mockup de Ajustes de hc</title>
+<style>
+  :root {
+    --bg: #000; --card: #1c1c1e; --sep: #38383a; --text: #fff; --sec: #8e8e93;
+    --blue: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111; color: var(--text);
+         font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  header { padding: 32px 32px 8px; max-width: 1400px; margin: 0 auto; }
+  header h1 { font-size: 22px; margin: 0 0 6px; }
+  header p { color: var(--sec); margin: 0; max-width: 760px; }
+  .row-of-phones { display: flex; flex-wrap: wrap; gap: 32px; padding: 24px 32px 48px; max-width: 1400px; margin: 0 auto; }
+  figure { margin: 0; width: 320px; }
+  figcaption { color: var(--sec); font-size: 13px; margin-top: 10px; }
+  figcaption b { color: var(--text); display: block; font-size: 14px; margin-bottom: 2px; }
+  .phone { width: 320px; height: 660px; background: var(--bg); border-radius: 40px; border: 1px solid #2a2a2a;
+           overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .nav { height: 88px; padding: 44px 16px 0; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .nav .back { width: 34px; height: 34px; border-radius: 50%; background: #2c2c2e; display: grid; place-items: center; color: var(--text); font-size: 18px; }
+  .nav .title { flex: 1; text-align: center; font-weight: 600; margin-right: 42px; }
+  .scroll { overflow: hidden; padding: 0 16px 16px; flex: 1; }
+  .section-title { color: var(--sec); font-size: 13px; margin: 18px 4px 6px; }
+  .section-foot { color: var(--sec); font-size: 12px; margin: 6px 4px 0; }
+  .card { background: var(--card); border-radius: 12px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; min-height: 44px; }
+  .row + .row { border-top: 1px solid var(--sep); margin-left: 14px; padding-left: 0; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .sub { color: var(--sec); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .val { color: var(--sec); }
+  .chev { color: #5a5a5e; font-size: 16px; }
+  .blue { color: var(--blue); } .red { color: var(--red); } .sec { color: var(--sec); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .dot.green { background: var(--green); } .dot.orange { background: var(--orange); }
+  .dot.gray { background: #636366; } .dot.red { background: var(--red); }
+  .toggle { width: 46px; height: 28px; border-radius: 14px; background: var(--green); position: relative; flex-shrink: 0; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  .spinner { width: 14px; height: 14px; border: 2px solid #48484a; border-top-color: var(--sec); border-radius: 50%; flex-shrink: 0; }
+  .warn { color: var(--orange); font-size: 13px; }
+  .pill { font-size: 12px; color: var(--sec); }
+  .status-big { padding: 14px; }
+  .status-big .line1 { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .status-big .line2 { color: var(--sec); font-size: 13px; margin-top: 4px; }
+  .status-big .err { color: var(--red); font-size: 13px; margin-top: 6px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { background: #2c2c2e; color: var(--blue); border-radius: 8px; padding: 7px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.dis { color: #636366; }
+  .btn.ok { color: var(--green); }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+  .field { flex: 1; text-align: right; color: var(--text); }
+  .field.ph { color: #5a5a5e; }
+  /* sheet */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #1c1c1e; border-radius: 16px 16px 0 0; padding: 10px 16px 28px; }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: #48484a; margin: 0 auto 10px; }
+  .sheet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .sheet-top b { font-size: 16px; }
+  .input { background: #2c2c2e; border-radius: 10px; padding: 11px 12px; margin-top: 6px; }
+  .input.focus { outline: 2px solid var(--blue); }
+  .alert { position: absolute; left: 34px; right: 34px; top: 230px; background: #2c2c2e; border-radius: 14px; text-align: center; overflow: hidden; }
+  .alert .body { padding: 18px 16px 14px; }
+  .alert .body b { display: block; margin-bottom: 6px; }
+  .alert .body span { font-size: 13px; color: #c7c7cc; }
+  .alert .btns { display: flex; border-top: 1px solid #48484a; }
+  .alert .btns div { flex: 1; padding: 11px; }
+  .alert .btns div + div { border-left: 1px solid #48484a; }
+  h2 { max-width: 1400px; margin: 8px auto 0; padding: 0 32px; font-size: 17px; color: #d1d1d6; }
+  .notes { max-width: 1400px; margin: 0 auto; padding: 0 32px 48px; color: var(--sec); }
+  .notes li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ajustes de hc: propuesta</h1>
+  <p>La pantalla del plugin muestra el estado y los Agentes. La configuración (Mac, usuario, puerto, clave y huella) pasa a una pantalla «Conexión». Cada acción muestra lo que está haciendo: en curso, hecho o error, sin bloquear el resto.</p>
+</header>
+
+<h2>1. Pantalla del plugin</h2>
+<div class="row-of-phones">
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">hc (herdr-core)</div></div>
+      <div class="scroll">
+        <div class="card"><div class="row"><div class="grow">Activado</div><div class="toggle"></div></div></div>
+
+        <div class="section-title">Conexión</div>
+        <div class="card">
+          <div class="status-big">
+            <div class="line1"><span class="dot green"></span>Conectado a occulus</div>
+            <div class="line2">5 Agentes en 3 máquinas · hace 12 s</div>
+          </div>
+          <div class="row"><div class="grow">Mac, usuario y clave</div><span class="val">occulus</span><span class="chev">›</span></div>
+        </div>
+
+        <div class="section-title">occulus</div>
+        <div class="card">
+          <div class="row"><span class="dot gray"></span><div class="grow">lets-vr-vibe-unity / 1</div><span class="pill">terminado</span><span class="chev">›</span></div>
+          <div class="row"><span class="dot gray"></span><div class="grow">pedro<div class="sub">lets-vr-vibe-unity / tab 3</div></div><span class="pill">terminado</span><span class="chev">›</span></div>
+          <div class="row"><span class="dot orange"></span><div class="grow">tab 4 <span class="warn">⚠︎</span><div class="sub">lets-vr-vibe-unity / tab 4</div></div><span class="pill">trabajando</span><span class="chev">›</span></div>
+        </div>
+
+        <div class="section-title">piepi</div>
+        <div class="card">
+          <div class="row"><span class="dot gray"></span><div class="grow">riftbound / 1</div><span class="pill">terminado</span><span class="chev">›</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Conectado</b>Arriba el estado; debajo, una sección por máquina. El nombre para la voz va primero y el real, debajo en gris. ⚠︎ marca un choque con un hueco. Las frases y «Olvidar cuenta» siguen más abajo, como ahora.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">hc (herdr-core)</div></div>
+      <div class="scroll">
+        <div class="card"><div class="row"><div class="grow">Activado</div><div class="toggle"></div></div></div>
+        <div class="section-title">Conexión</div>
+        <div class="card">
+          <div class="status-big">
+            <div class="line1"><span class="spinner"></span>Conectando con occulus…</div>
+            <div class="line2">daniels-macbook-pro.tail21c176.ts.net</div>
+            <div class="btn-row"><span class="btn dis">Conectando…</span></div>
+          </div>
+          <div class="row"><div class="grow">Mac, usuario y clave</div><span class="val">occulus</span><span class="chev">›</span></div>
+        </div>
+        <div class="section-title">occulus</div>
+        <div class="card" style="opacity:.45">
+          <div class="row"><span class="dot gray"></span><div class="grow">lets-vr-vibe-unity / 1</div><span class="pill">terminado</span></div>
+          <div class="row"><span class="dot gray"></span><div class="grow">pedro<div class="sub">lets-vr-vibe-unity / tab 3</div></div><span class="pill">terminado</span></div>
+        </div>
+        <div class="section-foot">La última lista conocida, atenuada mientras se actualiza.</div>
+      </div>
+    </div>
+    <figcaption><b>Conectando</b>El botón cambia a «Conectando…» y no se puede pulsar dos veces. La lista anterior sigue visible, atenuada.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">hc (herdr-core)</div></div>
+      <div class="scroll">
+        <div class="card"><div class="row"><div class="grow">Activado</div><div class="toggle"></div></div></div>
+        <div class="section-title">Conexión</div>
+        <div class="card">
+          <div class="status-big">
+            <div class="line1"><span class="dot red"></span>No se pudo conectar</div>
+            <div class="err">El Mac rechazó la clave de este iPhone. Revisa que esté en ~/.ssh/authorized_keys.</div>
+            <div class="btn-row"><span class="btn">↻ Reintentar</span><span class="btn">Ver conexión</span></div>
+          </div>
+          <div class="row"><div class="grow">Mac, usuario y clave</div><span class="val">occulus</span><span class="chev">›</span></div>
+        </div>
+        <div class="section-title">occulus · última vez hace 2 h</div>
+        <div class="card" style="opacity:.45">
+          <div class="row"><span class="dot gray"></span><div class="grow">lets-vr-vibe-unity / 1</div><span class="pill">—</span></div>
+          <div class="row"><span class="dot gray"></span><div class="grow">pedro<div class="sub">lets-vr-vibe-unity / tab 3</div></div><span class="pill">—</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Error</b>El motivo en palabras claras: clave rechazada, Mac inalcanzable, huella distinta o hc no instalado. Al lado, qué hacer: reintentar o ir a la configuración.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">hc (herdr-core)</div></div>
+      <div class="scroll">
+        <div class="card"><div class="row"><div class="grow">Activado</div><div class="toggle"></div></div></div>
+        <div class="section-title">Conexión</div>
+        <div class="card">
+          <div class="status-big">
+            <div class="line1"><span class="dot gray"></span>Sin configurar</div>
+            <div class="line2">Indica el Mac y copia la clave de este iPhone en él.</div>
+            <div class="btn-row"><span class="btn">Configurar conexión ›</span></div>
+          </div>
+        </div>
+        <div class="section-foot">Los Agentes aparecen aquí al conectar.</div>
+      </div>
+    </div>
+    <figcaption><b>Primera vez</b>Sin Mac configurado no hay lista vacía ni campos sueltos: solo un botón que lleva a la pantalla de Conexión.</figcaption>
+  </figure>
+</div>
+
+<h2>2. Un Agente (hoja al tocar la fila)</h2>
+<div class="row-of-phones">
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">hc (herdr-core)</div></div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-top"><span class="blue">Cancelar</span><b>tab 4</b><span class="blue">Guardar</span></div>
+        <div class="sec" style="font-size:13px">Nombre para la voz</div>
+        <div class="input focus">tests</div>
+        <div class="section-foot">Dirás «dile al agente tests …». Vacío: se usa su nombre.</div>
+        <div class="card" style="margin-top:14px;background:#2c2c2e">
+          <div class="row"><div class="grow warn">⚠︎ «dile a tab 4» va al hueco «tab 4» de la placa. Con otro nombre para la voz se evita.</div></div>
+        </div>
+        <div class="card" style="margin-top:14px;background:#2c2c2e">
+          <div class="row"><div class="grow">Terminal</div><span class="val mono">t4</span></div>
+          <div class="row"><div class="grow">Proyecto</div><span class="val">lets-vr-vibe-unity</span></div>
+          <div class="row"><div class="grow">Estado</div><span class="val">trabajando</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Editar</b>Guardar explícito, nada de «pulsa Intro». El aviso de choque solo aparece aquí y se explica una vez.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">hc (herdr-core)</div></div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-top"><span class="sec">Cancelar</span><b>tab 4</b><span style="display:flex;gap:6px;align-items:center" class="sec"><span class="spinner"></span>Guardando</span></div>
+        <div class="sec" style="font-size:13px">Nombre para la voz</div>
+        <div class="input" style="opacity:.6">tests</div>
+        <div class="section-foot">Poniendo la etiqueta voz=tests en el Mac…</div>
+      </div>
+    </div>
+    <figcaption><b>Guardando</b>El botón pasa a «Guardando» y el campo queda bloqueado hasta que el Mac responde.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">hc (herdr-core)</div></div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-top"><span class="blue">Cancelar</span><b>tab 4</b><span class="blue">Reintentar</span></div>
+        <div class="sec" style="font-size:13px">Nombre para la voz</div>
+        <div class="input">tests</div>
+        <div class="section-foot red">No se guardó: se perdió la conexión con occulus.</div>
+      </div>
+    </div>
+    <figcaption><b>Error al guardar</b>La hoja no se cierra y lo escrito se conserva. Si sale bien, se cierra y la fila muestra el nombre nuevo.</figcaption>
+  </figure>
+</div>
+
+<h2>3. Pantalla «Conexión»</h2>
+<div class="row-of-phones">
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">Conexión</div></div>
+      <div class="scroll">
+        <div class="section-title">Mac</div>
+        <div class="card">
+          <div class="row"><div>Mac</div><div class="field">daniels-macbook-pro.tail…</div></div>
+          <div class="row"><div>Usuario</div><div class="field">nieldm</div></div>
+          <div class="row"><div>Puerto</div><div class="field">22</div></div>
+        </div>
+        <div class="section-foot">Su nombre en la red o en Tailscale. En el Mac activa «Inicio de sesión remoto» en Ajustes del Sistema › General › Compartir.</div>
+
+        <div class="section-title">Clave de este iPhone</div>
+        <div class="card">
+          <div class="row"><div class="grow mono sec">ssh-ed25519 AAAA…L9t3 VozKey</div></div>
+          <div class="row"><div class="grow blue">⧉ Copiar clave</div></div>
+        </div>
+        <div class="section-foot">Pégala en ~/.ssh/authorized_keys del Mac.</div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="row"><div class="grow blue">Probar conexión</div></div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="row"><div class="grow red">Olvidar huella del Mac</div></div>
+        </div>
+        <div class="section-foot">Solo si cambiaste de Mac o lo reinstalaste.</div>
+      </div>
+    </div>
+    <figcaption><b>Configuración</b>Etiquetas siempre a la vista. La clave va abreviada, con un botón para copiarla. La acción delicada va al final, en rojo.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">Conexión</div></div>
+      <div class="scroll">
+        <div class="section-title">Clave de este iPhone</div>
+        <div class="card">
+          <div class="row"><div class="grow mono sec">ssh-ed25519 AAAA…L9t3 VozKey</div></div>
+          <div class="row"><div class="grow" style="color:var(--green)">✓ Copiada</div></div>
+        </div>
+        <div class="section-foot">Vuelve a «Copiar clave» a los 2 s.</div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="row"><span class="spinner"></span><div class="grow sec">Probando conexión…</div></div>
+        </div>
+        <div class="card" style="margin-top:10px">
+          <div class="row"><span class="dot green"></span><div class="grow">Conectado a occulus<div class="sub">5 Agentes · huella guardada</div></div></div>
+        </div>
+        <div class="card" style="margin-top:10px">
+          <div class="row"><span class="dot red"></span><div class="grow">Huella distinta<div class="sub" style="white-space:normal">El Mac no es el de antes. Si lo reinstalaste, olvida la huella.</div></div></div>
+        </div>
+        <div class="section-foot">Los tres estados de «Probar conexión»: en curso, bien y error, en el mismo sitio del botón.</div>
+      </div>
+    </div>
+    <figcaption><b>Estados de las acciones</b>Copiar, probar y olvidar cambian el texto o el icono mientras trabajan y al acabar, siempre en su sitio.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone">
+      <div class="nav"><div class="back">‹</div><div class="title">Conexión</div></div>
+      <div class="scroll" style="opacity:.35">
+        <div class="section-title">Mac</div>
+        <div class="card">
+          <div class="row"><div>Mac</div><div class="field">daniels-macbook-pro.tail…</div></div>
+          <div class="row"><div>Usuario</div><div class="field">nieldm</div></div>
+        </div>
+      </div>
+      <div class="alert">
+        <div class="body"><b>¿Olvidar la huella de occulus?</b><span>La próxima conexión aceptará el Mac que responda y guardará su huella.</span></div>
+        <div class="btns"><div class="blue">Cancelar</div><div class="red">Olvidar</div></div>
+      </div>
+    </div>
+    <figcaption><b>Confirmación</b>Olvidar la huella pide confirmación. Al hacerlo, la fila muestra «Huella olvidada» un momento.</figcaption>
+  </figure>
+</div>
+
+<div class="notes">
+  <p><b style="color:#d1d1d6">Qué sale de la pantalla actual</b></p>
+  <ul>
+    <li>Los campos sin etiqueta, la clave completa en tres líneas y la explicación larga en medio de la pantalla.</li>
+    <li>Un campo «Nombre para la voz» abierto en cada Agente; por eso «pedro» se veía dos veces.</li>
+    <li>La línea «Desde el Mac: hc label t7 voz=tests»: pasaría al pie de la hoja del Agente, o fuera.</li>
+    <li>«Olvidar huella del Mac» al lado de «Probar conexión».</li>
+  </ul>
+  <p>Estados que maneja cada acción: en reposo, en curso (sin pulsar dos veces), hecho (un momento) y error (con el motivo y qué hacer).</p>
+</div>
+</body>
+</html>
