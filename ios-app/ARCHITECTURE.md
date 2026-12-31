@@ -41,7 +41,7 @@ Storage    SettingsStorage and StorageKey: where every setting is saved; SecretS
 ```
 VozKey/
   Info.plist, Assets.xcassets, Fonts/, THIRD_PARTY_NOTICES.txt   stay at the root (project.yml points at Info.plist)
-  App/         VozKeyApp, ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it), CallLineView (one line of it, or the separator where a Llamada started),
+  App/         VozKeyApp, SplashView (the launch animation, from the launch screen's LaunchLogo), ContentView, MicPadView*, PasteView, WriteSheet (PasteView over the main screen, with the mic), CallView (the Llamada's screen and how the main screen routes to it), CallLineView (one line of it, or the separator where a Llamada started),
                AgentChatsView («Llamadas»: VozKey's chat on top, then the chats of the Agentes, the chat beside the list when there is room; its toolbar button and the dot of news; «Contratar agente», which opens the new Agente's chat),
                ChatThreadView (one chat to read, write and call, for both), ChatFilesView (the clip beside its field: photos and files for an Agente, and the ones picked), AgentChatView (an Agente's chat, and VozKeyChatView: VozKey's, with the Ayudante's cards)
   Board/       Protocol, BoardLink (BoardSender, BoardLink, BoardLinkState, BoardLinkError), VozKeyLink, NetworkMac (the Mac por la red: Bonjour, pairing, the TLS link; docs/adr/0006),
