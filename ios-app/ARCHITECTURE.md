@@ -74,6 +74,7 @@ VozKey/
                HcSSH (Citadel: `hc connect` over SSH, host key pinned), HcKeys (the Ed25519 key, trust on first use), HcSpeech (names, notices, answers), HcBrief (a new Agente's first message, ordered by the Pulir model through `PluginContext.prepare`), HcDemoCore (Debug only: a fake core for the Maestro flow, `-VozKeyHcDemo`))
   Credentials/ Credentials (Credential, CredentialPart: what each send types, CredentialStore: the Llavero, all in the Keychain),
                CredentialRunner (Face ID, then types on the active Ordenador with chat mode off; never the Historial), LlaveroView, CredentialEditor
+  Notices/     Notice (a notice the Mac sends as `vozkey://aviso`, and its NoticeOutcome), NoticePoster (posts it to Notification Center, the notification center's delegate)
   Text/        BoardText: the interface words for the Board types
   Settings/    SettingsView*: Settings and its screens for abbreviations, cleanup, focus and push to talk; BackupView (export and import `.vozkey`); PluginsView;
                NetworkMacView («Mac por la red»: pair with a Mac's code, its state, forget it),
