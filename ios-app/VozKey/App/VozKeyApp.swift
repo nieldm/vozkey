@@ -16,6 +16,7 @@ struct VozKeyApp: App {
         WindowGroup {
             ContentView(link: link, dictation: dictation)
                 .modifier(Themed())
+                .modifier(Splash())
                 // One after the other: compiling Parakeet for the Neural Engine takes a lot of memory,
                 // and with the polish model (or Kitten) loading beside it iOS ends the app.
                 .task(id: "\(DictationSettings.shared.model)|\(PostProcessor.shared.model)|\(VoiceRouter.shared.kittenSpeaks)") {
