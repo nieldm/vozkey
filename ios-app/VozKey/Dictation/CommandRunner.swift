@@ -186,7 +186,9 @@ final class CommandRunner {
             guard let self else { return }
             _ = await stopDictation()
             speaker.speak(text, rate: rate, voice: voice)
-        }, show: show, locale: { DictationSettings.shared.language.locale }, lastDictation: { [history] in
+        }, show: show, notify: { title, body, agent in
+            NoticePoster.shared.postUnlessOnScreen(Notice(title: title, body: body, agent: agent))
+        }, locale: { DictationSettings.shared.language.locale }, lastDictation: { [history] in
             history.items.first { $0.command == nil && $0.ayudante != true }?.text
         }, huecoNames: { [weak self] in
             self?.board().targets.map(\.name).filter { !$0.isEmpty } ?? []

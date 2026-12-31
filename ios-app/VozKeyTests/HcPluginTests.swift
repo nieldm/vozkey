@@ -174,6 +174,44 @@ struct HcPluginTests {
         #expect(voices == [nil, .male(1)])
     }
 
+    /// An Agente outside the Llamada stops working: its notice and its answer go to the notification, which opens its chat.
+    @Test func aFinishedAgentNotifiesWithItsAnswer() async throws {
+        let reply: (String) -> [String] = { line in
+            let request = FakeLineStream.request(line)
+            let result = switch request.method {
+            case "hello": #"{"generation":1,"version":"0.1.23","core":{"id":"x","name":"occulus"},"framed":false,"methods":[],"features":[]}"#
+            case "events.subscribe": #"{"seq":1,"terminals":[{"address":"t12","state":"live","labels":{"voz":"Mateo"},"status":{"state":"working"}}]}"#
+            case "terminal.read": #"{"text":"⏺ Los tests pasan.\n"}"#
+            default: "{}"
+            }
+            return [#"{"jsonrpc":"2.0","id":\#(request.id),"result":\#(result)}"#]
+        }
+        var streams: [FakeLineStream] = []
+        let chats = AgentChatStore(directory: nil)
+        let plugin = HcPlugin(chats: chats) { _, _ in
+            let stream = FakeLineStream()
+            stream.reply = reply
+            streams.append(stream)
+            return stream
+        }
+        var notified: [[String?]] = []
+        let storage = InMemoryStorage()
+        let registry = PluginRegistry(plugins: [plugin], store: PluginStore(storage: storage), storage: storage,
+                                      secrets: { _ in InMemorySecretStore() })
+        registry.outputs = PluginOutputs(notify: { notified.append([$0, $1, $2]) }, locale: { Locale(identifier: "es_ES") })
+        registry.setActive(plugin.id, true)
+        plugin.host = "mac.local"
+        plugin.user = "me"
+        plugin.listen()
+        while plugin.terminals.isEmpty { await Task.yield() }
+        let chat = chats.findOrCreate(for: try #require(plugin.terminals.first))
+        chats.update(chat.id) { $0.mark = "" }
+
+        streams[0].push(#"{"jsonrpc":"2.0","method":"event","params":{"seq":2,"terminal":"t12","type":"status","data":{"status":{"state":"done"}}}}"#)
+        while notified.isEmpty { await Task.yield() }
+        #expect(notified == [["Mateo terminó", "Los tests pasan.", "t12"]])
+    }
+
     /// An Agente's voice: the one chosen in its sheet («timbre»), else its name's if VozKey gives it, else none.
     @Test func theChosenVoiceWinsOverTheNamesAndOtherNamesHaveNone() {
         var agent = Self.terminal("t20", name: "sofia")

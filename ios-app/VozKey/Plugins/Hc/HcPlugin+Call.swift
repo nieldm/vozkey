@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// The Llamada with one Agente: every dictation goes to it, and when it is done or waits for an
 /// answer, its last answer is read aloud (summarized when long; «más detalle» reads it whole) and the mic listens again.
@@ -89,6 +90,7 @@ extension HcPlugin {
         if let address = callTerminal, let chat = follows[address]?.chat { chats.markSeen(chat) }
         call = nil
         callTerminal = nil
+        if UIApplication.shared.applicationState == .background { stopListening() }
     }
 
     /// The called Agente's status changed: shown, and once it stops working on what was said, its answer is read.

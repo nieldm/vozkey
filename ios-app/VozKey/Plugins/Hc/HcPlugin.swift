@@ -106,8 +106,10 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.listen() }
             },
+            // In a Llamada the app keeps running in the background (the mic is on), locked too: the events go on,
+            // and the other Agentes' notices reach Notification Center. Else iOS suspends it; it catches up on return.
             center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.stopListening() }
+                MainActor.assumeIsolated { if self?.call == nil { self?.stopListening() } }
             },
         ]
         if UIApplication.shared.applicationState == .active { listen() }
@@ -282,6 +284,7 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
         await chatStatusChanged(event.terminal, from: old)
         guard let status = event.data?.status, status.state != old,
               let notice = HcSpeech.notice(status, of: terminals[index].spokenName, english: english) else { return }
+        context?.notify(notice, lastAnswer(of: terminals[index]) ?? notice, opens: event.terminal)
         guard shouldSpeak(event.terminal, state: status.state) else { return context?.show(notice) ?? () }
         await answer(notice)
     }
