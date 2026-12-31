@@ -45,6 +45,14 @@ struct ContentView: View {
             .onChange(of: panel) { _, panel in if panel { path.removeAll { $0 == .pad } } }
         }
         .background(theme.palette.background.ignoresSafeArea())
+        // A tapped notice from an Agente opens its chat in «Llamadas».
+        .onChange(of: NoticePoster.shared.tappedAgent, initial: true) { _, address in
+            guard let address else { return }
+            // Its saved chat, which is there before hc connects; else the live terminal once it does.
+            let chat = AgentChatStore.shared.chats.last { $0.address == address }
+            path = [.chats, .chat(.agent(chat.map { .chat($0.id) } ?? .terminal(address)))]
+            NoticePoster.shared.tappedAgent = nil
+        }
     }
 
     /// The main screen and what opens from it. With the `panel` beside it, nothing here opens the panel.

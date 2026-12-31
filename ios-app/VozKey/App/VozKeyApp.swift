@@ -6,7 +6,10 @@ struct VozKeyApp: App {
     @State private var link = VozKeyLink()
     @State private var dictation = Dictation()
 
-    init() { StaleModelCache.clean() }
+    init() {
+        StaleModelCache.clean()
+        NoticePoster.shared.install()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -22,6 +25,10 @@ struct VozKeyApp: App {
                     await dictation.preload()
                     await PostProcessor.shared.preload()
                     await VoiceRouter.shared.preloadKitten()
+                }
+                .onOpenURL { url in
+                    guard let notice = Notice(url: url) else { return }
+                    Task { await NoticePoster.shared.post(notice) }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
                     Task {
