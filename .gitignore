@@ -1,2 +1,3 @@
 build/
 ios-app/build-sim/
+.DS_Store
