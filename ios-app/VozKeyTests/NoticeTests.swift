@@ -8,6 +8,12 @@ struct NoticeTests {
         #expect(Notice(url: url) == Notice(id: "a1", title: "Agente", body: "Tests en verde"))
     }
 
+    @Test func carriesTheAgentWhoseChatItOpens() throws {
+        let url = try #require(URL(string: "vozkey://aviso?texto=Listo&agente=piepi%2Ft3"))
+        #expect(Notice(url: url)?.agent == "piepi/t3")
+        #expect(Notice(url: try #require(URL(string: "vozkey://aviso?texto=Listo")))?.agent == nil)
+    }
+
     @Test func titleDefaultsToVozKey() throws {
         let url = try #require(URL(string: "vozkey://aviso?texto=Hola"))
         #expect(Notice(url: url)?.title == "VozKey")

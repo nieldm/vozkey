@@ -2,11 +2,17 @@ import UIKit
 import UserNotifications
 
 /// Posts notices to Notification Center and reports each outcome to `NoticeOutcome.file`.
-/// It is the notification center's delegate, so a notice shows as a banner with the app open too.
+/// It is the notification center's delegate, so a notice shows as a banner with the app open too,
+/// and a tapped notice from an Agente sets `tappedAgent` for the main screen to open its chat.
+@Observable
 final class NoticePoster: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NoticePoster()
+    nonisolated static let agentKey = "agente"
 
-    private let center = UNUserNotificationCenter.current()
+    /// The terminal address of the Agente whose notice was tapped, until the main screen opens its chat.
+    var tappedAgent: String?
+
+    @ObservationIgnored private let center = UNUserNotificationCenter.current()
 
     /// Call before the app finishes launching, so a tapped notice reaches the delegate.
     func install() { center.delegate = self }
@@ -42,14 +48,32 @@ final class NoticePoster: NSObject, UNUserNotificationCenterDelegate {
         content.title = notice.title
         content.body = notice.body
         content.sound = .default
-        content.threadIdentifier = "vozkey-avisos"
+        content.threadIdentifier = notice.agent.map { "vozkey-avisos-\($0)" } ?? "vozkey-avisos"
+        if let agent = notice.agent { content.userInfo = [Self.agentKey: agent] }
         return content
+    }
+
+    // The completion-handler forms, answered on the main thread: UIKit asserts there once the user
+    // taps a notice (the async form answered off it, and the app aborted).
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
     }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let tapped = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        let agent = tapped ? response.notification.request.content.userInfo[Self.agentKey] as? String : nil
+        nonisolated(unsafe) let done = completionHandler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { if let agent { self.tappedAgent = agent } }
+            done()
+        }
     }
 }
