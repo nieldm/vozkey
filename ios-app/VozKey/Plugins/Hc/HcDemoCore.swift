@@ -39,19 +39,31 @@ final class HcDemoCore: HcLineStream {
             let name = (params["labels"] as? [String: String])?["voz"] ?? "Agente"
             agents.append(("t\(agents.count + 2)", name, ["voz": name, "origen": "vozkey"]))
             result = terminals.last ?? [:]
-        case "terminal.label": result = label(address, params["labels"] as? [String: String] ?? [:])
-        case "terminal.send":
-            said[address, default: []].append(params["text"] as? String ?? "")
-            result = ["turn": said[address]?.count ?? 1, "status": "working"]
-        case "terminal.read":
-            let agent = agents.first { $0.address == address }
-            let name = agent?.labels["voz"] ?? agent?.name ?? "Agente"
-            let answers = (said[address] ?? []).map { "❯ \($0)\n\n⏺ Entendido: «\($0)».\n\n" }.joined()
-            result = ["text": "⏺ Hola, soy \(name) y estoy listo.\n\n" + answers + "✻ Pensando…"]
+        case "terminal.label", "terminal.send", "terminal.put", "terminal.read":
+            result = terminal(json["method"] as? String ?? "", address, params)
         default: result = [String: Any]()
         }
         let reply: [String: Any] = ["jsonrpc": "2.0", "id": id, "result": result]
         continuation.yield(String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self))
+    }
+
+    /// What a terminal's method gives: its labels changed, a message said, a file put beside it, its screen.
+    private func terminal(_ method: String, _ address: String, _ params: [String: Any]) -> Any {
+        switch method {
+        case "terminal.label": return label(address, params["labels"] as? [String: String] ?? [:])
+        case "terminal.send":
+            said[address, default: []].append(params["text"] as? String ?? "")
+            return ["turn": said[address]?.count ?? 1, "status": "working"]
+        case "terminal.put":
+            let data = Data(base64Encoded: params["data"] as? String ?? "") ?? Data()
+            return ["path": "/tmp/hc/\(address)/\(params["name"] as? String ?? "archivo")", "bytes": data.count]
+        case "terminal.read":
+            let agent = agents.first { $0.address == address }
+            let name = agent?.labels["voz"] ?? agent?.name ?? "Agente"
+            let answers = (said[address] ?? []).map { "❯ \($0)\n\n⏺ Entendido: «\($0)».\n\n" }.joined()
+            return ["text": "⏺ Hola, soy \(name) y estoy listo.\n\n" + answers + "✻ Pensando…"]
+        default: return [String: Any]()
+        }
     }
 
     /// An empty value removes the label, as in hc.

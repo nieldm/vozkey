@@ -15,6 +15,8 @@ struct AgentChatMessage: Codable, Hashable, Identifiable, Sendable {
     /// The whole answer when `text` is its summary.
     var detail: String?
     var date = Date()
+    /// The photos and files sent with a `user` message.
+    var attachments: [ChatAttachment]?
 
     /// The answer as the Agente wrote it.
     var whole: String { detail ?? text }
@@ -222,7 +224,7 @@ extension CallLine {
     /// A message of the chat as the Llamada's screen shows it.
     init(_ message: AgentChatMessage) {
         self.init(id: message.id, fromUser: message.kind == .user, text: message.text, detail: message.detail,
-                  callStarted: message.kind == .call ? message.date : nil)
+                  callStarted: message.kind == .call ? message.date : nil, attachments: message.attachments ?? [])
     }
 }
 
@@ -230,6 +232,7 @@ extension AgentChatMessage {
     /// A line of the Llamada as its chat keeps it; `error` when it says what failed.
     init(_ line: CallLine, error: Bool = false) {
         self.init(id: line.id, kind: line.callStarted != nil ? .call : line.fromUser ? .user : error ? .error : .agent,
-                  text: line.text, detail: line.detail, date: line.callStarted ?? Date())
+                  text: line.text, detail: line.detail, date: line.callStarted ?? Date(),
+                  attachments: line.attachments.isEmpty ? nil : line.attachments)
     }
 }

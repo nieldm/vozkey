@@ -16,9 +16,11 @@ struct ChatThreadView<Cards: View>: View {
     var callable = true
     /// «Retomando…» where «Llamar» goes.
     var resuming = false
+    /// The clip beside the field: photos and files go with the message (an Agente's chat).
+    var attaches = false
     let call: () -> Void
-    /// What is written; false gives the text back with «No se pudo enviar».
-    let send: (String) async -> Bool
+    /// What is written, and the files picked; false gives them back with «No se pudo enviar».
+    let send: (String, [ChatFile]) async -> Bool
     /// Opening it, and every message that arrives while it is open.
     let seen: () -> Void
     /// Above the field: the Ayudante's cards.
@@ -27,6 +29,10 @@ struct ChatThreadView<Cards: View>: View {
     @State private var draft = ""
     @State private var sending = false
     @State private var failed = false
+    /// Picked, to go with the next message.
+    @State private var files: [ChatFile] = []
+    /// What went wrong with the last one picked: «Pasa de 8 MB».
+    @State private var fileProblem: LocalizedStringResource?
     /// The answer open whole in a sheet.
     @State private var reading: CallLine?
     @FocusState private var writing: Bool
@@ -152,7 +158,18 @@ struct ChatThreadView<Cards: View>: View {
                     .foregroundStyle(theme.palette.warning)
                     .accessibilityIdentifier("chatSendFailed")
             }
+            if let fileProblem {
+                Text(fileProblem)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.warning)
+                    .accessibilityIdentifier("chatFileProblem")
+            }
+            if !files.isEmpty { ChatPickedFiles(files: $files) }
             HStack(alignment: .bottom, spacing: 8) {
+                if attaches {
+                    ChatAttachButton(files: $files, problem: $fileProblem)
+                        .disabled(sending || !canWrite)
+                }
                 TextField("Mensaje", text: $draft, axis: .vertical)
                     .lineLimit(1...5)
                     .textFieldStyle(.roundedBorder)
@@ -164,7 +181,7 @@ struct ChatThreadView<Cards: View>: View {
                 Button("Enviar", systemImage: "arrow.up.circle.fill", action: submit)
                     .labelStyle(.iconOnly)
                     .font(.title2)
-                    .disabled(sending || !canWrite || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(sending || !canWrite || (draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && files.isEmpty))
                     .accessibilityIdentifier("chatSend")
             }
         }
@@ -189,22 +206,26 @@ struct ChatThreadView<Cards: View>: View {
         }
     }
 
-    /// What is written goes out; a failure gives the text back.
+    /// What is written goes out with the files picked; a failure gives them back.
     private func submit() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !sending, canWrite else { return }
+        let going = files
+        guard !text.isEmpty || !going.isEmpty, !sending, canWrite else { return }
         draft = ""
+        files = []
         failed = false
+        fileProblem = nil
         sending = true
         Task {
             // On the phone the keyboard commits its suggestion after the tap and writes the text back.
             await Task.yield()
             clearIfSent(text)
-            let sent = await send(text)
+            let sent = await send(text, going)
             if sent {
                 clearIfSent(text)
             } else {
                 draft = text
+                files = going + files
                 failed = true
             }
             sending = false

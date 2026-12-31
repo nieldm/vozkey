@@ -32,27 +32,46 @@ extension HcPlugin {
     /// Writes to the Agente of `chat` without calling: kept in the chat, and its answers come there.
     /// In its Llamada, it is said in the Llamada. False when it has no live terminal or the text did not go.
     @discardableResult
-    func send(_ text: String, to chat: AgentChat) async -> Bool {
+    func send(_ text: String, files: [ChatFile] = [], to chat: AgentChat) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let terminal = terminal(of: chat) else { return false }
-        if terminal.address == callTerminal, call != nil {
-            await say(text)
-            return true
-        }
+        guard !text.isEmpty || !files.isEmpty, let terminal = terminal(of: chat) else { return false }
         chats.markSeen(chat.id)
         do {
-            try await write(text, to: terminal.address)
+            let attachments = try await put(files, beside: terminal.address)
+            if terminal.address == callTerminal, call != nil {
+                await say(Self.message(text, with: attachments))
+                return true
+            }
+            try await write(text, to: terminal.address, attachments: attachments)
             return true
         } catch {
             return false
         }
     }
 
+    /// Each file goes beside the terminal at `address`, in order; the first that fails stops the rest.
+    func put(_ files: [ChatFile], beside address: String) async throws -> [ChatAttachment] {
+        var attachments: [ChatAttachment] = []
+        for file in files {
+            let put: HcPut = try await client().call("terminal.put", HcParams.Put(terminal: address, name: file.name,
+                                                                                  data: file.data.base64EncodedString()))
+            attachments.append(ChatAttachment(name: file.name, path: put.path, thumbnail: file.thumbnail))
+        }
+        return attachments
+    }
+
+    /// What the Agente gets: the text, then the path of each attachment, which it opens to read.
+    static func message(_ text: String, with attachments: [ChatAttachment]) -> String {
+        ([text] + attachments.map(\.path)).filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
     /// Sends `text` to the terminal at `address` and keeps it in its Agente's chat, then follows its
-    /// answers there. A failure is kept too, and thrown.
-    func write(_ text: String, to address: String) async throws {
+    /// answers there. A failure is kept too, and thrown. The paths of `attachments` go after the text; the chat
+    /// keeps the text and shows the attachments.
+    func write(_ text: String, to address: String, attachments: [ChatAttachment] = []) async throws {
+        let sent = Self.message(text, with: attachments)
         guard let terminal = terminals.first(where: { $0.address == address }) else {
-            let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: address, text: text))
+            let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: address, text: sent))
             return
         }
         let chat = chats.findOrCreate(for: terminal)
@@ -61,10 +80,10 @@ extension HcPlugin {
         follows[address]?.poll?.cancel()
         follows[address, default: HcFollow(chat: chat.id)].chat = chat.id
         await markScreen(address)
-        chats.append(AgentChatMessage(kind: .user, text: text), to: chat.id)
+        chats.append(AgentChatMessage(kind: .user, text: text, attachments: attachments.isEmpty ? nil : attachments), to: chat.id)
         expect(address, chat: chat.id)
         do {
-            let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: address, text: text))
+            let _: HcSent = try await client().call("terminal.send", HcParams.Send(terminal: address, text: sent))
             pollWhileWorking(address)
         } catch {
             follows[address]?.waiting = false

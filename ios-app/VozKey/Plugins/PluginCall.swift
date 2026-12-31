@@ -10,6 +10,17 @@ struct CallLine: Identifiable, Equatable, Sendable {
     var detail: String?
     /// Set on the separator where a Llamada started, in a conversation kept across them: «Llamada · 28 dic 10:15».
     var callStarted: Date?
+    /// The photos and files sent with it.
+    var attachments: [ChatAttachment] = []
+}
+
+/// A photo or file sent to an Agente with a message: where it landed beside its terminal, and a thumbnail when it
+/// is an image.
+struct ChatAttachment: Codable, Hashable, Sendable {
+    var name: String
+    /// As the Agente's machine sees it.
+    var path: String
+    var thumbnail: Data?
 }
 
 /// A Llamada as the screen shows it: who is on the other side, what it is doing, and the conversation.

@@ -26,8 +26,26 @@ struct CallLineView: View {
 
     private var bubble: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(line.detail ?? line.text)
-                .lineLimit(CallView.previewLines)
+            // A photo shows itself; a document, its name.
+            ForEach(line.attachments, id: \.path) { attachment in
+                Group {
+                    if attachment.thumbnail != nil {
+                        ChatAttachmentIcon(thumbnail: attachment.thumbnail, side: 120)
+                            .accessibilityLabel(attachment.name)
+                    } else {
+                        Label {
+                            Text(attachment.name).font(theme.fonts.caption).lineLimit(1).truncationMode(.middle)
+                        } icon: {
+                            ChatAttachmentIcon(thumbnail: nil)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("callAttachment")
+            }
+            if !(line.detail ?? line.text).isEmpty {
+                Text(line.detail ?? line.text)
+                    .lineLimit(CallView.previewLines)
+            }
             if CallView.isLong(line.detail ?? line.text) {
                 Button("Ver más", systemImage: "arrow.up.left.and.arrow.down.right", action: seeMore)
                     .font(theme.fonts.caption)
