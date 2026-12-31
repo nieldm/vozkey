@@ -1,0 +1,31 @@
+# Avisos: a tiny helper app that posts a local notification on the phone when the Mac launches it.
+# It is separate from VozKey so that sending a notice never relaunches the app the user is talking through.
+# Built and launched by scripts/notify.sh.
+name: Avisos
+options:
+  bundleIdPrefix: com.nieldm
+  developmentLanguage: es
+  deploymentTarget:
+    iOS: "27.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: XCD7YJUC25
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Avisos:
+    type: application
+    platform: iOS
+    sources: [Avisos]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nieldm.vozkey.avisos
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Avisos
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
