@@ -91,6 +91,12 @@ struct HcRead: Decodable, Equatable {
 }
 
 /// `terminal.send`: the program's status word when the text went in.
+/// `terminal.put`: where the file landed, as the terminal's machine sees it.
+struct HcPut: Decodable, Equatable {
+    var path: String
+    var bytes: Int
+}
+
 struct HcSent: Decodable, Equatable {
     var status: String?
     var turn: Int
@@ -130,6 +136,12 @@ enum HcParams {
     struct Send: Encodable {
         var terminal: String
         var text: String
+    }
+    /// `terminal.put`: a file beside the terminal, its bytes in base64 (at most 8 MB raw). Types nothing.
+    struct Put: Encodable {
+        var terminal: String
+        var name: String
+        var data: String
     }
     /// `terminal.label`: an empty value removes the label.
     struct Label: Encodable {

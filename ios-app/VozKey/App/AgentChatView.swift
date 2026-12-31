@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The chat of one Agente (`ChatThreadView`): what is written goes to it (`terminal.send`) and its answers arrive
-/// here; «Llamar» calls it, or resumes it when it finished.
+/// The chat of one Agente (`ChatThreadView`): what is written goes to it (`terminal.send`), with the photos and files
+/// picked beside its terminal (`terminal.put`), and its answers arrive here; «Llamar» calls it, or resumes it when it
+/// finished.
 struct AgentChatView: View {
     let hc: HcPlugin
     let ref: AgentChatRef
@@ -22,15 +23,16 @@ struct AgentChatView: View {
                        // «Llamar» works: its Agente is live, or it can be resumed (`HcPlugin.canCall`).
                        callable: chat.map(hc.canCall) ?? (entry?.terminal != nil),
                        resuming: chat.map(hc.isResuming) ?? false,
+                       attaches: true,
                        call: {
                            Task {
                                guard let entry, let chat = hc.chatForUse(entry) else { return }
                                await hc.call(chat)
                            }
                        },
-                       send: { text in
+                       send: { text, files in
                            guard let entry, let chat = hc.chatForUse(entry) else { return false }
-                           return await hc.send(text, to: chat)
+                           return await hc.send(text, files: files, to: chat)
                        },
                        seen: { if let chat { hc.chats.markSeen(chat.id) } },
                        cards: { EmptyView() })
@@ -51,7 +53,7 @@ struct VozKeyChatView: View {
     var body: some View {
         ChatThreadView(title: "VozKey", subtitle: String(localized: "Ayudante · en este iPhone"), lines: call.chat.messages.map(CallLine.init),
                        empty: "Pregúntale o llámalo: lo que habléis queda aquí.", embedded: embedded,
-                       call: callNow, send: { await call.write($0) }, seen: call.chat.markSeen, cards: {
+                       call: callNow, send: { text, _ in await call.write(text) }, seen: call.chat.markSeen, cards: {
             if ayudante.running {
                 AyudanteRunCard(ayudante: ayudante)
             } else if let proposal = ayudante.pending, proposal.command != nil {

@@ -1,5 +1,6 @@
 # «Llamadas» with hc on the Debug-only demo core (`-VozKeyHcDemo`): the Agente Lucía waits in «Sin llamar»;
 # its chat opens, a message written there goes to it and its answer arrives, so it moves to «Conversaciones».
+# The clip beside the field offers Fotos and Archivo.
 # «Llamar» covers the screen with the Llamada, and hanging up comes back to the chat. Ajustes → Almacenamiento
 # counts the conversation, and «Borrar conversaciones» sends Lucía back to «Sin llamar».
 appId: com.nieldm.vozkey
@@ -33,6 +34,15 @@ appId: com.nieldm.vozkey
     visible: "Entendido: «Corre los tests»."
     timeout: 15000
 - takeScreenshot: hc-chats-chat
+# The clip offers photos and files to go with the next message.
+- tapOn:
+    id: chatAttach
+- assertVisible: "Fotos"
+- assertVisible: "Archivo"
+- takeScreenshot: hc-chats-attach
+- tapOn:
+    point: "50%,30%"
+- assertNotVisible: "Archivo"
 # Llamar: the Llamada continues the chat; Colgar comes back to it.
 - tapOn:
     id: chatCall

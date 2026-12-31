@@ -33,3 +33,10 @@ Decision 1 left the Ayudante out; the user then asked to bring it in:
 ## Hiring from «Llamadas» (added 2026-12-30)
 
 17. **«Contratar agente» moves into «Llamadas».** The main screen's button (`hireButton`) goes to the toolbar of «Llamadas», shown while hc is connected; «Nuevo agente» in the hc plugin's settings and «contratar agente …» by voice stay. «Crear» there opens the new Agente's chat (beside the list on a wide screen) and its Llamada starts over it, as «Llamar» does: hanging up leaves its chat.
+
+## Photos and files (added 2026-12-31)
+
+17. **A clip beside the field** of an Agente's chat offers «Fotos» (up to 5 from the library) and «Archivo» (from Archivos). What is picked shows above the field and can be taken out; VozKey's chat has no clip.
+18. **They go beside the terminal**, on the Agente's machine, with `terminal.put` (hc puts them in a folder of the terminal, removed with it), and their paths go after the text in the message, so the Agente opens them. A photo goes as a JPEG of at most 2048 px; anything past 8 MB is refused before sending.
+19. **The chat keeps** the text as written and each attachment's name, path and, for an image, a small thumbnail. In a Llamada the message with the paths is said there.
+

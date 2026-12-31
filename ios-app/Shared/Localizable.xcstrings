@@ -265,6 +265,22 @@
         }
       }
     },
+    "Fotos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos"
+          }
+        }
+      }
+    },
     "La carpeta de inicio de %@" : {
       "localizations" : {
         "en" : {
@@ -1801,6 +1817,22 @@
         }
       }
     },
+    "Adjuntar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjuntar"
+          }
+        }
+      }
+    },
     "Agente de prueba" : {
       "localizations" : {
         "en" : {
@@ -2117,6 +2149,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps de chat"
+          }
+        }
+      }
+    },
+    "Archivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo"
           }
         }
       }
@@ -7814,6 +7862,38 @@
         }
       }
     },
+    "No se pudo leer el archivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read the file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el archivo."
+          }
+        }
+      }
+    },
+    "No se pudo leer la foto." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read the photo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la foto."
+          }
+        }
+      }
+    },
     "No se pudo pedir la lista: %@" : {
       "localizations" : {
         "en" : {
@@ -8436,6 +8516,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paré en el límite de %1$lld pasos. Pasos hechos: %2$lld."
+          }
+        }
+      }
+    },
+    "Pasa de 8 MB: no se puede enviar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over 8 MB: it cannot be sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa de 8 MB: no se puede enviar."
           }
         }
       }
@@ -9205,6 +9301,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Quitar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar"
           }
         }
       }

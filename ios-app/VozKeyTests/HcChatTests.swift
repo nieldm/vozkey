@@ -16,6 +16,8 @@ final class FakeHcCore {
     var texts: [String] {
         sent.map(FakeLineStream.request).filter { $0.method == "terminal.send" }.compactMap { $0.params["text"] as? String }
     }
+    /// The params of each `terminal.put`.
+    var puts: [[String: Any]] { sent.map(FakeLineStream.request).filter { $0.method == "terminal.put" }.map(\.params) }
     /// The params of each `terminal.run`.
     var runs: [[String: Any]] { sent.map(FakeLineStream.request).filter { $0.method == "terminal.run" }.map(\.params) }
 
@@ -32,6 +34,7 @@ final class FakeHcCore {
             case "events.subscribe": #"{"seq":1,"terminals":[\#(terminals.joined(separator: ","))]}"#
             case "terminal.list": #"{"terminals":[\#(terminals.joined(separator: ","))],"machines":[]}"#
             case "terminal.send": #"{"turn":4,"status":"working"}"#
+            case "terminal.put": #"{"path":"/tmp/hc-put/\#(request.params["name"] as? String ?? "")","bytes":3}"#
             case "terminal.read":
                 String(data: (try? JSONEncoder().encode(["text": screens[request.params["terminal"] as? String ?? ""] ?? ""])) ?? Data(),
                        encoding: .utf8) ?? "{}"
@@ -196,6 +199,35 @@ struct HcChatTests {
         var gone = chat
         gone.address = "t99"
         #expect(await plugin.send("hola", to: gone) == false)
+        withExtendedLifetime(registry) {}
+    }
+
+    @Test func filesGoBesideTheTerminalAndTheirPathsInTheMessage() async throws {
+        let core = FakeHcCore()
+        let chats = AgentChatStore(directory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        let (plugin, registry, _) = await Self.connected(core, chats: chats)
+        let chat = plugin.chats.findOrCreate(for: plugin.terminals[0])
+        let pdf = try ChatFile.file(named: "mi informe.pdf", data: Data("pdf".utf8))
+
+        #expect(await plugin.send(" mira esto ", files: [pdf], to: chat))
+        #expect(core.puts.count == 1)
+        #expect(core.puts.first?["terminal"] as? String == "t12")
+        #expect(core.puts.first?["name"] as? String == "mi-informe.pdf")
+        #expect(core.puts.first?["data"] as? String == Data("pdf".utf8).base64EncodedString())
+        #expect(core.texts == ["mira esto /tmp/hc-put/mi-informe.pdf"])
+        // The chat keeps the text as written and the attachment beside it, and so does its file.
+        let kept = try #require(plugin.chats.chat(id: chat.id)?.messages.last)
+        #expect(kept.text == "mira esto")
+        #expect(kept.attachments == [ChatAttachment(name: "mi-informe.pdf", path: "/tmp/hc-put/mi-informe.pdf")])
+        #expect(CallLine(kept).attachments.map(\.path) == ["/tmp/hc-put/mi-informe.pdf"])
+        let reloaded = AgentChatStore(directory: chats.directory)
+        #expect(reloaded.chat(id: chat.id)?.messages.last?.attachments == kept.attachments)
+
+        // Only a file: the message is its path.
+        #expect(await plugin.send("", files: [pdf], to: chat))
+        #expect(core.texts.last == "/tmp/hc-put/mi-informe.pdf")
+        // Nothing at all: nothing goes.
+        #expect(await plugin.send("  ", files: [], to: chat) == false)
         withExtendedLifetime(registry) {}
     }
 
