@@ -4228,6 +4228,22 @@
         }
       }
     },
+    "Despertando el modelo…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waking the model…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despertando el modelo…"
+          }
+        }
+      }
+    },
     "Detenido." : {
       "localizations" : {
         "en" : {
@@ -4888,6 +4904,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El modelo no está disponible"
+          }
+        }
+      }
+    },
+    "El modelo no contesta. ¿Está encendido su servidor?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model does not answer. Is its server on?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo no contesta. ¿Está encendido su servidor?"
           }
         }
       }

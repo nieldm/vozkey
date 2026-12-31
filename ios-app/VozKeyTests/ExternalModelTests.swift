@@ -57,6 +57,39 @@ struct ExternalModelTests {
         }
     }
 
+    @Test func aServerOnAComputerIsWokenOnceAndAskedNotToThink() async throws {
+        var requests: [URLRequest] = []
+        let model = model(body: #"{"choices":[{"message":{"content":"ok"}}]}"#) { requests.append($0) }
+        model.address = "100.64.0.1:8080"
+        #expect(!model.isAwake)
+        #expect(await model.wake())
+        #expect(model.isAwake)
+        #expect(await model.wake())
+        _ = try await model.reply(to: "a", instructions: "b", within: .seconds(5))
+        let bodies = try requests.map { try #require(try JSONSerialization.jsonObject(with: $0.httpBody ?? Data()) as? [String: Any]) }
+        #expect(bodies.count == 2)
+        #expect(bodies[0]["max_tokens"] as? Int == 1)
+        #expect(bodies.allSatisfy { ($0["chat_template_kwargs"] as? [String: Bool])?["enable_thinking"] == false })
+    }
+
+    @Test func aServerThatDoesNotAnswerStaysAsleep() async {
+        let model = model(code: 503)
+        model.address = "mac.local:8080"
+        #expect(await model.wake() == false)
+        #expect(!model.isAwake)
+    }
+
+    @Test func aCloudServiceIsAwakeAndGetsOnlyTheCommonFields() async throws {
+        var request: URLRequest?
+        let model = model(body: #"{"choices":[{"message":{"content":"ok"}}]}"#) { request = $0 }
+        #expect(model.isAwake)
+        #expect(await model.wake())
+        #expect(request == nil)
+        _ = try await model.reply(to: "a", instructions: "b", within: .seconds(5))
+        let body = try #require(try JSONSerialization.jsonObject(with: request?.httpBody ?? Data()) as? [String: Any])
+        #expect(Set(body.keys) == ["model", "messages", "stream"])
+    }
+
     @Test func pulirUsesItAlsoInTheBackground() async {
         let external = model(body: #"{"choices":[{"message":{"content":"¿Qué tal el raid?"}}]}"#)
         let post = PostProcessor(storage: InMemoryStorage(), external: external, inFront: { false })
