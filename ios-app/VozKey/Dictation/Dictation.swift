@@ -333,7 +333,9 @@ final class Dictation {
         samplesContinuation?.finish()
         samplesContinuation = nil
         samplesTask = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if !CallKeepAlive.holdsSession {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
         phase = .idle
         levels = []
     }
