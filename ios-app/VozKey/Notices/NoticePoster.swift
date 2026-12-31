@@ -17,6 +17,12 @@ final class NoticePoster: NSObject, UNUserNotificationCenterDelegate {
     /// Call before the app finishes launching, so a tapped notice reaches the delegate.
     func install() { center.delegate = self }
 
+    /// Posts `notice` while the app is in the background or the phone locked; on screen it says the same itself.
+    func postUnlessOnScreen(_ notice: Notice) {
+        guard UIApplication.shared.applicationState != .active else { return }
+        Task { await post(notice) }
+    }
+
     func post(_ notice: Notice) async {
         var outcome = NoticeOutcome(id: notice.id, status: .notDetermined, delivered: false)
         // The permission prompt only shows to an app on screen; in the background the notice waits for it.

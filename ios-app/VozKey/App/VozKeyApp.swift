@@ -9,6 +9,7 @@ struct VozKeyApp: App {
     init() {
         StaleModelCache.clean()
         NoticePoster.shared.install()
+        CallKeepAlive.shared.install()
     }
 
     var body: some Scene {

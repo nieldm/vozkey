@@ -197,6 +197,15 @@ extension HcPlugin {
         await addNewAnswers(address, final: true)
     }
 
+    /// What a notification shows of an answer: Notification Center cuts it shorter still.
+    static let noticeLimit = 300
+
+    /// What the Agente in `terminal` answered to the last message in its chat, if it has.
+    func lastAnswer(of terminal: HcTerminal) -> String? {
+        guard let last = chats.chat(for: terminal)?.messages.last, last.kind == .agent else { return nil }
+        return String(last.text.prefix(Self.noticeLimit))
+    }
+
     /// The Agente answered: done, blocked or failed, or back to idle after working (some Agentes never say done).
     static func answered(_ state: String, after old: String?) -> Bool {
         ["done", "blocked", "error"].contains(state) || (state == "idle" && old == "working")

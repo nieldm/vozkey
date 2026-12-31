@@ -59,6 +59,7 @@ nonisolated enum SpokenAudio {
         dispatchPrecondition(condition: .onQueue(queue))
         guard holder == turn else { return }
         holder = nil
+        guard !CallKeepAlive.holdsSession else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

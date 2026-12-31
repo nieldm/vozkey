@@ -151,6 +151,9 @@ struct PluginContext {
     func prepare(_ text: String, instructions: String) async -> String? { await outputs().prepare(text, instructions) }
     /// Shows `text` on the status line of the main screen.
     func show(_ text: String) { outputs().show(text) }
+    /// A notification with `title` and `body` while the app is not on screen (nothing while it is); tapping it
+    /// opens the chat of the Agente at the terminal `opens`.
+    func notify(_ title: String, _ body: String, opens agent: String? = nil) { outputs().notify(title, body, agent) }
     /// The dictation language, for answers said in it.
     var locale: Locale { outputs().locale() }
     /// The last dictated text in the Historial, if any.
@@ -165,6 +168,7 @@ struct PluginOutputs {
     var type: (String) async throws -> Void = { _ in }
     var speak: (String, Double, PluginVoice?) async -> Void = { _, _, _ in }
     var show: (String) -> Void = { _ in }
+    var notify: (String, String, String?) -> Void = { _, _, _ in }
     var locale: () -> Locale = { .current }
     var lastDictation: () -> String? = { nil }
     var huecoNames: () -> [String] = { [] }
