@@ -7,6 +7,8 @@ struct ChatThreadView<Cards: View>: View {
     @Environment(\.theme) private var theme
     let title: String
     let subtitle: String
+    /// What the Agente works on, in a strip above the conversation; nil shows none.
+    var task: String?
     let lines: [CallLine]
     /// Shown while it has no lines.
     let empty: LocalizedStringResource
@@ -37,6 +39,8 @@ struct ChatThreadView<Cards: View>: View {
     @State private var fileProblem: LocalizedStringResource?
     /// The answer open whole in a sheet.
     @State private var reading: CallLine?
+    /// The task strip shows the task whole.
+    @State private var showsTask = false
     @FocusState private var writing: Bool
     /// Below the last line: scrolling to it shows the end whole.
     private static var end: String { "chatEnd" }
@@ -80,6 +84,7 @@ struct ChatThreadView<Cards: View>: View {
     /// above the keyboard; tapping or dragging the conversation puts the keyboard away.
     private var chatBody: some View {
         conversation
+            .safeAreaInset(edge: .top, spacing: 0) { taskStrip }
             .scrollDismissesKeyboard(.interactively)
             .simultaneousGesture(TapGesture().onEnded { writing = false })
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -92,6 +97,29 @@ struct ChatThreadView<Cards: View>: View {
                 }
                 .background(.bar)
             }
+    }
+
+    /// The Agente's task, two lines at most; tapping it shows it whole.
+    @ViewBuilder private var taskStrip: some View {
+        if let task, !task.isEmpty {
+            VStack(spacing: 0) {
+                Button { showsTask.toggle() } label: {
+                    Label(task, systemImage: "checklist")
+                        .font(theme.fonts.caption)
+                        .foregroundStyle(theme.palette.secondaryText)
+                        .lineLimit(showsTask ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 8)
+                .readableColumn()
+                Divider()
+            }
+            .background(.bar)
+            .accessibilityLabel(Text("Tarea: \(task)"))
+            .accessibilityIdentifier("chatTask")
+        }
     }
 
     private var header: some View {

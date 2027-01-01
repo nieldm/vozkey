@@ -11,6 +11,37 @@ struct AgentChatTests {
     static let pedro = HcTerminal(address: "piepi/t3", name: "pedro", state: "live", labels: [:], cwd: "/home/me/vozkey",
                                   status: HcStatus(state: "idle"))
 
+    @Test func theTaskIsTheAgentsTitleWithoutItsMarkAndNotAPromptOrItsName() {
+        #expect(HcTerminal.task(from: "✳ Arreglar los tests", name: "pedro") == "Arreglar los tests")
+        #expect(HcTerminal.task(from: "⠂ Saludo y presentación", name: "pedro") == "Saludo y presentación")
+        #expect(HcTerminal.task(from: "nieldm@occulus:~/Projects/vozkey", name: "pedro") == nil)
+        #expect(HcTerminal.task(from: "✳ Pedro", name: "pedro") == nil)
+        #expect(HcTerminal.task(from: " ✳ ", name: "pedro") == nil)
+        var shell = Self.pedro
+        shell.status = nil
+        shell.title = "Arreglar los tests"
+        #expect(shell.task == nil)
+    }
+
+    @Test func theChatKeepsTheLastTaskAcrossLaunchesAndAfterTheAgentFinished() throws {
+        let folder = Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = AgentChatStore(directory: folder)
+        var pedro = Self.pedro
+        pedro.title = "✳ Arreglar los tests"
+        #expect(store.findOrCreate(for: pedro).task == "Arreglar los tests")
+        pedro.title = "✳ Publicar la versión"
+        store.keepTask(of: pedro)
+        // A title that says nothing leaves the last task.
+        pedro.title = "pedro"
+        store.keepTask(of: pedro)
+
+        let kept = try #require(AgentChatStore(directory: folder).chat(for: pedro))
+        #expect(kept.task == "Publicar la versión")
+        pedro.state = "finished"
+        #expect(AgentChatList.Entry(chat: kept, terminal: nil).task == "Publicar la versión")
+    }
+
     @Test func aChatIsKeptAcrossLaunches() throws {
         let folder = Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }

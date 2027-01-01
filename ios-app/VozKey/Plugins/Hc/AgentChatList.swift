@@ -18,6 +18,8 @@ enum AgentChatList {
         var name: String { terminal?.spokenName ?? chat?.name ?? "" }
         var machine: String? { terminal?.machine ?? chat?.machine }
         var folder: String? { terminal?.cwd ?? chat?.folder }
+        /// What it works on: as its terminal says it now, else as its chat kept it.
+        var task: String? { terminal?.task ?? chat?.task }
         /// The terminal's status, «finished» when it has none live.
         var state: String { terminal.map { $0.status?.state ?? "" } ?? "finished" }
         /// The state in words, «terminado» once its terminal is gone; nil for a program that says none.

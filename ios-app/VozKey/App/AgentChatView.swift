@@ -20,7 +20,7 @@ struct AgentChatView: View {
     }
 
     var body: some View {
-        ChatThreadView(title: entry?.name ?? "", subtitle: subtitle, lines: chat?.messages.map(CallLine.init) ?? [],
+        ChatThreadView(title: entry?.name ?? "", subtitle: subtitle, task: entry?.task, lines: chat?.messages.map(CallLine.init) ?? [],
                        empty: entry?.terminal == nil ? "Este Agente ya terminó." : "Escríbele o llámalo: lo que digáis queda aquí.",
                        embedded: embedded, canWrite: entry?.terminal != nil,
                        // «Llamar» works: its Agente is live, or it can be resumed (`HcPlugin.canCall`).

@@ -1,5 +1,5 @@
 # «Llamadas» with hc on the Debug-only demo core (`-VozKeyHcDemo`): the Agente Lucía waits in «Sin llamar»;
-# its chat opens, a message written there goes to it and its answer arrives, so it moves to «Conversaciones».
+# its chat opens with her task above the conversation, a message written there goes to it and its answer arrives, so it moves to «Conversaciones».
 # The clip beside the field offers Fotos and Archivo.
 # «Llamar» covers the screen with the Llamada, and hanging up comes back to the chat. Ajustes → Almacenamiento
 # counts the conversation, and «Borrar conversaciones» sends Lucía back to «Sin llamar».
@@ -25,6 +25,10 @@ appId: com.nieldm.vozkey
 - tapOn:
     id: "chatRow-Lucía"
 - assertVisible: "Escríbele o llámalo: lo que digáis queda aquí."
+# Her task, from her terminal's title, in the strip above the conversation.
+- assertVisible:
+    id: chatTask
+- assertVisible: "Revisar los tests de la app"
 - tapOn:
     id: chatInput
 - inputText: "Corre los tests"
