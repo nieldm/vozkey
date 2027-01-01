@@ -1,5 +1,16 @@
 {
   "enabledPlugins": {
     "pstack@cursor-plugins": true
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/notify-hook.sh\"", "timeout": 10 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/notify-hook.sh\"", "timeout": 10 }] }
+    ],
+    "Notification": [
+      { "matcher": "permission_prompt", "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/notify-hook.sh\"", "timeout": 10 }] }
+    ]
   }
 }
