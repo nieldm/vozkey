@@ -6,6 +6,15 @@ final class FakeAyudanteModel: AyudanteModel {
     var unavailableReason: String?
     var reply: String?
     private(set) var asked: [(question: String, instructions: String)] = []
+    var isAwake = true
+    var wakes = true
+    private(set) var woken = 0
+
+    func wake() async -> Bool {
+        woken += 1
+        isAwake = wakes
+        return wakes
+    }
 
     init(reply: String?, unavailable: String? = nil) {
         self.reply = reply
@@ -36,6 +45,31 @@ struct AyudanteTests {
     }
 
     // MARK: Trigger
+
+    @Test func anAwakeModelIsNotWoken() async {
+        let model = FakeAyudanteModel(reply: nil)
+        var waited = false
+        #expect(await Ayudante(model: model).wake { waited = true } == nil)
+        #expect(!waited && model.woken == 0)
+    }
+
+    @Test func aSleepingModelIsWokenBeforeTheQuestion() async {
+        let model = FakeAyudanteModel(reply: nil)
+        model.isAwake = false
+        var waited = false
+        #expect(await Ayudante(model: model).wake { waited = true } == nil)
+        #expect(waited && model.woken == 1)
+    }
+
+    @Test func aModelThatDoesNotWakeSaysSoOnTheCard() async {
+        let model = FakeAyudanteModel(reply: nil)
+        model.isAwake = false
+        model.wakes = false
+        let ayudante = Ayudante(model: model)
+        let proposal = await ayudante.wake()
+        #expect(proposal?.answer == String(localized: "El modelo no contesta. ¿Está encendido su servidor?"))
+        #expect(ayudante.pending == proposal)
+    }
 
     @Test(arguments: ["VozKey, ¿cómo pongo música?", "voz key cómo pongo música", "Boskey, cómo pongo música",
                       "voskey cómo pongo música", "Voz qui, cómo pongo música", "vozkey: cómo pongo música",

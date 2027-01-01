@@ -39,15 +39,21 @@ final class ExternalModel {
         var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         if !text.contains("://") {
-            let host = text.prefix { $0 != "/" && $0 != ":" }
-            let local = host.hasSuffix(".local") || !host.contains(".") || host.allSatisfy { $0.isNumber || $0 == "." }
-            text = (local ? "http://" : "https://") + text
+            text = (isLocal(String(text.prefix { $0 != "/" && $0 != ":" })) ? "http://" : "https://") + text
         }
         while text.hasSuffix("/") { text.removeLast() }
         guard let url = URL(string: text), ["http", "https"].contains(url.scheme?.lowercased()), url.host()?.isEmpty == false else { return nil }
         if url.path().hasSuffix("/chat/completions") { return url }
         return url.appending(path: url.path().isEmpty ? "v1/chat/completions" : "chat/completions")
     }
+
+    /// A name or address of the local network or the tailnet: Ollama, LM Studio or llama.cpp on a computer.
+    static func isLocal(_ host: String) -> Bool {
+        host.hasSuffix(".local") || !host.contains(".") || host.allSatisfy { $0.isNumber || $0 == "." }
+    }
+
+    /// On a computer, not a cloud service.
+    var isLocal: Bool { endpoint?.host().map(Self.isLocal) ?? false }
 
     // MARK: Key
 
@@ -83,10 +89,12 @@ final class ExternalModel {
         }
     }
 
-    /// The model's reply. Only the fields every compatible server takes are sent.
+    /// The model's reply. Only the fields every compatible server takes are sent, and to one on a computer
+    /// also the switch that stops a reasoning model from thinking first: Qwen took 6 s instead of 2.
     func reply(to text: String, instructions: String, within timeout: Duration) async throws -> String {
-        let message = try await turn(["messages": [["role": "system", "content": instructions], ["role": "user", "content": text]]],
-                                     within: timeout)
+        var fields: [String: Any] = ["messages": [["role": "system", "content": instructions], ["role": "user", "content": text]]]
+        fields.merge(noThinking) { $1 }
+        let message = try await turn(fields, within: timeout)
         guard let content = message["content"] as? String else { throw Failure.unreadable }
         return PostProcessor.dropThinking(content)
     }
@@ -108,7 +116,37 @@ final class ExternalModel {
         }
         let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         guard let message = (object?["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any] else { throw Failure.unreadable }
+        awakeUntil = .now + Self.staysAwake
         return message
+    }
+
+    /// llama.cpp, vLLM and LM Studio read it; OpenAI would refuse an unknown field.
+    private var noThinking: [String: Any] { isLocal ? ["chat_template_kwargs": ["enable_thinking": false]] : [:] }
+
+    // MARK: Waking
+
+    /// A server on a computer may unload its model when idle (llama-server's `--sleep-idle-seconds`), and the
+    /// next request waits while it loads: 20 s for a 35B model, more than an answer is given.
+    static let wakeTime: Duration = .seconds(60)
+    /// How long after an answer it counts as awake; llama-server sleeps after 15 minutes by default.
+    static let staysAwake: Duration = .seconds(5 * 60)
+    @ObservationIgnored private var awakeUntil: ContinuousClock.Instant?
+    @ObservationIgnored private var waking: Task<Bool, Never>?
+
+    /// A cloud service is always awake; one on a computer, if it answered a moment ago.
+    var isAwake: Bool { !isLocal || awakeUntil.map { ContinuousClock.now < $0 } == true }
+
+    /// Asks for one token so the model is loaded before a question's time starts. Who calls meanwhile
+    /// waits for the same request. False when the server does not answer within `wakeTime`.
+    func wake() async -> Bool {
+        if isAwake { return true }
+        if let waking { return await waking.value }
+        let fields: [String: Any] = ["messages": [["role": "user", "content": "hola"]], "max_tokens": 1]
+        let ask = fields.merging(noThinking) { $1 }
+        let task = Task { (try? await turn(ask, within: Self.wakeTime)) != nil }
+        waking = task
+        defer { waking = nil }
+        return await task.value
     }
 
     nonisolated private struct ServerError: Decodable {

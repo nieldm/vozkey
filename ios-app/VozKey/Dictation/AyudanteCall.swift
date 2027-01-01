@@ -38,6 +38,8 @@ final class AyudanteCall: TakesCalls {
         chat.append(AgentChatMessage(kind: .call))
         chat.markSeen()
         call = PluginCall(title: "VozKey", status: String(localized: "En llamada"), lines: chat.messages.map(CallLine.init))
+        // Its server may be asleep: it wakes while the first question is said.
+        Task { [ayudante] in _ = await ayudante.model.wake() }
     }
 
     /// Returns at once: the mic may go on meanwhile, for «parar» or the next thing.

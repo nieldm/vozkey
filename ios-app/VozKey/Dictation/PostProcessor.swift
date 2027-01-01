@@ -83,7 +83,7 @@ final class PostProcessor {
 
     private let storage: any SettingsStorage
     private let inFront: () -> Bool
-    private let external: ExternalModel
+    let external: ExternalModel
 
     /// The model that can run now. iOS refuses the GPU to an app in the background, and MLX answers
     /// that by ending the app: there, Apple's model, which runs in the system, takes over.
@@ -183,6 +183,7 @@ final class PostProcessor {
 
     /// Call when dictation starts.
     func prewarm() {
+        if enabled, runnable == .external { Task { await wake(model) } }
         guard enabled, runnable != .external, unavailableReason == nil, ready == nil else { return }
         let session = makeSession()
         try? withError { session.prewarm() }

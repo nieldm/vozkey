@@ -464,6 +464,7 @@ extension ContentView {
                 let target = activeTarget
                 activity.start(icon: target.icon, name: target.name, symbol: target.symbol)
                 PostProcessor.shared.prewarm()
+                Task { _ = await ayudante.model.wake() }
                 await dictation.start()
                 // onChange misses an error equal to the last one, so show a failed start here.
                 if dictation.phase == .idle, let error = dictation.lastError {
@@ -538,6 +539,12 @@ extension ContentView {
         let english = DictationSettings.shared.language.promptsInEnglish
         let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
                                             plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
+        if let asleep = await ayudante.wake(onWait: {
+            status = String(localized: "Despertando el modelo…")
+            activity.command(status, symbol: "moon.zzz")
+        }) {
+            return asleep
+        }
         status = String(localized: "VozKey está pensando…")
         activity.command(status, symbol: "sparkles")
         let toolbox = AyudanteToolbox(computers: .init(link: link), runner: runner, link: link, catalog: catalog, plugins: .shared)

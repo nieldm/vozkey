@@ -12,10 +12,16 @@ protocol AyudanteModel: AnyObject {
     /// Answers after calling the `tools` it needs through `call`.
     func reply(to question: String, instructions: String, tools: [AppTool],
                call: @escaping @MainActor @Sendable (String, [String: String]) async -> String) async throws -> String
+    /// False while a model on a server may be asleep.
+    var isAwake: Bool { get }
+    /// Wakes it; false when it does not answer.
+    func wake() async -> Bool
 }
 
 extension AyudanteModel {
     var usesTools: Bool { false }
+    var isAwake: Bool { true }
+    func wake() async -> Bool { true }
     func reply(to question: String, instructions: String, tools: [AppTool],
                call: @escaping @MainActor @Sendable (String, [String: String]) async -> String) async throws -> String { "" }
 }
@@ -28,8 +34,12 @@ final class PolishAyudanteModel: AyudanteModel {
     var usesTools: Bool { AyudanteSettings.shared.usesTools && !model.needsGPU }
 
     func reply(to question: String, instructions: String) async -> String? {
-        await PostProcessor.shared.reply(to: question, instructions: instructions, with: model)
+        await PostProcessor.shared.reply(to: question, instructions: instructions,
+                                         within: PostProcessor.answerTimeout(for: model), with: model)
     }
+
+    var isAwake: Bool { PostProcessor.shared.isAwake(model) }
+    func wake() async -> Bool { await PostProcessor.shared.wake(model) }
 
     func reply(to question: String, instructions: String, tools: [AppTool],
                call: @escaping @MainActor @Sendable (String, [String: String]) async -> String) async throws -> String {
@@ -116,6 +126,21 @@ final class Ayudante {
                 ?? AyudanteProposal(answer: String(localized: "El modelo no respondió a tiempo."), command: nil, title: nil)
         }
         if memory.held { memory.add(question, proposal.answer, steps: []) }
+        pending = proposal
+        return proposal
+    }
+
+    /// Before a question: a model on a server may have unloaded itself, and loading it again would eat the
+    /// question's time. `onWait` is told when it has to wake. A card that says so when it does not answer.
+    func wake(onWait: () -> Void = {}) async -> AyudanteProposal? {
+        guard !model.isAwake, model.unavailableReason == nil else { return nil }
+        onWait()
+        thinking = true
+        let awake = await model.wake()
+        thinking = false
+        guard !awake else { return nil }
+        let proposal = AyudanteProposal(answer: String(localized: "El modelo no contesta. ¿Está encendido su servidor?"),
+                                        command: nil, title: nil)
         pending = proposal
         return proposal
     }
