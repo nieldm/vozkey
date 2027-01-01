@@ -25,10 +25,11 @@ struct AyudanteEntry: Hashable, Sendable {
 /// What is enabled right now, for the Ayudante's prompt: the built-in commands with the user's
 /// phrases, the Atajos, the active plugins' commands and pad actions, the pad's Atajo and plugin
 /// buttons, and the huecos. «publicar», «descartar» and «parar» only act on a dictation, so they are
-/// told to the model as phrases but never proposed.
+/// told to the model as phrases but never proposed. «procesa» and «VozKey» are left out: whoever asks is
+/// already talking to it, and a model that saw them answered every question with «di procesa».
 struct AyudanteCatalog: Sendable {
     let entries: [AyudanteEntry]
-    /// Phrases of the commands that cannot be proposed: «publicar», «descartar», «parar», «procesa».
+    /// Phrases of the commands that cannot be proposed: «publicar», «descartar», «parar», «deshacer».
     let phrasesOnly: [(title: String, phrase: String)]
 
     /// The most lines a prompt carries; a bigger catalog keeps the ones closest to the question.
@@ -46,7 +47,7 @@ struct AyudanteCatalog: Sendable {
                 entries.append(AyudanteEntry(id: kind.rawValue, title: kind.name, phrase: phrases.joined(separator: " / "),
                                              command: kind.command ?? .send))
             case .ask, .helper:
-                only.append((kind.name, "\(first) <pregunta>"))
+                continue
             case .send, .clear, .undo, .stop:
                 only.append((kind.name, first))
             }
@@ -147,7 +148,8 @@ nonisolated enum AyudantePrompt {
 
     static let spanishText = """
         Eres VozKey, el ayudante de una app que convierte la voz en teclas y acciones en un ordenador.
-        Contesta la pregunta en una o dos frases cortas y di qué frase decir. Usa solo los comandos de la lista.
+        Contesta la pregunta en una o dos frases cortas. Si es sobre la app, di qué frase decir. Usa solo los comandos de la lista.
+        Si no es sobre la app, contéstala tú, con command null.
         Cada línea de la lista es: [id] «lo que se dice»: qué hace. Si un comando hace lo que se pide, pon su id en "command".
         No copies líneas de la lista. Responde solo con un objeto JSON, sin nada más.
         Para un comando «(con texto)»: si la pregunta dice qué (una canción), args es {"text": "pon <eso>"}; si no, args es {}
@@ -156,11 +158,13 @@ nonisolated enum AyudantePrompt {
         ¿Cómo pulso intro? → {"answer": "Di «intro» al final de la frase.", "command": "enter", "args": {}}
         ¿Cómo pongo música en Spotify? → {"answer": "Di «pon» y la canción, y luego «en Spotify».", "command": "p2", "args": {}}
         Pon Malamente en Spotify → {"answer": "Pongo Malamente en Spotify.", "command": "p2", "args": {"text": "pon Malamente"}}
+        ¿Cuánto es dos más dos? → {"answer": "Cuatro.", "command": null, "args": {}}
         """
 
     static let englishText = """
         You are VozKey, the helper of an app that turns voice into keys and actions on a computer.
-        Answer the question in one or two short sentences and say which phrase to say. Use only the commands in the list.
+        Answer the question in one or two short sentences. If it is about the app, say which phrase to say. Use only the commands in the list.
+        If it is not about the app, answer it yourself, with command null.
         Each line of the list is: [id] «what is said»: what it does. If a command does what is asked, put its id in "command".
         Do not copy lines of the list. Reply only with one JSON object, nothing else.
         For a command «(con texto)»: if the question says what (a song), args is {"text": "play <that>"}; otherwise args is {}
@@ -169,5 +173,6 @@ nonisolated enum AyudantePrompt {
         How do I press enter? → {"answer": "Say «enter» at the end of the sentence.", "command": "enter", "args": {}}
         How do I play music on Spotify? → {"answer": "Say «play» and the song, then «on Spotify».", "command": "p2", "args": {}}
         Play Malamente on Spotify → {"answer": "Playing Malamente on Spotify.", "command": "p2", "args": {"text": "play Malamente"}}
+        What is two plus two? → {"answer": "Four.", "command": null, "args": {}}
         """
 }

@@ -536,6 +536,7 @@ extension ContentView {
     /// The Ayudante does what is asked; with a model that uses no tools, it answers and may propose a command.
     /// Not `aloud` (written in its chat), a step that needs a «sí» only asks on its card.
     func ask(_ question: String, aloud: Bool = true) async -> AyudanteProposal? {
+        let question = Ayudante.request(question)
         let english = DictationSettings.shared.language.promptsInEnglish
         let catalog = AyudanteCatalog.build(lexicon: .current, shortcuts: ShortcutStore.shared.active(focus: FocusProfiles.shared.current),
                                             plugins: .shared, padButtons: PadStore.shared.pages.flatMap(\.buttons), targets: link.targets)
