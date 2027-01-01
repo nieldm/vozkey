@@ -3,6 +3,7 @@
 # The clip beside the field offers Fotos and Archivo.
 # «Llamar» covers the screen with the Llamada, and hanging up comes back to the chat. Ajustes → Almacenamiento
 # counts the conversation, and «Borrar conversaciones» sends Lucía back to «Sin llamar».
+# Swiping her row offers «Despedir», which asks first; «Despedir» in her chat's menu fires her and she is gone.
 appId: com.nieldm.vozkey
 ---
 - launchApp:
@@ -87,3 +88,31 @@ appId: com.nieldm.vozkey
     id: chatsButton
 - assertVisible: "Sin llamar"
 - assertNotVisible: "Conversaciones"
+# Despedir: the swipe asks first (cancelled here); the chat's menu fires her and the list is left empty.
+- swipe:
+    from:
+      id: "chatRow-Lucía"
+    direction: LEFT
+- tapOn:
+    id: fireButton
+- assertVisible: "¿Despedir a Lucía?"
+- takeScreenshot: hc-chats-fire
+# A tap outside the dialog cancels it.
+- tapOn:
+    point: "50%,80%"
+- assertNotVisible: "¿Despedir a Lucía?"
+- assertVisible:
+    id: "chatRow-Lucía"
+- tapOn:
+    id: "chatRow-Lucía"
+- tapOn:
+    id: chatMore
+- tapOn:
+    id: chatFire
+- assertVisible: "Se cierra su terminal y se borra la conversación."
+- tapOn:
+    id: fireConfirm
+- assertVisible: "Llamadas"
+- assertNotVisible:
+    id: "chatRow-Lucía"
+- assertNotVisible: "Sin llamar"

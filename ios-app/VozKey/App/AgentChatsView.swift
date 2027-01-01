@@ -8,7 +8,8 @@ enum ChatRef: Hashable {
 
 /// «Llamadas»: VozKey's chat on top, then the chats of the Agentes («Conversaciones») and the live Agentes never
 /// called («Sin llamar») while hc is on. On a wide screen the chosen chat is beside the list; on a narrow one it
-/// pushes over it. «Contratar agente» makes an Agente, opens its chat and calls it there.
+/// pushes over it. «Contratar agente» makes an Agente, opens its chat and calls it there; swiping a row offers
+/// «Borrar» (its messages) and «Despedir» (the Agente too).
 struct AgentChatsView: View {
     @Environment(\.theme) private var theme
     /// nil while hc is off: only VozKey.
@@ -21,6 +22,8 @@ struct AgentChatsView: View {
     @State private var selected: ChatRef?
     @State private var wide = false
     @State private var hiring = false
+    /// The Agente «Despedir» asks about.
+    @State private var firing: AgentChatList.Entry?
 
     var body: some View {
         GeometryReader { geo in
@@ -49,6 +52,7 @@ struct AgentChatsView: View {
         }
         // The Llamada covers the screen; hanging up leaves its chat open.
         .sheet(isPresented: $hiring) { if let hc { HcNewAgentSheet(plugin: hc) { open(.agent(.terminal($0))) } } }
+        .firesAgent(hc, entry: $firing)
         .themedScreen()
     }
 
@@ -94,6 +98,12 @@ struct AgentChatsView: View {
                         if isSelected(.agent(entry.id), entry), entry.terminal == nil { selected = nil }
                         hc.forget(chat)
                     }
+                }
+                // Not the full swipe: it asks first.
+                if hc != nil {
+                    Button("Despedir", systemImage: "person.crop.circle.badge.xmark") { firing = entry }
+                        .tint(theme.palette.warning)
+                        .accessibilityIdentifier("fireButton")
                 }
             }
         }

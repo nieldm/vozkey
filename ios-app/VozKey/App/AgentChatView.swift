@@ -2,11 +2,14 @@ import SwiftUI
 
 /// The chat of one Agente (`ChatThreadView`): what is written goes to it (`terminal.send`), with the photos and files
 /// picked beside its terminal (`terminal.put`), and its answers arrive here; «Llamar» calls it, or resumes it when it
-/// finished.
+/// finished, and «Despedir» in its menu ends it and deletes the chat.
 struct AgentChatView: View {
+    @Environment(\.dismiss) private var dismiss
     let hc: HcPlugin
     let ref: AgentChatRef
     var embedded = false
+    /// The Agente «Despedir» asks about.
+    @State private var firing: AgentChatList.Entry?
 
     private var entry: AgentChatList.Entry? { hc.entry(ref) }
     private var chat: AgentChat? { entry?.chat }
@@ -30,12 +33,15 @@ struct AgentChatView: View {
                                await hc.call(chat)
                            }
                        },
+                       fire: { firing = entry },
                        send: { text, files in
                            guard let entry, let chat = hc.chatForUse(entry) else { return false }
                            return await hc.send(text, files: files, to: chat)
                        },
                        seen: { if let chat { hc.chats.markSeen(chat.id) } },
                        cards: { EmptyView() })
+        // Pushed, it goes back to the list; beside it, the list shows «Elige una conversación».
+        .firesAgent(hc, entry: $firing) { if !embedded { dismiss() } }
     }
 }
 

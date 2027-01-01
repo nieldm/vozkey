@@ -40,3 +40,11 @@ Decision 1 left the Ayudante out; the user then asked to bring it in:
 18. **They go beside the terminal**, on the Agente's machine, with `terminal.put` (hc puts them in a folder of the terminal, removed with it), and their paths go after the text in the message, so the Agente opens them. A photo goes as a JPEG of at most 2048 px; anything past 8 MB is refused before sending.
 19. **The chat keeps** the text as written and each attachment's name, path and, for an image, a small thumbnail. In a Llamada the message with the paths is said there.
 
+## Despedir (added 2027-01-01)
+
+Asked by the user by voice: an Agente can be fired, and its conversation goes with it.
+
+20. **«Despedir»** is in a row's swipe, beside «Borrar» (not the full swipe), and in the «Más» menu of its chat beside «Llamar». It asks first, with the Agente's name: nothing comes back.
+21. **What it does**: a live Agente's program ends on its machine (`terminal.kill`) and its terminal goes (`terminal.rm`); a finished one only has its terminal removed if hc still lists it. Its chat is deleted with its session id, so it cannot be resumed. A Llamada with it hangs up first, without saying it finished.
+22. **If hc cannot end it** (no connection, machine down), an alert says so and the Agente and its chat stay. «Borrar» keeps working as in decision 9: only the messages.
+
