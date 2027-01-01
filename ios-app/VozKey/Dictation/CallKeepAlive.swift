@@ -35,7 +35,8 @@ final class CallKeepAlive {
         let format = engine.mainMixerNode.outputFormat(forBus: 0)
         let silence = Self.silence(format)
         engine.attach(silence)
-        engine.connect(silence, to: engine.mainMixerNode, format: format)
+        // Should it fail, the engine does not start and the Llamada goes on as before, without keeping awake.
+        try? engine.connectNode(silence, to: engine.mainMixerNode, format: format)
         let center = NotificationCenter.default
         let names: [Notification.Name] = [
             UIApplication.didEnterBackgroundNotification, UIApplication.didBecomeActiveNotification,
