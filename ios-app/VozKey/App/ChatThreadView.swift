@@ -19,6 +19,8 @@ struct ChatThreadView<Cards: View>: View {
     /// The clip beside the field: photos and files go with the message (an Agente's chat).
     var attaches = false
     let call: () -> Void
+    /// «Despedir» in a menu beside «Llamar» (an Agente's chat).
+    var fire: (() -> Void)?
     /// What is written, and the files picked; false gives them back with «No se pudo enviar».
     let send: (String, [ChatFile]) async -> Bool
     /// Opening it, and every message that arrives while it is open.
@@ -49,7 +51,10 @@ struct ChatThreadView<Cards: View>: View {
                     .navigationTitle(title)
                     .navigationSubtitle(subtitle)
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .topBarTrailing) { callButton } }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) { callButton }
+                        if fire != nil { ToolbarItem(placement: .topBarTrailing) { moreMenu } }
+                    }
             }
         }
         .task(id: lines.last?.id) { seen() }
@@ -104,6 +109,7 @@ struct ChatThreadView<Cards: View>: View {
             }
             Spacer()
             callButton
+            if fire != nil { moreMenu }
         }
         .padding(.vertical, 10)
         .readableColumn()
@@ -204,6 +210,14 @@ struct ChatThreadView<Cards: View>: View {
             .disabled(!callable)
             .accessibilityIdentifier("chatCall")
         }
+    }
+
+    private var moreMenu: some View {
+        Menu("Más", systemImage: "ellipsis.circle") {
+            Button("Despedir", systemImage: "person.crop.circle.badge.xmark", role: .destructive) { fire?() }
+                .accessibilityIdentifier("chatFire")
+        }
+        .accessibilityIdentifier("chatMore")
     }
 
     /// What is written goes out with the files picked; a failure gives them back.

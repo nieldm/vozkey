@@ -10,6 +10,8 @@ final class FakeHcCore {
     /// What `terminal.run` gives: the new terminal, or the error of kind `runError`.
     var run = #"{"address":"t40","state":"live","name":"lucia","cwd":"/Users/me/vozkey","labels":{"voz":"Lucía"}}"#
     var runError: String?
+    /// Methods that answer with an error of the given kind: `["terminal.kill": "unavailable"]`.
+    var errors: [String: String] = [:]
     private(set) var streams: [FakeLineStream] = []
     var sent: [String] { streams.flatMap(\.sent) }
     /// The texts `terminal.send` got, in order.
@@ -18,6 +20,10 @@ final class FakeHcCore {
     }
     /// The params of each `terminal.put`.
     var puts: [[String: Any]] { sent.map(FakeLineStream.request).filter { $0.method == "terminal.put" }.map(\.params) }
+    /// Each call's method and terminal, in order: `terminal.kill t12`.
+    var calls: [String] {
+        sent.map(FakeLineStream.request).map { "\($0.method) \($0.params["terminal"] as? String ?? "")" }
+    }
     /// The params of each `terminal.run`.
     var runs: [[String: Any]] { sent.map(FakeLineStream.request).filter { $0.method == "terminal.run" }.map(\.params) }
 
@@ -25,8 +31,8 @@ final class FakeHcCore {
         let stream = FakeLineStream()
         stream.reply = { [unowned self] line in
             let request = FakeLineStream.request(line)
-            if request.method == "terminal.run", let runError {
-                return [#"{"jsonrpc":"2.0","id":\#(request.id),"error":{"code":-32000,"message":"x","data":{"kind":"\#(runError)"}}}"#]
+            if let kind = request.method == "terminal.run" ? runError : errors[request.method] {
+                return [#"{"jsonrpc":"2.0","id":\#(request.id),"error":{"code":-32000,"message":"x","data":{"kind":"\#(kind)"}}}"#]
             }
             let result = switch request.method {
             case "hello": #"{"generation":1,"version":"0.1.23","core":{"id":"x","name":"occulus"}}"#

@@ -39,6 +39,10 @@ final class HcDemoCore: HcLineStream {
             let name = (params["labels"] as? [String: String])?["voz"] ?? "Agente"
             agents.append(("t\(agents.count + 2)", name, ["voz": name, "origen": "vozkey"]))
             result = terminals.last ?? [:]
+        case "terminal.kill", "terminal.rm":
+            // «Despedir»: the Agente is gone from the list.
+            agents.removeAll { $0.address == address }
+            result = [String: Any]()
         case "terminal.label", "terminal.send", "terminal.put", "terminal.read":
             result = terminal(json["method"] as? String ?? "", address, params)
         default: result = [String: Any]()
