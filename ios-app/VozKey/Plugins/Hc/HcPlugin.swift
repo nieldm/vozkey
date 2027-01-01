@@ -49,7 +49,8 @@ final class HcPlugin: VozKeyPlugin, ProvidesVoiceCommands, ClaimsDirectedMessage
     /// When each Agente last said each state, to say a repeat only once a minute.
     @ObservationIgnored private var spokenAt: [String: ContinuousClock.Instant] = [:]
     /// The Terminales de hc, kept current by the events while the app is active.
-    var terminals: [HcTerminal] = []
+    /// Their tasks go into their chats as they change (`AgentChatStore.keepTask`).
+    var terminals: [HcTerminal] = [] { didSet { terminals.forEach(chats.keepTask) } }
     /// The machines the core groups, as the last `terminal.list` or `machine.list` gave them.
     var machines: [HcMachine] = []
     /// The core's name: the Mac's hostname.

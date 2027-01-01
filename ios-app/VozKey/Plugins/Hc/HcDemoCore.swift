@@ -21,7 +21,9 @@ final class HcDemoCore: HcLineStream {
 
     private var terminals: [[String: Any]] {
         [Self.shell] + agents.map { ["address": $0.address, "state": "live", "name": $0.name, "labels": $0.labels,
-                                     "cwd": "/Users/demo/Projects/vozkey", "status": ["state": "idle"]] }
+                                     "cwd": "/Users/demo/Projects/vozkey", "status": ["state": "idle"],
+                                     // Lucía's title names her task, as Claude Code's does; the new ones have none yet.
+                                     "title": $0.address == "t2" ? "✳ Revisar los tests de la app" : ""] }
     }
 
     func send(_ line: String) async throws {

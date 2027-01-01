@@ -102,6 +102,19 @@ struct HcChatTests {
         return plugin.chat(of: terminal)?.messages.filter { $0.kind == .agent }.map(\.whole) ?? []
     }
 
+    @Test func aNewTitleOfTheAgentGoesIntoItsChatAsItsTask() async throws {
+        let core = FakeHcCore()
+        let (plugin, registry, _) = await Self.connected(core)
+        let chat = plugin.chats.findOrCreate(for: plugin.terminals[0])
+        #expect(chat.task == nil)
+
+        core.event("t12", "title", data: #"{"title":"✳ Descripción de la tarea"}"#)
+        await Self.until { plugin.chats.chat(id: chat.id)?.task != nil }
+        #expect(plugin.chats.chat(id: chat.id)?.task == "Descripción de la tarea")
+        #expect(plugin.entry(.chat(chat.id))?.task == "Descripción de la tarea")
+        withExtendedLifetime(registry) {}
+    }
+
     @Test func aCallStartsWithTheHistoryAndASeparatorAndKeepsEveryLine() async throws {
         let core = FakeHcCore()
         core.screens["t12"] = "⏺ Hola, soy Pedro."
