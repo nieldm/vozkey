@@ -1,6 +1,278 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "Con tu cuenta de ChatGPT, sin clave de API. El texto sale del iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With your ChatGPT account, no API key. The text leaves the iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con tu cuenta de ChatGPT, sin clave de API. El texto sale del iPhone."
+          }
+        }
+      }
+    },
+    "Conecta tu cuenta de Codex más abajo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your Codex account below"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tu cuenta de Codex más abajo"
+          }
+        }
+      }
+    },
+    "Codex solo contesta y propone un comando." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex only answers and proposes a command."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex solo contesta y propone un comando."
+          }
+        }
+      }
+    },
+    "Conecta tu cuenta de Codex" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your Codex account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tu cuenta de Codex"
+          }
+        }
+      }
+    },
+    "Codex respondió %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex answered %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex respondió %lld"
+          }
+        }
+      }
+    },
+    "Codex no respondió como se esperaba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex did not answer as expected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex no respondió como se esperaba"
+          }
+        }
+      }
+    },
+    "Se acabó el tiempo para escribir el código" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The time to enter the code ran out"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se acabó el tiempo para escribir el código"
+          }
+        }
+      }
+    },
+    "Cuenta de Codex" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta de Codex"
+          }
+        }
+      }
+    },
+    "Usa tu suscripción de ChatGPT, como Codex, sin clave de API. Tu texto se envía a OpenAI. La sesión se guarda en el Llavero de este iPhone y no va en las copias de seguridad. No es una API que OpenAI ofrezca a otras apps: puede dejar de funcionar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses your ChatGPT subscription, as Codex does, without an API key. Your text is sent to OpenAI. The session is kept in this iPhone's Keychain and is not included in backups. This is not an API OpenAI offers to other apps: it may stop working."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa tu suscripción de ChatGPT, como Codex, sin clave de API. Tu texto se envía a OpenAI. La sesión se guarda en el Llavero de este iPhone y no va en las copias de seguridad. No es una API que OpenAI ofrezca a otras apps: puede dejar de funcionar."
+          }
+        }
+      }
+    },
+    "Cuenta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta"
+          }
+        }
+      }
+    },
+    "Plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
+          }
+        }
+      }
+    },
+    "El primero de la lista" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first one listed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El primero de la lista"
+          }
+        }
+      }
+    },
+    "Cerrar sesión" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar sesión"
+          }
+        }
+      }
+    },
+    "Escribe este código en la página de OpenAI:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter this code on OpenAI's page:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe este código en la página de OpenAI:"
+          }
+        }
+      }
+    },
+    "Esperando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando…"
+          }
+        }
+      }
+    },
+    "Copiar y abrir la página" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy and open the page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar y abrir la página"
+          }
+        }
+      }
+    },
+    "Conectar cuenta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar cuenta"
+          }
+        }
+      }
+    },
     "Despedir" : {
       "localizations" : {
         "en" : {

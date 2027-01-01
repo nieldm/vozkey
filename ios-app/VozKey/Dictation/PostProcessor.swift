@@ -67,11 +67,12 @@ final class PostProcessor {
     var isDefaultPrompt: Bool { customPrompt == nil }
     var isDefaultAnswerPrompt: Bool { customAnswerPrompt == nil }
 
-    init(storage: any SettingsStorage = UserDefaultsStorage.app, external: ExternalModel = .shared,
+    init(storage: any SettingsStorage = UserDefaultsStorage.app, external: ExternalModel = .shared, codex: CodexAccount = .shared,
          inFront: @escaping () -> Bool = { UIApplication.shared.applicationState == .active }) {
         self.storage = storage
         self.inFront = inFront
         self.external = external
+        self.codex = codex
         enabled = storage[Self.enabledKey]
         vocabulary = storage[Self.vocabularyKey]
         model = storage[Self.modelKey]
@@ -84,6 +85,7 @@ final class PostProcessor {
     private let storage: any SettingsStorage
     private let inFront: () -> Bool
     let external: ExternalModel
+    let codex: CodexAccount
 
     /// The model that can run now. iOS refuses the GPU to an app in the background, and MLX answers
     /// that by ending the app: there, Apple's model, which runs in the system, takes over.
@@ -97,6 +99,9 @@ final class PostProcessor {
         let model = runnable(chosen)
         if model == .external {
             return external.isConfigured ? nil : String(localized: "Configura el modelo externo más abajo")
+        }
+        if model == .codex {
+            return codex.isSignedIn ? nil : String(localized: "Conecta tu cuenta de Codex más abajo")
         }
         guard model == .apple else {
             return Libraries.polish.folder(for: model) == nil ? String(localized: "Descarga \(model.name) más abajo") : nil
@@ -184,7 +189,7 @@ final class PostProcessor {
     /// Call when dictation starts.
     func prewarm() {
         if enabled, runnable == .external { Task { await wake(model) } }
-        guard enabled, runnable != .external, unavailableReason == nil, ready == nil else { return }
+        guard enabled, !runnable.isRemote, unavailableReason == nil, ready == nil else { return }
         let session = makeSession()
         try? withError { session.prewarm() }
         ready = session
@@ -218,7 +223,7 @@ final class PostProcessor {
     }
 
     private func polish(_ text: String) async -> String? {
-        if runnable == .external { return await reply(to: text, instructions: instructions, within: runnable.timeout) }
+        if runnable.isRemote { return await reply(to: text, instructions: instructions, within: runnable.timeout) }
         return await Self.respond(to: text, in: takeSession(), within: runnable.timeout, onGPU: runnable.needsGPU)
     }
 
@@ -229,7 +234,7 @@ final class PostProcessor {
         let chosen = chosen ?? model
         guard unavailableReason(for: chosen) == nil else { return nil }
         let runnable = runnable(chosen)
-        if runnable == .external { return await askExternal(text, instructions: instructions, within: timeout) }
+        if runnable.isRemote { return await askRemote(runnable, text, instructions: instructions, within: timeout) }
         let session = makeSession(instructions: instructions + runnable.instructionSuffix, model: chosen)
         return await Self.respond(to: text, in: session, within: timeout, onGPU: runnable.needsGPU)
     }
@@ -248,10 +253,13 @@ final class PostProcessor {
     }
 
     /// The request's own timeout counts from the last byte, so a server that trickles is cut off here.
-    private func askExternal(_ text: String, instructions: String, within timeout: Duration) async -> String? {
-        let external = external
+    private func askRemote(_ model: PolishModel, _ text: String, instructions: String, within timeout: Duration) async -> String? {
+        let external = external, codex = codex
         return await withTaskGroup(of: String?.self) { group in
-            group.addTask { try? await external.reply(to: text, instructions: instructions, within: timeout) }
+            group.addTask {
+                model == .codex ? try? await codex.reply(to: text, instructions: instructions, within: timeout)
+                    : try? await external.reply(to: text, instructions: instructions, within: timeout)
+            }
             group.addTask {
                 try? await Task.sleep(for: timeout)
                 return nil

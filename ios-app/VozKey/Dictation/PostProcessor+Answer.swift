@@ -9,7 +9,7 @@ extension PostProcessor {
     static let answerTimeout: Duration = .seconds(10)
 
     /// A server's model is bigger and further away than the phone's, and it was woken first (`wake`).
-    static func answerTimeout(for model: PolishModel) -> Duration { model == .external ? .seconds(30) : answerTimeout }
+    static func answerTimeout(for model: PolishModel) -> Duration { model.isRemote ? .seconds(30) : answerTimeout }
 
     /// The chosen model's answer, or nil when it is unavailable, fails or takes too long.
     /// No safety filter: an answer always changes the words.

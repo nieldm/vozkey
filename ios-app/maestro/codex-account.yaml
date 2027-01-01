@@ -1,0 +1,25 @@
+# «Codex» in Pulir el dictado: choosing it, signed out, asks to connect the account and says why polishing cannot run.
+appId: com.nieldm.vozkey
+---
+- launchApp:
+    clearState: true
+    arguments:
+      -AppleLanguages: "(es)"
+      -AppleLocale: es_ES
+      -VozKeyMuted: "YES"
+- tapOn:
+    id: menuButton
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Pulir el dictado"
+- tapOn: "Pulir el dictado"
+- scrollUntilVisible:
+    element: "Codex"
+- tapOn: "Codex"
+- assertVisible: "Conecta tu cuenta de Codex más abajo"
+- scrollUntilVisible:
+    element:
+      id: codexSignIn
+- assertVisible: "Cuenta de Codex"
+- assertVisible:
+    id: codexSignIn

@@ -31,6 +31,7 @@ struct PolishSettingsView: View {
                 Text("Qwen y Gemma son modelos abiertos que corren en el iPhone. Si el modelo tarda más de 6 s, se envía el texto sin pulir.")
             }
             if postProcessor.model == .external { ExternalModelSection() }
+            if postProcessor.model == .codex { CodexAccountSection() }
             if postProcessor.enabled {
                 Section {
                     NavigationLink {

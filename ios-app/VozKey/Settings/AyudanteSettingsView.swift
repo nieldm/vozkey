@@ -26,10 +26,12 @@ struct AyudanteSettingsView: View {
             }
             Section {
                 Toggle("Usar herramientas", isOn: $settings.usesTools)
-                    .disabled(effective.needsGPU)
+                    .disabled(!effective.takesTools)
                     .accessibilityIdentifier("ayudanteTools")
             } footer: {
-                if effective.needsGPU {
+                if effective == .codex {
+                    Text("Codex solo contesta y propone un comando.")
+                } else if effective.needsGPU {
                     Text("Qwen y Gemma solo contestan y proponen un comando.")
                 } else {
                     Text("""
@@ -46,6 +48,7 @@ struct AyudanteSettingsView: View {
                 Text("Al decir «VozKey» se abre una llamada: habla sin repetir el nombre y di «colgar» para terminar. Sin esto, contesta una vez en la pantalla principal.")
             }
             if settings.model == .external { ExternalModelSection() }
+            if settings.model == .codex { CodexAccountSection() }
         }
         .navigationTitle("Ayudante")
     }
