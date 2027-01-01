@@ -91,8 +91,22 @@ struct AyudanteTests {
     @Test func helperIsABuiltinButNeverProposed() throws {
         #expect(BuiltinCommand.helper.command == nil)
         let c = try catalog()
-        #expect(c.phrasesOnly.contains { $0.title == BuiltinCommand.helper.name })
+        #expect(!c.phrasesOnly.contains { $0.title == BuiltinCommand.helper.name })
         #expect(!c.entries.contains { $0.id == "helper" })
+    }
+
+    // A model that saw «procesa <pregunta>» answered every question with «Di «procesa» y tu pregunta».
+    @Test func thePromptDoesNotOfferTheWaysToAskIt() throws {
+        let c = try catalog()
+        #expect(!c.phrasesOnly.contains { $0.title == BuiltinCommand.ask.name })
+        let prompt = c.instructions(for: "¿qué modelo usas?", english: false)
+        #expect(!prompt.contains("procesa"))
+        #expect(prompt.contains("Si no es sobre la app, contéstala tú"))
+    }
+
+    @Test func aLeadingProcesaIsTheSameQuestion() {
+        #expect(Ayudante.request("procesa qué modelo estás utilizando.", lexicon: lexicon) == "qué modelo estás utilizando")
+        #expect(Ayudante.request("¿Qué modelo estás utilizando?", lexicon: lexicon) == "¿Qué modelo estás utilizando?")
     }
 
     @Test func englishAsksToo() {

@@ -89,7 +89,8 @@ struct AgentChatsView: View {
         ForEach(entries) { entry in
             link(.agent(entry.id), wide: wide, entry: entry) {
                 AgentChatRow(name: entry.name, place: AgentChatList.place(machine: entry.machine, folder: entry.folder, core: hc?.core ?? ""),
-                             state: entry.stateWord, needsYou: entry.needsYou, preview: entry.preview, date: entry.date, hasNews: entry.hasNews)
+                             task: entry.task, state: entry.stateWord, needsYou: entry.needsYou, preview: entry.preview,
+                             date: entry.date, hasNews: entry.hasNews)
             }
             .accessibilityIdentifier("chatRow-\(entry.name)")
             .swipeActions {
@@ -162,11 +163,13 @@ struct AgentChatsView: View {
     }
 }
 
-/// A row of «Llamadas»: the name, where it runs, its state and last message, the time, and the dot of news.
+/// A row of «Llamadas»: the name, its task, where it runs, its state and last message, the time, and the dot of news.
 private struct AgentChatRow: View {
     @Environment(\.theme) private var theme
     let name: String
     let place: String
+    /// What the Agente works on, one line under its name (`AgentChatList.Entry.task`).
+    var task: String?
     var state: String?
     var needsYou = false
     let preview: AgentChatMessage?
@@ -179,6 +182,15 @@ private struct AgentChatRow: View {
                 Text(name)
                     .font(theme.fonts.headline)
                     .lineLimit(1)
+                if let task {
+                    // Not a `Label`: in a list a label's icon takes a wide column of its own.
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: "checklist").imageScale(.small)
+                        Text(task).lineLimit(1)
+                    }
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.palette.text)
+                }
                 Text(place)
                     .font(theme.fonts.caption)
                     .foregroundStyle(theme.palette.secondaryText)

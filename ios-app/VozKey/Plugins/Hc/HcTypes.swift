@@ -65,6 +65,22 @@ struct HcTerminal: Decodable, Equatable {
     var spokenName: String {
         [voiceName, tabName, name, place, title].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? address
     }
+    /// What its Agente is working on, from the title its program gives it: Claude Code names the session's main task
+    /// («Descripción de la tarea en el chat»). Nil for a shell, whose title is its prompt.
+    var task: String? {
+        guard isAgent else { return nil }
+        return HcTerminal.task(from: status?.title ?? title, name: spokenName)
+    }
+
+    /// `title` without the spinner or mark in front («✳ Arreglar tests» → «Arreglar tests»); nil when it says nothing
+    /// more than the Agente's name or a prompt («nieldm@occulus:~/Projects»).
+    static func task(from title: String?, name: String) -> String? {
+        guard let title else { return nil }
+        let text = String(title.drop { !$0.isLetter && !$0.isNumber }).trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty, text.caseInsensitiveCompare(name) != .orderedSame,
+              text.range(of: #"^[^\s@]+@[^\s:]+:"#, options: .regularExpression) == nil else { return nil }
+        return text
+    }
 }
 
 /// A machine the core groups: `name` is what the core calls it, the `piepi` in `piepi/t3`.

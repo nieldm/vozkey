@@ -34,6 +34,8 @@ struct AgentChat: Codable, Hashable, Identifiable, Sendable {
     var folder: String?
     /// How it is said aloud, as the terminal last gave it.
     var name: String
+    /// What it works on, as its terminal last said it (`HcTerminal.task`): it stays once the Agente finished.
+    var task: String?
     /// Claude Code's session id when VozKey made it, to resume it.
     var sessionID: String?
     var created = Date()
@@ -56,6 +58,7 @@ struct AgentChat: Codable, Hashable, Identifiable, Sendable {
         machine = terminal.machine
         folder = terminal.cwd
         name = terminal.spokenName
+        task = terminal.task
     }
 
     /// The live `terminal` is this Agente: it has its address, and its folder when both say one
@@ -111,7 +114,7 @@ final class AgentChatStore {
     /// The chat of the Agente in `terminal`, if it has one: the newest that it belongs to.
     func chat(for terminal: HcTerminal) -> AgentChat? { chats.last { $0.belongs(terminal) } }
 
-    /// Its chat, made now when it has none. Its name follows the terminal's.
+    /// Its chat, made now when it has none. Its name and task follow the terminal's.
     @discardableResult
     func findOrCreate(for terminal: HcTerminal) -> AgentChat {
         guard let chat = chat(for: terminal) else {
@@ -121,7 +124,14 @@ final class AgentChatStore {
             return chat
         }
         if chat.name != terminal.spokenName { update(chat.id) { $0.name = terminal.spokenName } }
+        keepTask(of: terminal)
         return self.chat(id: chat.id) ?? chat
+    }
+
+    /// The task its terminal says now goes into its chat, if it has one; a terminal that says none leaves the last.
+    func keepTask(of terminal: HcTerminal) {
+        guard let task = terminal.task, let chat = chat(for: terminal), chat.task != task else { return }
+        update(chat.id) { $0.task = task }
     }
 
     /// Changes a chat's identity or state (address, session id, mark…) and saves it. Not its messages.

@@ -289,6 +289,22 @@
         }
       }
     },
+    "Tarea: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarea: %@"
+          }
+        }
+      }
+    },
     "¿Despedir a %@?" : {
       "localizations" : {
         "en" : {
