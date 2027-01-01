@@ -30,8 +30,9 @@ extension AyudanteModel {
 final class PolishAyudanteModel: AyudanteModel {
     private var model: PolishModel { AyudanteSettings.shared.model ?? PostProcessor.shared.model }
     var unavailableReason: String? { PostProcessor.shared.unavailableReason(for: model) }
-    /// The models on this app's GPU are too small to be trusted with a keyboard until tried.
-    var usesTools: Bool { AyudanteSettings.shared.usesTools && !model.needsGPU }
+    /// The models on this app's GPU are too small to be trusted with a keyboard until tried;
+    /// Codex is asked without Herramientas.
+    var usesTools: Bool { AyudanteSettings.shared.usesTools && model.takesTools }
 
     func reply(to question: String, instructions: String) async -> String? {
         await PostProcessor.shared.reply(to: question, instructions: instructions,
