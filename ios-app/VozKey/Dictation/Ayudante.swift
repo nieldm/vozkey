@@ -286,6 +286,11 @@ final class Ayudante {
         return String(text.prefix(span.lowerBound)) + "VozKey" + String(text.dropFirst(span.upperBound))
     }
 
+    /// What is asked of the Ayudante, without a leading «procesa»: said to VozKey, it means the same question.
+    static func request(_ text: String, lexicon: CommandLexicon = .current) -> String {
+        VoiceCommand.question(in: text, lexicon: lexicon) ?? text
+    }
+
     static func isTriggered(_ text: String, lexicon: CommandLexicon = .current) -> Bool { question(in: text, lexicon: lexicon) != nil }
 
     /// «sí» / «yes» confirms and «no» cancels while the card is up; nil for anything else.
