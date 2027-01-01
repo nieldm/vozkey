@@ -1,5 +1,6 @@
 # «Llamadas» with hc on the Debug-only demo core (`-VozKeyHcDemo`): the Agente Lucía waits in «Sin llamar»;
-# its chat opens with her task above the conversation, a message written there goes to it and its answer arrives, so it moves to «Conversaciones».
+# her task shows under her name and above her chat's conversation. A message written there goes to it and its
+# answer arrives, so it moves to «Conversaciones».
 # The clip beside the field offers Fotos and Archivo.
 # «Llamar» covers the screen with the Llamada, and hanging up comes back to the chat. Ajustes → Almacenamiento
 # counts the conversation, and «Borrar conversaciones» sends Lucía back to «Sin llamar».
@@ -21,6 +22,8 @@ appId: com.nieldm.vozkey
     id: chatsButton
 - assertVisible: "Sin llamar"
 - assertVisible: "mac · ~/Projects/vozkey"
+# Her task goes under her name in the list too.
+- assertVisible: "Revisar los tests de la app"
 - assertNotVisible: "Conversaciones"
 - tapOn:
     id: "chatRow-Lucía"
