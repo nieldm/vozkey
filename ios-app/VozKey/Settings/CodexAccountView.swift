@@ -33,7 +33,7 @@ struct CodexAccountSection: View {
             if !account.model.isEmpty, !account.models.contains(account.model) { Text(account.model).tag(account.model) }
         }
         .accessibilityIdentifier("codexModel")
-        .task { try? await account.loadModels() }
+        .task { _ = try? await account.loadModels() }
         Button(action: test) {
             HStack {
                 Text("Probar")
